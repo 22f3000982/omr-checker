@@ -1,0 +1,1097 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OMR Checker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: practical, calm teacher's tool; Hindi first, short labels.
+   IDEA: the OMR sheet itself — white paper, maroon printed bubbles, pen-filled marks.
+   PICTURE: the answer-key grid and the checked sheet with coloured rings are the pictures.
+   COLOUR and TYPE: paper white, maroon print ink, pen blue; status green/red/amber/violet. Mukta.
+   LAYOUT: one column on phones, sticky bottom tabs; key grid flows into 2–4 columns. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#15161a);--paper:light-dark(#fbf7f5,#1d1e23);--ink:light-dark(#1d1b1c,#eeeaea);--mute:light-dark(#6d6466,#a59c9e);
+--line:light-dark(#ead9dd,#3a3236);--print:light-dark(#9b1d43,#ef7fa0);--printSoft:light-dark(#f7e6ec,#3a2129);--pen:light-dark(#1c2f7a,#9fb4ff);
+--ok:light-dark(#127a3e,#4fd08a);--okBg:light-dark(#e3f5ea,#173826);--bad:light-dark(#c3262f,#ff7a80);--badBg:light-dark(#fde7e8,#41191c);
+--warn:light-dark(#a35a00,#ffbe5c);--warnBg:light-dark(#fff1dc,#3d2b10);--multi:light-dark(#6b2fb3,#c79bff);--multiBg:light-dark(#f1e7fc,#2d1f40)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Mukta,system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
+h1,h2,h3{line-height:1.1;margin:0;font-weight:700}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.wrap{max-width:980px;margin:0 auto;padding:0 max(4vw,14px)}
+header.top{background:var(--print);color:#fff;padding:14px 0 12px}
+header.top .wrap{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header.top h1{font-size:26px;letter-spacing:.2px;display:flex;align-items:center;gap:10px}
+.dot{width:22px;height:22px;border-radius:50%;border:2.5px solid #fff;display:inline-grid;place-items:center}
+.dot::after{content:"";width:12px;height:12px;border-radius:50%;background:#fff}
+.testpick{margin-left:auto;display:flex;gap:8px;align-items:center}
+.testpick select{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.45);color:#fff;border-radius:10px;height:40px;padding:0 10px;max-width:52vw}
+.testpick select option{color:#111}
+.btn{height:44px;padding:0 16px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn.pri{background:var(--print);border-color:var(--print);color:#fff}
+.btn.ghost{background:transparent}
+.btn.small{height:36px;padding:0 12px;font-size:15px;border-radius:10px}
+.btn:focus-visible,.opt:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--pen);outline-offset:2px}
+header.top .btn{border-color:rgba(255,255,255,.5);background:transparent;color:#fff;height:40px}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--bg);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs a{display:flex;flex-direction:column;align-items:center;padding:8px 4px 10px;text-decoration:none;color:var(--mute);font-size:14px;font-weight:500}
+nav.tabs a b{font-size:20px;line-height:1.1}
+nav.tabs a.on{color:var(--print)}
+nav.tabs a.on b{transform:scale(1.08)}
+section.view{display:none;padding:18px 0 24px}section.view.on{display:block}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:16px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mute);flex:1 1 120px}
+label.f input,label.f select{height:44px;border:1.5px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg);font-size:16px;color:var(--ink)}
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:12px;overflow:hidden}
+.seg button{border:0;background:transparent;height:42px;padding:0 14px;font-weight:500}
+.seg button.on{background:var(--print);color:#fff}
+.hint{color:var(--mute);font-size:14px}
+.sticky{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 0;display:flex;align-items:center;gap:10px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+.prog{flex:1 1 140px;height:8px;border-radius:8px;background:var(--printSoft);overflow:hidden}.prog i{display:block;height:100%;background:var(--print);width:0;transition:width .25s}
+.keygrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:2px 10px;margin-top:12px}
+.krow{display:flex;align-items:center;gap:4px;padding:3px 0;border-bottom:1px dashed var(--line)}
+.krow .n{width:24px;font-size:15px;text-align:right;font-weight:700;color:var(--print);font-variant-numeric:tabular-nums;flex:none}
+.opt{width:31px;height:31px;flex:none;border-radius:50%;border:1.8px solid var(--print);background:transparent;color:var(--print);font-weight:700;font-size:15px;display:grid;place-items:center;padding:0;line-height:1}
+.opt.on{background:var(--pen);border-color:var(--pen);color:#fff}
+.drop{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px}
+.drop label{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:118px;border:2px dashed var(--print);border-radius:18px;background:var(--printSoft);color:var(--print);font-weight:700;font-size:19px;text-align:center;padding:12px;cursor:pointer}
+.drop label small{font-weight:400;font-size:14px;color:var(--mute)}
+.drop input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:0}
+.sheets{display:grid;gap:10px;margin-top:16px}
+.sheet{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:10px;text-align:left;width:100%}
+.sheet img,.sheet .ph{width:64px;height:84px;object-fit:cover;border-radius:8px;background:var(--printSoft)}
+.sheet .nm{font-weight:700;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sheet .sc{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sheet .sc small{font-size:15px;color:var(--mute);font-weight:500}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.chip{font-size:13px;padding:1px 8px;border-radius:20px;white-space:nowrap;font-weight:500}
+.c-ok{background:var(--okBg);color:var(--ok)}.c-bad{background:var(--badBg);color:var(--bad)}.c-warn{background:var(--warnBg);color:var(--warn)}.c-multi{background:var(--multiBg);color:var(--multi)}.c-blank{background:var(--printSoft);color:var(--mute)}
+.err{color:var(--bad);font-size:14px}
+.spin{width:22px;height:22px;border:3px solid var(--printSoft);border-top-color:var(--print);border-radius:50%;animation:sp 0.8s linear infinite;display:inline-block}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation-duration:3s}.prog i{transition:none}}
+.detail{display:none}.detail.on{display:block}
+.dhead{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.dhead .big{font-size:40px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.namebox{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.namebox img{max-width:100%;max-height:70px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.namebox input{height:44px;border:1.5px solid var(--line);border-radius:10px;padding:0 10px;font-size:18px;font-weight:700;flex:1 1 200px;background:var(--bg)}
+.qgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px;margin:12px 0}
+.q{border:0;border-radius:10px;padding:5px 2px;text-align:center;font-size:14px;line-height:1.15}
+.q b{display:block;font-size:16px}
+.rv{display:grid;gap:10px}
+.rvi{border:1.5px solid var(--warn);border-radius:14px;padding:10px;background:var(--paper)}
+.rvi.done{border-color:var(--line)}
+.rvi canvas{width:100%;height:auto;border-radius:8px;display:block;background:#fff}
+.rvi .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center}
+.rvi .acts .opt{width:44px;height:44px;font-size:17px}
+.sheetimg{position:relative;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#fff}
+.sheetimg img{display:block;width:100%}
+.sheetimg svg{position:absolute;inset:0;width:100%;height:100%}
+table{border-collapse:collapse;width:100%}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:14px;color:var(--mute);font-weight:500}
+tr.sub td{border-bottom:1px solid var(--line);padding-top:0;font-size:13px;color:var(--mute)}tr.main td{border-bottom:0}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:12px 0}
+.stat{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:12px}
+.stat b{display:block;font-size:30px;line-height:1.1;font-variant-numeric:tabular-nums}
+.stat span{color:var(--mute);font-size:14px}
+.bars{display:grid;gap:6px}
+.bar{display:grid;grid-template-columns:48px minmax(0,1fr) 54px;gap:8px;align-items:center;font-size:14px}
+.bar .t{height:14px;border-radius:7px;background:var(--printSoft);overflow:hidden}.bar .t i{display:block;height:100%;background:var(--bad)}
+.toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;z-index:50;max-width:92vw;font-size:15px;display:none}
+.toast.on{display:block}
+details summary{cursor:pointer;font-weight:500;color:var(--print);padding:6px 0}
+textarea{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:10px;min-height:80px;background:var(--bg);font-size:16px}
+.mt{margin-top:14px}.mt2{margin-top:22px}
+.legend{display:flex;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--mute)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:50%;border:3px solid;vertical-align:-1px;margin-right:4px}
+.scroll{overflow-x:auto}
+@media(max-width:600px){table{font-size:14px}header.top h1{font-size:22px}.testpick{margin-left:0;width:100%}.testpick select{flex:1;max-width:none}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <h1><span class="dot" aria-hidden="true"></span>OMR Checker</h1>
+  <div class="testpick"><select id="testSel" aria-label="Choose test"></select><button class="btn small" id="newTest">+ New test</button></div>
+</div></header>
+
+<main class="wrap">
+<!-- 1. ANSWER KEY -->
+<section class="view" id="v-key">
+  <div class="card">
+    <div class="row">
+      <label class="f" style="flex:2 1 200px">Test name<input id="tName" autocomplete="off"></label>
+      <label class="f">Questions<input id="tN" type="number" min="1" max="300" inputmode="numeric"></label>
+      <label class="f">Options<select id="tOpts"><option value="4">4 (A–D)</option><option value="5">5 (A–E)</option></select></label>
+    </div>
+    <div class="row mt">
+      <label class="f">Marks per correct<input id="tPlus" type="number" step="0.25" inputmode="decimal"></label>
+      <label class="f">Minus per wrong<input id="tMinus" type="number" step="0.25" min="0" inputmode="decimal"></label>
+      <label class="f" style="flex:2 1 200px">If two bubbles filled<select id="tMulti"><option value="zero">0 marks (no minus)</option><option value="wrong">Count as wrong (minus)</option></select></label>
+    </div>
+    <div class="mt"><div class="hint" style="margin-bottom:6px">How lenient with lightly filled bubbles</div>
+      <div class="seg" id="strict" role="group" aria-label="Leniency"><button data-v="lenient">Lenient</button><button data-v="normal">Normal</button><button data-v="strict">Strict</button></div>
+    </div>
+    <p class="hint mt" id="layoutLine"></p>
+  </div>
+  <div class="sticky">
+    <h2 style="font-size:20px">Answer key</h2><span class="prog"><i id="kProg"></i></span><b id="kCount" style="white-space:nowrap"></b>
+    <label class="hint" style="display:flex;gap:6px;align-items:center;white-space:nowrap"><input type="checkbox" id="multiKey"> Multiple correct</label>
+  </div>
+  <div class="keygrid" id="keyGrid"></div>
+  <details class="mt2"><summary>Quick type (e.g. ABCDA…)</summary>
+    <p class="hint">Type answers in order. Use - to skip a question. Spaces and commas are ignored.</p>
+    <textarea id="quick" placeholder="ADBCD ACBAD DCDAB …"></textarea>
+    <div class="row mt"><button class="btn" id="quickApply">Fill key</button><button class="btn ghost" id="keyClear">Clear whole key</button></div>
+  </details>
+  <div class="row mt2"><a class="btn pri" href="#check" style="text-decoration:none;flex:1">Next: check OMR sheets →</a></div>
+</section>
+
+<!-- 2. CHECK -->
+<section class="view" id="v-check">
+  <div id="checkList">
+    <div class="drop">
+      <label>📷 Take photo<small>One sheet, instant result</small><input type="file" id="camIn" accept="image/*" capture="environment"></label>
+      <label>🗂️ Choose from gallery<small>10–50 sheets at once</small><input type="file" id="galIn" accept="image/*" multiple></label>
+    </div>
+    <details class="mt"><summary>Buttons above not opening? Use this</summary><input type="file" id="plainIn" accept="image/*" multiple style="margin-top:8px;font-size:16px;max-width:100%"></details>
+    <p class="hint mt">Fit the whole sheet in the frame (including the name area at the top), keep it flat and upright, and avoid shadows. Any answer the machine is not sure about goes to <b style="color:var(--warn)">Doubt</b>, which you fix with one tap.</p>
+    <div id="keyWarn" class="card mt" style="display:none;border-color:var(--warn);background:var(--warnBg);color:var(--warn)"></div>
+    <div class="row" id="batchBar" style="display:none"><span class="spin"></span><span id="batchTxt"></span></div>
+    <div class="sheets" id="sheets"></div>
+  </div>
+  <div class="detail" id="detail"></div>
+</section>
+
+<!-- 3. REPORT -->
+<section class="view" id="v-report">
+  <div class="dhead"><h2 style="font-size:24px" id="rTitle">Report</h2></div>
+  <div class="stats" id="rStats"></div>
+  <div class="row"><button class="btn pri" id="xlsxBtn">⬇ Download Excel</button><button class="btn" id="csvBtn">⬇ CSV</button><button class="btn" id="copyBtn">Copy for WhatsApp</button></div>
+  <p class="hint" id="rNote"></p>
+  <div class="scroll mt"><table id="rTable"></table></div>
+  <h3 class="mt2" style="font-size:19px">Most missed questions</h3>
+  <div class="bars mt" id="rBars"></div>
+  <div class="mt2"><button class="btn ghost" id="clearRes">Delete all results of this test</button></div>
+</section>
+</main>
+
+<nav class="tabs">
+  <a href="#key" data-t="key"><b>✎</b>1. Answer key</a>
+  <a href="#check" data-t="check"><b>◉</b>2. Check</a>
+  <a href="#report" data-t="report"><b>☰</b>3. Report</a>
+</nav>
+<div class="toast" id="toast" role="status"></div>
+<textarea id="copyArea" aria-hidden="true" style="position:absolute;left:-9999px;top:0;width:1px;height:1px"></textarea>
+
+<script>
+// OMR engine: pure JS, works on ImageData-like {width,height,data}
+// Exposes OMR.analyze(img, opts) -> {ok, error, blocks, questions[], bubbles, gridBox, debug}
+(function (root) {
+  'use strict';
+
+  function median(a) { if (!a.length) return 0; const s = a.slice().sort((x, y) => x - y); const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; }
+  function pct(a, p) { if (!a.length) return 0; const s = a.slice().sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.max(0, Math.round(p * (s.length - 1))))]; }
+
+  // ---------- image prep ----------
+  function prep(img) {
+    const W = img.width, H = img.height, d = img.data, N = W * H;
+    const gray = new Float32Array(N), red = new Float32Array(N), rd = new Float32Array(N);
+    for (let i = 0, j = 0; i < N; i++, j += 4) {
+      const r = d[j], g = d[j + 1], b = d[j + 2];
+      gray[i] = 0.299 * r + 0.587 * g + 0.114 * b;
+      red[i] = r;
+      rd[i] = (r - Math.max(g, b)) / 255; // absolute redness (dark pen ink stays ~0)
+    }
+    return { W, H, gray, red, rd };
+  }
+
+  // local "paper white" estimate: block high-percentile, smoothed, bilinear upsample
+  function whiteMap(ch, W, H, B) {
+    const bw = Math.ceil(W / B), bh = Math.ceil(H / B);
+    const blk = new Float32Array(bw * bh);
+    const buf = [];
+    for (let by = 0; by < bh; by++) for (let bx = 0; bx < bw; bx++) {
+      buf.length = 0;
+      const x0 = bx * B, y0 = by * B, x1 = Math.min(W, x0 + B), y1 = Math.min(H, y0 + B);
+      for (let y = y0; y < y1; y += 2) for (let x = x0; x < x1; x += 2) buf.push(ch[y * W + x]);
+      buf.sort((a, b) => a - b);
+      blk[by * bw + bx] = buf[Math.floor(buf.length * 0.9)] || 255;
+    }
+    // smooth: max over 3x3 then mean over 3x3 (fills dark areas like filled bubbles)
+    const mx = new Float32Array(bw * bh), sm = new Float32Array(bw * bh);
+    for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) {
+      let m = 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const yy = y + dy, xx = x + dx; if (yy < 0 || xx < 0 || yy >= bh || xx >= bw) continue;
+        m = Math.max(m, blk[yy * bw + xx]);
+      }
+      mx[y * bw + x] = m;
+    }
+    for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) {
+      let s = 0, c = 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const yy = y + dy, xx = x + dx; if (yy < 0 || xx < 0 || yy >= bh || xx >= bw) continue;
+        s += mx[yy * bw + xx]; c++;
+      }
+      sm[y * bw + x] = Math.max(40, s / c);
+    }
+    const out = new Float32Array(W * H);
+    for (let y = 0; y < H; y++) {
+      const fy = Math.min(bh - 1, Math.max(0, (y + 0.5) / B - 0.5)), y0 = Math.floor(fy), y1 = Math.min(bh - 1, y0 + 1), ty = fy - y0;
+      for (let x = 0; x < W; x++) {
+        const fx = Math.min(bw - 1, Math.max(0, (x + 0.5) / B - 0.5)), x0 = Math.floor(fx), x1 = Math.min(bw - 1, x0 + 1), tx = fx - x0;
+        const a = sm[y0 * bw + x0] * (1 - tx) + sm[y0 * bw + x1] * tx;
+        const b = sm[y1 * bw + x0] * (1 - tx) + sm[y1 * bw + x1] * tx;
+        out[y * W + x] = a * (1 - ty) + b * ty;
+      }
+    }
+    return out;
+  }
+
+  function darkness(ch, white) {
+    const N = ch.length, o = new Float32Array(N);
+    for (let i = 0; i < N; i++) { const v = 1 - ch[i] / white[i]; o[i] = v < 0 ? 0 : v > 1 ? 1 : v; }
+    return o;
+  }
+
+  // ---------- connected components ----------
+  function components(bin, W, H) {
+    const lab = new Int32Array(W * H), comps = [];
+    const stack = new Int32Array(W * H);
+    let id = 0;
+    for (let i = 0; i < W * H; i++) {
+      if (!bin[i] || lab[i]) continue;
+      id++; let sp = 0; stack[sp++] = i; lab[i] = id;
+      let minx = W, miny = H, maxx = 0, maxy = 0, area = 0;
+      while (sp) {
+        const p = stack[--sp], x = p % W, y = (p / W) | 0; area++;
+        if (x < minx) minx = x; if (x > maxx) maxx = x; if (y < miny) miny = y; if (y > maxy) maxy = y;
+        for (let dy = -1; dy <= 1; dy++) {
+          const yy = y + dy; if (yy < 0 || yy >= H) continue;
+          for (let dx = -1; dx <= 1; dx++) {
+            const xx = x + dx; if (xx < 0 || xx >= W) continue;
+            const q = yy * W + xx; if (bin[q] && !lab[q]) { lab[q] = id; stack[sp++] = q; }
+          }
+        }
+      }
+      comps.push({ id, minx, miny, maxx, maxy, area, w: maxx - minx + 1, h: maxy - miny + 1 });
+    }
+    return comps;
+  }
+
+  // circle outline score: fraction of angles where a dark pixel lies on the circle band
+  function circleScore(bin, W, H, cx, cy, r) {
+    const n = 40; let hit = 0;
+    for (let k = 0; k < n; k++) {
+      const a = k * 2 * Math.PI / n, ca = Math.cos(a), sa = Math.sin(a);
+      let ok = false;
+      for (let f = 0.7; f <= 1.12 && !ok; f += 0.07) {
+        const x = Math.round(cx + ca * r * f), y = Math.round(cy + sa * r * f);
+        if (x >= 0 && y >= 0 && x < W && y < H && bin[y * W + x]) ok = true;
+      }
+      if (ok) hit++;
+    }
+    return hit / n;
+  }
+
+  // ---------- union find ----------
+  function UF(n) { const p = new Int32Array(n); for (let i = 0; i < n; i++) p[i] = i; const f = x => { while (p[x] !== x) { p[x] = p[p[x]]; x = p[x]; } return x; }; return { find: f, union: (a, b) => { a = f(a); b = f(b); if (a !== b) p[b] = a; } }; }
+
+  function fitLine(ts, vs) { // v = a + b t
+    const n = ts.length; if (n === 1) return { a: vs[0], b: 0 };
+    let st = 0, sv = 0, stt = 0, stv = 0;
+    for (let i = 0; i < n; i++) { st += ts[i]; sv += vs[i]; stt += ts[i] * ts[i]; stv += ts[i] * vs[i]; }
+    const den = n * stt - st * st; if (Math.abs(den) < 1e-9) return { a: sv / n, b: 0 };
+    const b = (n * stv - st * sv) / den; return { a: (sv - b * st) / n, b };
+  }
+  function fitQuad(ts, vs) { // v = a + b t + c t^2 (falls back to line)
+    const n = ts.length; if (n < 6) { const l = fitLine(ts, vs); return t => l.a + l.b * t; }
+    const t0 = median(ts);
+    let S = [0, 0, 0, 0, 0], T = [0, 0, 0];
+    for (let i = 0; i < n; i++) { const t = (ts[i] - t0) / 100; let p = 1; for (let k = 0; k < 5; k++) { S[k] += p; if (k < 3) T[k] += p * vs[i]; p *= t; } }
+    const M = [[S[0], S[1], S[2]], [S[1], S[2], S[3]], [S[2], S[3], S[4]]];
+    const det = m => m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]);
+    const D = det(M); if (Math.abs(D) < 1e-9) { const l = fitLine(ts, vs); return t => l.a + l.b * t; }
+    const sol = [0, 1, 2].map(c => { const m = M.map((row, r) => row.map((v, k) => k === c ? T[r] : v)); return det(m) / D; });
+    return t => { const u = (t - t0) / 100; return sol[0] + sol[1] * u + sol[2] * u * u; };
+  }
+
+  // ---------- main ----------
+  function analyze(img, opts) {
+    opts = Object.assign({ options: 4, markT: 0.45, emptyT: 0.2, lenientT: 0.28 }, opts || {});
+    const nOpt = opts.options;
+    const { W, H, gray, red, rd } = prep(img);
+    const B = Math.max(10, Math.round(Math.max(W, H) / 100));
+    const wg = whiteMap(gray, W, H, B), wr = whiteMap(red, W, H, B);
+    const dg = darkness(gray, wg);
+    // pen darkness: dark pixels that are NOT the sheet's red/pink/maroon print colour
+    const dr = new Float32Array(W * H);
+    const paperRed = median(Array.from({ length: 400 }, (_, k) => rd[Math.floor((k + 0.5) / 400 * W * H)]));
+    for (let i = 0; i < W * H; i++) {
+      const red_ = rd[i] - paperRed;
+      const sup = red_ < 0.07 ? 1 : red_ > 0.17 ? 0 : 1 - (red_ - 0.07) / 0.1;
+      dr[i] = dg[i] * sup;
+    }
+
+    // binary structure map (printed lines + pen)
+    const bin = new Uint8Array(W * H);
+    for (let i = 0; i < W * H; i++) bin[i] = dg[i] > 0.2 ? 1 : 0;
+
+    const minS = Math.max(8, Math.round(Math.min(W, H) / 110)), maxS = Math.round(Math.min(W, H) / 12);
+    let comps = components(bin, W, H).filter(c => c.w >= minS && c.h >= minS && c.w <= maxS && c.h <= maxS && c.w / c.h > 0.72 && c.w / c.h < 1.38);
+    const cands = [];
+    for (const c of comps) {
+      const cx = (c.minx + c.maxx) / 2, cy = (c.miny + c.maxy) / 2, r = (c.w + c.h) / 4;
+      const sc = circleScore(bin, W, H, cx, cy, r);
+      if (sc >= 0.8) cands.push({ x: cx, y: cy, r, w: c.w, h: c.h, sc });
+    }
+    if (cands.length < nOpt * 5) return { ok: false, error: 'No bubbles found. Take a clear, straight photo.' };
+    // dominant size
+    const ws = cands.map(c => (c.w + c.h) / 2);
+    // histogram mode
+    const hist = new Map(); for (const w of ws) { const k = Math.round(w); hist.set(k, (hist.get(k) || 0) + 1); }
+    let bestK = 0, bestV = -1; for (const [k] of hist) { let v = 0; for (let d = -2; d <= 2; d++) v += hist.get(k + d) || 0; if (v > bestV) { bestV = v; bestK = k; } }
+    const sz0 = median(ws.filter(w => Math.abs(w - bestK) <= Math.max(2, bestK * 0.15)));
+    let pts = cands.filter(c => { const s = (c.w + c.h) / 2; return s > sz0 * 0.72 && s < sz0 * 1.3; });
+    const sz = median(pts.map(c => (c.w + c.h) / 2)), R = sz / 2;
+    if (R < 9) return { ok: false, error: 'Photo is too far away or too small. Move closer so the sheet fills the frame.' };
+
+    // pitch estimates
+    const hd = [], vd = [];
+    for (const p of pts) {
+      let bh = 1e9, bv = 1e9;
+      for (const q of pts) {
+        if (q === p) continue;
+        const dx = q.x - p.x, dy = q.y - p.y;
+        if (dx > sz * 0.8 && Math.abs(dy) < sz * 0.5 && dx < bh) bh = dx;
+        if (dy > sz * 0.8 && Math.abs(dx) < sz * 0.5 && dy < bv) bv = dy;
+      }
+      if (bh < sz * 4) hd.push(bh); if (bv < sz * 4) vd.push(bv);
+    }
+    const px = median(hd), py = median(vd);
+    const angs = [];
+    for (const p of pts) for (const q of pts) { const dx = q.x - p.x, dy = q.y - p.y; if (dx > sz * 0.8 && dx < sz * 2.2 && Math.abs(dy) < dx * 0.45) angs.push(Math.atan2(dy, dx)); }
+    const angle = median(angs) * 180 / Math.PI;
+    if (!px || !py) return { ok: false, error: 'Could not recognise the bubble grid.' };
+
+    // columns via vertical chaining
+    pts.sort((a, b) => a.y - b.y);
+    const n = pts.length, uf = UF(n);
+    for (let i = 0; i < n; i++) {
+      let best = -1, bd = 1e9;
+      for (let j = i + 1; j < n; j++) {
+        const dy = pts[j].y - pts[i].y; if (dy > py * 2.6) break;
+        if (dy < py * 0.6) continue;
+        const dx = Math.abs(pts[j].x - pts[i].x);
+        if (dx > px * 0.3) continue;
+        const d = dx * 2 + dy; if (d < bd) { bd = d; best = j; }
+      }
+      if (best >= 0) uf.union(i, best);
+    }
+    const groups = new Map();
+    for (let i = 0; i < n; i++) { const r = uf.find(i); if (!groups.has(r)) groups.set(r, []); groups.get(r).push(pts[i]); }
+    let cols = [...groups.values()].filter(g => g.length >= 4).map(g => {
+      g.sort((a, b) => a.y - b.y);
+      return { pts: g, xm: median(g.map(p => p.x)), y0: g[0].y, y1: g[g.length - 1].y, fx: fitQuad(g.map(p => p.y), g.map(p => p.x)) };
+    });
+    // merge collinear column fragments
+    cols.sort((a, b) => a.xm - b.xm);
+    let merged = true;
+    while (merged) {
+      merged = false;
+      outer: for (let i = 0; i < cols.length; i++) for (let j = i + 1; j < cols.length; j++) {
+        const a = cols[i], b = cols[j];
+        const overlap = Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0);
+        if (overlap > py * 0.5) continue;
+        const ref = a.pts.length >= b.pts.length ? a : b, oth = ref === a ? b : a;
+        const lf = fitLine(ref.pts.map(p => p.y), ref.pts.map(p => p.x));
+        const err = median(oth.pts.map(p => Math.abs(lf.a + lf.b * p.y - p.x)));
+        if (err > px * 0.25) continue;
+        const g = a.pts.concat(b.pts).sort((p, q) => p.y - q.y);
+        cols[i] = { pts: g, xm: median(g.map(p => p.x)), y0: g[0].y, y1: g[g.length - 1].y, fx: fitQuad(g.map(p => p.y), g.map(p => p.x)) };
+        cols.splice(j, 1); merged = true; break outer;
+      }
+    }
+    cols = cols.filter(c => c.pts.length >= 5).sort((a, b) => a.xm - b.xm);
+
+    // group columns into blocks of nOpt with spacing ~px and similar vertical extent
+    const blocks = [];
+    let i = 0;
+    while (i < cols.length) {
+      let run = [cols[i]];
+      let j = i + 1;
+      while (j < cols.length) {
+        const prev = run[run.length - 1], c = cols[j];
+        const ym = (Math.max(prev.y0, c.y0) + Math.min(prev.y1, c.y1)) / 2;
+        const gap = c.fx(ym) - prev.fx(ym);
+        const overlap = Math.min(prev.y1, c.y1) - Math.max(prev.y0, c.y0);
+        if (gap > px * 0.7 && gap < px * 1.35 && overlap > py * 3) { run.push(c); j++; } else break;
+      }
+      if (run.length >= nOpt) {
+        // if longer, take groups of nOpt (rare); choose best aligned
+        for (let k = 0; k + nOpt <= run.length; k += nOpt) blocks.push(run.slice(k, k + nOpt));
+      }
+      i = j;
+    }
+    if (!blocks.length) return { ok: false, error: 'Answer columns not found. Fit the whole sheet in the frame.' };
+
+    // keep blocks whose vertical extent is substantial (drop roll-number-like grids that don't match)
+    const blkInfo = blocks.map(cs => buildBlock(cs, px, py, R, bin, W, H));
+    const maxRows = Math.max(...blkInfo.map(b => b.rows.length));
+    const good = blkInfo.filter(b => b.rows.length >= Math.max(3, maxRows * 0.3));
+    // order blocks left to right (question numbering goes block by block, top to bottom)
+    good.sort((a, b) => a.xm - b.xm);
+
+    // fill measurement
+    const all = [];
+    for (const b of good) for (const row of b.rows) for (const bub of row.bubbles) { bub.v = fillValue(dr, W, H, bub.x, bub.y, R); bub.wl = wg[Math.min(H - 1, Math.max(0, Math.round(bub.y))) * W + Math.min(W - 1, Math.max(0, Math.round(bub.x)))]; all.push(bub.v); }
+    const e = pct(all, 0.3);
+    // local empty baseline: per block & option column, from neighbouring rows' bubbles that are NOT the row's dominant mark
+    for (const b of good) {
+      const nr = b.rows.length;
+      for (const row of b.rows) for (const q of row.bubbles) {
+        const others = row.bubbles.filter(o => o !== q).map(o => o.v);
+        q.dom = q.v - median(others) > 0.22;
+      }
+      for (let ci = 0; ci < nOpt; ci++) for (let r = 0; r < nr; r++) {
+        const vals = [];
+        for (let k = Math.max(0, r - 6); k <= Math.min(nr - 1, r + 6); k++) if (k !== r && !b.rows[k].bubbles[ci].dom) vals.push(b.rows[k].bubbles[ci].v);
+        b.rows[r].bubbles[ci].base = vals.length >= 3 ? median(vals) : e;
+      }
+    }
+    const tops = [];
+    for (const b of good) for (const row of b.rows) tops.push(Math.max(...row.bubbles.map(q => q.v - q.base)));
+    const strong = tops.filter(t => t > 0.25);
+    const f = strong.length >= 3 ? pct(strong, 0.6) : 0.5;
+    const scale = Math.max(0.2, f);
+
+    const wlMed = median(good.flatMap(b => b.rows.flatMap(r => r.bubbles.map(q => q.wl))));
+    const questions = [];
+    let qn = opts.startNumber || 1;
+    for (const b of good) for (const row of b.rows) {
+      const s = row.bubbles.map(q => Math.max(0, (q.v - q.base) / scale));
+      row.bubbles.forEach((q, k) => q.s = s[k]);
+      row.dim = Math.min(...row.bubbles.map(q => q.wl)) < wlMed * 0.72;
+      questions.push(classify(qn++, s, opts, row));
+    }
+    let minx = W, miny = H, maxx = 0, maxy = 0;
+    for (const b of good) for (const row of b.rows) for (const q of row.bubbles) { minx = Math.min(minx, q.x - R); maxx = Math.max(maxx, q.x + R); miny = Math.min(miny, q.y - R); maxy = Math.max(maxy, q.y + R); }
+    const consistent = good.every(b => b.consistent);
+    // ink above vs below the grid: header (name etc.) should be above
+    const inkIn = (y0, y1) => { let s = 0, c = 0; for (let y = Math.max(0, Math.floor(y0)); y < Math.min(H, y1); y += 3) for (let x = Math.max(0, Math.floor(minx)); x < Math.min(W, maxx); x += 3) { s += bin[y * W + x]; c++; } return c ? s / c : 0; };
+    const gh = maxy - miny;
+    const headerAbove = inkIn(miny - gh * 0.25, miny - R) >= inkIn(maxy + R, maxy + gh * 0.25) * 0.8;
+    return { ok: true, W, H, R, px, py, angle, consistent, headerAbove, questions, gridBox: { x: minx, y: miny, w: maxx - minx, h: maxy - miny }, blocks: good.map(b => b.rows.length), bdbg: good.map(b => b.dbg), stats: { empty: e, full: f, cands: cands.length, pts: pts.length, cols: cols.length } };
+  }
+
+  function buildBlock(cs, px, py, R, bin, W, H) {
+    const nOpt = cs.length;
+    const evidence = (x, y) => {
+      let best = { sc: 0, x, y };
+      for (let dy = -0.3; dy <= 0.31; dy += 0.15) for (let dx = -0.3; dx <= 0.31; dx += 0.15) {
+        const xx = x + dx * R, yy = y + dy * R;
+        const sc = circleScore(bin, W, H, xx, yy, R);
+        if (sc > best.sc + 1e-9) best = { sc, x: xx, y: yy };
+      }
+      return best;
+    };
+    // 1) each column -> ordered sequence with internal gaps filled and ends extended
+    const seqs = cs.map(c => {
+      const P = c.pts.map(p => ({ x: p.x, y: p.y, det: true }));
+      const steps = []; for (let k = 1; k < P.length; k++) { const d = P[k].y - P[k - 1].y; if (d < py * 1.4) steps.push(d); }
+      const lp = steps.length >= 3 ? median(steps) : py;
+      const out = [P[0]];
+      for (let k = 1; k < P.length; k++) {
+        const a = P[k - 1], b = P[k], m = Math.round((b.y - a.y) / lp);
+        for (let t = 1; t < m; t++) {
+          const xg = a.x + (b.x - a.x) * t / m, yg = a.y + (b.y - a.y) * t / m;
+          const ev = evidence(xg, yg);
+          out.push(ev.sc >= 0.7 ? { x: ev.x, y: ev.y, det: false, ev: ev.sc } : { x: xg, y: yg, det: false, ev: ev.sc });
+        }
+        out.push(b);
+      }
+      // extend ends following the column's own local direction
+      for (const dir of [-1, 1]) {
+        for (let guard = 0; guard < 8 && out.length >= 2; guard++) {
+          const e1 = dir < 0 ? out[0] : out[out.length - 1], e2 = dir < 0 ? out[1] : out[out.length - 2];
+          let dx = e1.x - e2.x, dy = e1.y - e2.y; const L = Math.hypot(dx, dy) || 1;
+          const st = Math.max(lp * 0.85, Math.min(lp * 1.15, L));
+          const ev = evidence(e1.x + dx / L * st, e1.y + dy / L * st);
+          if (ev.sc < 0.86) break;
+          const np = { x: ev.x, y: ev.y, det: false, ev: ev.sc };
+          if (dir < 0) out.unshift(np); else out.push(np);
+        }
+      }
+      return out;
+    });
+    // 2) align neighbouring columns with a monotonic sequence alignment (DP),
+    //    where the expected vertical offset (slant) between the two columns is a smooth function of y.
+    const align = (A, Bq, slantAt) => {
+      const n = A.length, m = Bq.length, NEG = -1e9;
+      const S = Array.from({ length: n + 1 }, () => new Float64Array(m + 1));
+      const T = Array.from({ length: n + 1 }, () => new Int8Array(m + 1));
+      for (let i = 1; i <= n; i++) for (let j = 1; j <= m; j++) {
+        let best = S[i - 1][j], t = 1;
+        if (S[i][j - 1] > best) { best = S[i][j - 1]; t = 2; }
+        const c = Math.abs(Bq[j - 1].y - A[i - 1].y - slantAt(A[i - 1].y)) / py;
+        if (c < 0.42) { const v = S[i - 1][j - 1] + (1 - c); if (v > best) { best = v; t = 3; } }
+        S[i][j] = best; T[i][j] = t;
+      }
+      const pairs = []; let i = n, j = m;
+      while (i > 0 && j > 0) { const t = T[i][j]; if (t === 3) { pairs.push([i - 1, j - 1]); i--; j--; } else if (t === 1) i--; else j--; }
+      return pairs.reverse();
+    };
+    const smoothSlant = (A, Bq, pairs) => {
+      if (pairs.length < 4) return () => 0;
+      const ys = pairs.map(([i]) => A[i].y), ds = pairs.map(([i, j]) => Bq[j].y - A[i].y);
+      // robust: running median then quadratic fit
+      const md = ds.map((_, k) => median(ds.slice(Math.max(0, k - 3), k + 4)));
+      return fitQuad(ys, md);
+    };
+    const links = []; // per column pair: map from index in col ci to index in col ci+1
+    const slants = [];
+    for (let ci = 0; ci + 1 < nOpt; ci++) {
+      const A = seqs[ci], Bq = seqs[ci + 1];
+      let sl = () => 0, pairs = align(A, Bq, sl);
+      for (let it = 0; it < 3; it++) { sl = smoothSlant(A, Bq, pairs); pairs = align(A, Bq, sl); }
+      const mp = new Map(pairs); links.push(mp); slants.push(sl);
+    }
+    // 3) rows = chains through the links; unmatched elements start/continue their own chain
+    const used = seqs.map(q => new Uint8Array(q.length));
+    const chains = [];
+    for (let ci = 0; ci < nOpt; ci++) for (let k = 0; k < seqs[ci].length; k++) {
+      if (used[ci][k]) continue;
+      const mem = new Array(nOpt).fill(null);
+      let c = ci, idx = k;
+      while (c < nOpt && idx !== undefined && !used[c][idx]) { used[c][idx] = 1; mem[c] = seqs[c][idx]; idx = c + 1 < nOpt ? links[c].get(idx) : undefined; c++; }
+      chains.push(mem);
+    }
+    // A-equivalent y of a chain: undo the cumulative slant to column 0
+    const toA = (c, y) => { let yy = y; for (let k = c - 1; k >= 0; k--) yy -= slants[k](yy); return yy; };
+    const fromA = (c, y) => { let yy = y; for (let k = 0; k < c; k++) yy += slants[k](yy); return yy; };
+    for (const ch of chains) { const v = []; ch.forEach((p, c) => p && v.push(toA(c, p.y))); ch.u = median(v); ch.n = v.length; }
+    chains.sort((p, q) => p.u - q.u);
+    // merge chains with disjoint columns that sit on the same row
+    const rowsRaw = [];
+    for (const ch of chains) {
+      const last = rowsRaw[rowsRaw.length - 1];
+      if (last && Math.abs(ch.u - last.u) < py * 0.4 && ch.every((p, c) => !p || !last[c])) {
+        ch.forEach((p, c) => { if (p) last[c] = p; }); const v = []; last.forEach((p, c) => p && v.push(toA(c, p.y))); last.u = median(v); last.n = v.length;
+      } else rowsRaw.push(ch);
+    }
+    let rows = [];
+    let consistent = true;
+    for (const rr of rowsRaw) {
+      if (rr.n < 2) { // lone element: accept only if it lands exactly on the row rhythm between neighbours later
+        rr.lone = true;
+      }
+      const bubbles = rr.map((p, ci) => {
+        if (p) return p;
+        // predict from present members using column x-fit and slant
+        const yA = rr.u, yg = fromA(ci, yA), xg = cs[ci].fx(yg);
+        const ev = evidence(xg, yg);
+        return ev.sc >= 0.7 ? { x: ev.x, y: ev.y, det: false, ev: ev.sc } : { x: xg, y: yg, det: false, ev: ev.sc, guess: true };
+      });
+      rows.push({ u: rr.u, bubbles, lone: rr.lone, sup: bubbles.filter(b => b.det || (b.ev || 0) >= 0.86).length });
+    }
+    // drop lone rows that break the rhythm (closer than 0.6 pitch to a neighbour)
+    rows = rows.filter((r, k) => !(r.lone && ((k > 0 && r.u - rows[k - 1].u < py * 0.6) || (k + 1 < rows.length && rows[k + 1].u - r.u < py * 0.6))));
+    while (rows.length && rows[0].sup < nOpt - 1) rows.shift();
+    while (rows.length && rows[rows.length - 1].sup < nOpt - 1) rows.pop();
+    // consistency: row spacing must follow the pitch; every row needs most columns supported
+    for (let k = 1; k < rows.length; k++) {
+      const g = rows[k].u - rows[k - 1].u;
+      if (g < py * 0.6 || g > py * 1.45) consistent = false;
+    }
+    for (const r of rows) if (r.sup < nOpt - 1) r.weak = true;
+    const x0 = median(cs.map(c => c.xm));
+    return { xm: x0, rows, consistent, dbg: { lens: seqs.map(q => q.length), ys: seqs.map(q => q.map(p => Math.round(p.y) + (p.det ? '' : '*'))) } };
+  }
+
+  function fillValue(dr, W, H, cx, cy, R) {
+    // mean darkness in inner disc (radius 0.62R) — lenient: also look at slightly shifted discs, take best of center and mean
+    const rr = R * 0.62, r2 = rr * rr;
+    let s = 0, c = 0;
+    const x0 = Math.max(0, Math.floor(cx - rr)), x1 = Math.min(W - 1, Math.ceil(cx + rr));
+    const y0 = Math.max(0, Math.floor(cy - rr)), y1 = Math.min(H - 1, Math.ceil(cy + rr));
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      const dx = x - cx, dy = y - cy; if (dx * dx + dy * dy > r2) continue;
+      s += dr[y * W + x]; c++;
+    }
+    return c ? s / c : 0;
+  }
+
+  // Decide one question from normalized fill scores s[] (0 = empty level, 1 = typical filled bubble)
+  // Decide one question from normalized fill scores s[] (0 = empty level, 1 = typical filled bubble)
+  function decide(s, opts, dim) {
+    opts = Object.assign({ markT: 0.45, emptyT: 0.2, lenientT: 0.28 }, opts || {});
+    const MARK = opts.markT, EMPTY = opts.emptyT, LEN = opts.lenientT;
+    const idx = s.map((v, k) => k).sort((a, b) => s[b] - s[a]);
+    const s1 = s[idx[0]], s2 = s[idx[1]];
+    const L = 'ABCDEFGH';
+    let status, answer = null, conf;
+    const strong = idx.filter(k => s[k] >= MARK);
+    if (strong.length >= 2 && s2 >= Math.max(MARK, s1 * 0.45)) {
+      status = 'multiple'; answer = strong.filter(k => s[k] >= Math.max(MARK, s1 * 0.45)).map(k => L[k]).sort().join(''); conf = 60;
+    } else if (s1 >= MARK && s2 < EMPTY) {
+      status = 'marked'; conf = 75 + 25 * Math.min(1, (s1 - MARK) / 0.4) * Math.min(1, (EMPTY - s2) / EMPTY);
+    } else if (s1 >= 0.7 && s2 < 0.25 && s1 >= 4 * s2) {
+      status = 'marked'; conf = 70;
+    } else if (s1 >= LEN && s2 < 0.12 && s1 >= 3 * s2 && !dim) {
+      status = 'marked'; conf = 55 + 20 * Math.min(1, (s1 - LEN) / (MARK - LEN + 1e-6));
+    } else if (s1 >= EMPTY) {
+      status = 'review'; conf = Math.round(30 * Math.max(0, s1 - s2));
+    } else {
+      status = 'blank'; conf = 70 + 30 * Math.min(1, (EMPTY - s1) / EMPTY);
+    }
+    if (status !== 'blank' && status !== 'multiple') answer = L[idx[0]];
+    if (dim && status === 'marked' && s1 < 0.7) { status = 'review'; conf = 40; }
+    return { status, answer, conf: Math.round(conf) };
+  }
+  function classify(qn, s, opts, row) {
+    const d = decide(s, opts, row.dim);
+    return { q: qn, status: d.status, answer: d.answer, conf: d.conf, dim: !!row.dim, scores: s.map(v => Math.round(v * 100) / 100), pos: row.bubbles.map(b => ({ x: Math.round(b.x), y: Math.round(b.y), det: !!b.det })) };
+  }
+
+  function _debug(img){ const { W, H, gray } = prep(img); const B = Math.max(10, Math.round(Math.max(W, H) / 100)); const wg = whiteMap(gray, W, H, B); const dg = darkness(gray, wg);
+    const bin = new Uint8Array(W * H); for (let i = 0; i < W * H; i++) bin[i] = dg[i] > 0.2 ? 1 : 0;
+    const minS = Math.max(8, Math.round(Math.min(W, H) / 110)), maxS = Math.round(Math.min(W, H) / 12);
+    const cands = components(bin, W, H).filter(c => c.w >= minS && c.h >= minS && c.w <= maxS && c.h <= maxS && c.w / c.h > 0.72 && c.w / c.h < 1.38).map(c=>{const cx=(c.minx+c.maxx)/2,cy=(c.miny+c.maxy)/2,r=(c.w+c.h)/4;return {x:cx,y:cy,r,sc:circleScore(bin,W,H,cx,cy,r)}});
+    return {bin,cands}; }
+  // Browser helper: take any image/canvas, normalise size, auto deskew and orientation, then analyze.
+  function drawRot(src, sw, sh, deg, maxSide) {
+    const k = Math.min(1, maxSide / Math.max(sw, sh));
+    const w = sw * k, h = sh * k, a = deg * Math.PI / 180;
+    const W = Math.round(Math.abs(w * Math.cos(a)) + Math.abs(h * Math.sin(a))), H = Math.round(Math.abs(w * Math.sin(a)) + Math.abs(h * Math.cos(a)));
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const x = c.getContext('2d', { willReadFrequently: true });
+    x.fillStyle = '#808080'; x.fillRect(0, 0, W, H);
+    x.translate(W / 2, H / 2); x.rotate(a); x.drawImage(src, -w / 2, -h / 2, w, h);
+    return c;
+  }
+  function analyzeImage(src, opts) {
+    const sw = src.naturalWidth || src.width, sh = src.naturalHeight || src.height;
+    const maxSide = (opts && opts.maxSide) || 1600;
+    const run = deg => { const c = drawRot(src, sw, sh, deg, maxSide); const r = analyze(c.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, c.width, c.height), opts); r.canvas = c; r.rot = deg; return r; };
+    const base = (opts && opts.rotate) || 0;
+    let r = run(base);
+    if (r.ok && Math.abs(r.angle) > 0.8 && Math.abs(r.angle) < 25) { const r2 = run(base - r.angle); if (r2.ok && r2.questions.length >= r.questions.length) r = r2; }
+    return r;
+  }
+  root.OMR = { analyze, analyzeImage, decide, _debug };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const L = 'ABCDE';
+const uid = () => Math.random().toString(36).slice(2, 10);
+const STRICT = { lenient: { markT: 0.45, lenientT: 0.28, emptyT: 0.2 }, normal: { markT: 0.5, lenientT: 0.38, emptyT: 0.2 }, strict: { markT: 0.6, lenientT: 0.6, emptyT: 0.2 } };
+
+// ---------- state ----------
+let S;
+const newTest = n => ({ id: uid(), name: 'Test ' + n, n: 50, opts: 4, key: [], plus: 1, minus: 0, multi: 'zero', strict: 'lenient', layout: null });
+try { S = JSON.parse(localStorage.getItem('omr-v1') || 'null'); } catch (e) { S = null; }
+if (!S || !S.tests || !S.tests.length) S = { tests: [newTest(1)], active: null, res: {} };
+if (!S.active || !S.tests.find(t => t.id === S.active)) S.active = S.tests[0].id;
+S.res = S.res || {};
+const imgs = {};            // sheet id -> {url, k}  (images live only in this session)
+let saveT;
+let storeOk = true;
+const saveNow = () => { clearTimeout(saveT); try { localStorage.setItem('omr-v1', JSON.stringify(S)); storeOk = true; } catch (e) { storeOk = false; } };
+const save = () => { clearTimeout(saveT); saveT = setTimeout(saveNow, 120); };
+addEventListener('pagehide', saveNow); document.addEventListener('visibilitychange', () => { if (document.hidden) saveNow(); });
+const T = () => S.tests.find(t => t.id === S.active);
+const R = () => (S.res[S.active] = S.res[S.active] || []);
+const toast = (m, ms = 2600) => { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), ms); };
+
+// ---------- tabs ----------
+const show = () => {
+  const t = (location.hash || '#key').slice(1);
+  const v = ['key', 'check', 'report'].includes(t) ? t : 'key';
+  document.querySelectorAll('section.view').forEach(s => s.classList.toggle('on', s.id === 'v-' + v));
+  document.querySelectorAll('nav.tabs a').forEach(a => a.classList.toggle('on', a.dataset.t === v));
+  if (v === 'report') renderReport();
+  if (v === 'check') { closeDetail(); renderSheets(); }
+};
+addEventListener('hashchange', () => { show(); scrollTo(0, 0); });
+
+// ---------- test settings + key ----------
+function renderTestSel() {
+  $('#testSel').innerHTML = S.tests.map(t => `<option value="${esc(t.id)}"${t.id === S.active ? ' selected' : ''}>${esc(t.name)}</option>`).join('');
+}
+function renderSettings() {
+  const t = T();
+  $('#tName').value = t.name; $('#tN').value = t.n; $('#tOpts').value = t.opts; $('#tPlus').value = t.plus; $('#tMinus').value = t.minus; $('#tMulti').value = t.multi;
+  document.querySelectorAll('#strict button').forEach(b => b.classList.toggle('on', b.dataset.v === t.strict));
+  $('#layoutLine').innerHTML = t.layout
+    ? `Sheet format: <b>${t.layout.join(' + ')} = ${t.layout.reduce((a, b) => a + b, 0)} questions</b> (learned from the first good sheet). Every sheet is matched against it so question numbers can never shift. <button class="btn small ghost" id="resetLayout">Reset</button>`
+    : 'The sheet format is learned automatically from the first checked sheet. Every later sheet is matched against it.';
+  renderKey();
+}
+function renderKey() {
+  // update rows in place (never replace a row the person may be tapping)
+  const t = T(), nO = +t.opts, g = $('#keyGrid');
+  if (g.dataset.opts !== String(nO)) { g.innerHTML = ''; g.dataset.opts = nO; }
+  while (g.children.length > t.n) g.lastElementChild.remove();
+  for (let i = g.children.length; i < t.n; i++) {
+    const d = document.createElement('div'); d.className = 'krow';
+    d.innerHTML = `<span class="n">${i + 1}</span>` + L.slice(0, nO).split('').map(o => `<button class="opt" data-q="${i}" data-o="${o}" aria-label="Question ${i + 1} ${o}" aria-pressed="false">${o}</button>`).join('');
+    g.appendChild(d);
+  }
+  [...g.children].forEach((row, i) => { const k = t.key[i] || ''; row.querySelectorAll('.opt').forEach(x => { const on = k.includes(x.dataset.o); x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); }); });
+  keyProgress();
+}
+function keyProgress() {
+  const t = T(); const c = t.key.slice(0, t.n).filter(Boolean).length;
+  $('#kCount').textContent = `${c}/${t.n}`; $('#kProg').style.width = (100 * c / t.n) + '%';
+}
+$('#keyGrid').addEventListener('click', e => {
+  const b = e.target.closest('.opt'); if (!b) return;
+  const t = T(), q = +b.dataset.q, o = b.dataset.o; let k = t.key[q] || '';
+  if ($('#multiKey').checked) k = k.includes(o) ? k.replace(o, '') : (k + o).split('').sort().join('');
+  else k = k === o ? '' : o;
+  t.key[q] = k;
+  b.parentElement.querySelectorAll('.opt').forEach(x => { const on = k.includes(x.dataset.o); x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); });
+  keyProgress(); saveNow(); regradeAll();
+});
+const num = (v, d) => { const x = parseFloat(v); return isFinite(x) ? x : d; };
+$('#tName').addEventListener('input', e => { T().name = e.target.value.trim() || 'Test'; renderTestSel(); save(); });
+$('#tN').addEventListener('change', e => { const t = T(); const n = Math.max(1, Math.min(300, Math.round(num(e.target.value, 50)))); e.target.value = n; if (n === t.n) return; t.n = n; renderKey(); saveNow(); regradeAll(); });
+$('#tOpts').addEventListener('change', e => { T().opts = +e.target.value; T().layout = null; renderSettings(); save(); });
+$('#tPlus').addEventListener('change', e => { T().plus = num(e.target.value, 1); save(); regradeAll(); });
+$('#tMinus').addEventListener('change', e => { T().minus = Math.abs(num(e.target.value, 0)); save(); regradeAll(); });
+$('#tMulti').addEventListener('change', e => { T().multi = e.target.value; save(); regradeAll(); });
+$('#strict').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; T().strict = b.dataset.v; renderSettings(); save(); regradeAll(true); toast('Leniency changed, all sheets re-scored'); });
+document.addEventListener('click', e => { if (e.target.id === 'resetLayout') { T().layout = null; renderSettings(); save(); toast('Format reset. It will be learned again from the next good sheet.'); } });
+$('#quickApply').addEventListener('click', () => {
+  const t = T(); const s = $('#quick').value.toUpperCase().replace(/[\s,.;|]/g, '');
+  let i = 0; for (const ch of s) { if (i >= t.n) break; if (ch === '-' || ch === '_' || ch === '0') t.key[i++] = ''; else if (L.slice(0, t.opts).includes(ch)) t.key[i++] = ch; }
+  renderKey(); save(); regradeAll(); toast(`${i} answers filled`);
+});
+$('#keyClear').addEventListener('click', e => {
+  const b = e.currentTarget; if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Sure? Tap again'; setTimeout(() => { b.dataset.sure = ''; b.textContent = 'Clear whole key'; }, 3000); return; }
+  T().key = []; b.dataset.sure = ''; b.textContent = 'Clear whole key'; renderKey(); save(); regradeAll();
+});
+$('#testSel').addEventListener('change', e => { S.active = e.target.value; save(); renderSettings(); renderSheets(); closeDetail(); if (location.hash === '#report') renderReport(); });
+$('#newTest').addEventListener('click', () => { const t = newTest(S.tests.length + 1); const p = T(); if (p) { t.n = p.n; t.opts = p.opts; t.plus = p.plus; t.minus = p.minus; t.multi = p.multi; t.strict = p.strict; t.layout = p.layout; } S.tests.push(t); S.active = t.id; save(); renderTestSel(); renderSettings(); location.hash = '#key'; toast('New test created. Fill the answer key.'); });
+
+// ---------- grading ----------
+function decided(t, q) { return OMR.decide(q.scores, Object.assign({ options: t.opts }, STRICT[t.strict]), q.dim); }
+function finalOf(t, q) {
+  if (q.ov != null) return q.ov === '-' ? { st: 'blank', ans: '' } : { st: 'marked', ans: q.ov, manual: true };
+  const d = decided(t, q);
+  return { st: d.status, ans: d.answer || '' };
+}
+function grade(t, sh) {
+  const g = { ok: [], bad: [], blank: [], review: [], multi: [], score: 0, attempted: 0, max: 0 };
+  if (!sh.qs) return g;
+  for (let i = 0; i < Math.min(t.n, sh.qs.length); i++) {
+    const q = sh.qs[i], key = t.key[i] || ''; if (!key) continue;
+    g.max += t.plus;
+    const f = finalOf(t, q); q._f = f;
+    if (f.st === 'marked') { if (key.includes(f.ans)) { g.ok.push(i + 1); q._g = 'ok'; } else { g.bad.push(i + 1); q._g = 'bad'; } }
+    else if (f.st === 'blank') { g.blank.push(i + 1); q._g = 'blank'; }
+    else if (f.st === 'multiple') { if (t.multi === 'wrong') { g.bad.push(i + 1); q._g = 'bad'; } else { g.multi.push(i + 1); q._g = 'multi'; } }
+    else { g.review.push(i + 1); q._g = 'review'; }
+  }
+  g.score = Math.round((g.ok.length * t.plus - g.bad.length * t.minus) * 100) / 100;
+  return g;
+}
+let regT;
+function regradeAll(full) { clearTimeout(regT); regT = setTimeout(() => { renderSheets(); if (openId) renderDetail(); }, full ? 0 : 150); }
+
+// ---------- processing ----------
+const queue = []; let busy = false, done = 0, total = 0;
+function addFiles(files) {
+  const t = T();
+  if (!t.key.slice(0, t.n).some(Boolean)) { toast('Fill the answer key first'); location.hash = '#key'; return; }
+  for (const f of files) { const sh = { id: uid(), file: f.name || 'photo', state: 'wait', name: '', at: Date.now() }; R().unshift(sh); queue.push({ f, sh, tid: t.id }); total++; }
+  save(); renderSheets(); pump();
+}
+$('#camIn').addEventListener('change', e => { addFiles([...e.target.files]); e.target.value = ''; });
+$('#galIn').addEventListener('change', e => { addFiles([...e.target.files]); e.target.value = ''; });
+$('#plainIn').addEventListener('change', e => { addFiles([...e.target.files]); e.target.value = ''; });
+async function decode(file) {
+  try { return await createImageBitmap(file, { imageOrientation: 'from-image' }); }
+  catch (e) { const u = URL.createObjectURL(file); const im = new Image(); im.src = u; await im.decode(); return im; }
+}
+async function pump() {
+  if (busy) return; busy = true;
+  while (queue.length) {
+    const job = queue.shift();
+    $('#batchBar').style.display = 'flex'; $('#batchTxt').textContent = `Checking sheet ${done + 1}/${total}…`;
+    job.sh.state = 'proc'; renderSheets();
+    await new Promise(r => setTimeout(r, 40));
+    try { await processOne(job); } catch (e) { job.sh.state = 'error'; job.sh.error = 'Could not open the photo. Try again.'; }
+    done++; save(); renderSheets(); if (openId === job.sh.id) renderDetail();
+  }
+  busy = false; $('#batchBar').style.display = 'none';
+  if (total > 1) toast(`${done} sheets checked`); done = 0; total = 0;
+}
+async function processOne({ f, sh, tid }) {
+  const t = S.tests.find(x => x.id === tid); if (!t) return;
+  const src = await decode(f);
+  const r = OMR.analyzeImage(src, Object.assign({ options: t.opts }, STRICT[t.strict]));
+  if (src.close) src.close();
+  if (!r.ok) { sh.state = 'error'; sh.error = r.error; return; }
+  // keep a compact copy of the (deskewed) photo for overlay + crops in this session
+  const c = r.canvas, k = Math.min(1, 1300 / Math.max(c.width, c.height));
+  const cc = document.createElement('canvas'); cc.width = Math.round(c.width * k); cc.height = Math.round(c.height * k);
+  cc.getContext('2d').drawImage(c, 0, 0, cc.width, cc.height);
+  imgs[sh.id] = { url: cc.toDataURL('image/jpeg', 0.82), k, W: cc.width, H: cc.height, R: r.R * k };
+  sh.thumb = (() => { const tc = document.createElement('canvas'); const tk = 140 / Math.max(c.width, c.height); tc.width = Math.round(c.width * tk); tc.height = Math.round(c.height * tk); tc.getContext('2d').drawImage(c, 0, 0, tc.width, tc.height); return tc.toDataURL('image/jpeg', 0.7); })();
+  // header crop (name area)
+  const gb = r.gridBox, y1 = Math.max(10, gb.y - r.R * 0.6), y0 = Math.max(0, gb.y - gb.h * 0.42);
+  const x0 = Math.max(0, gb.x - gb.w * 0.2), x1 = Math.min(c.width, gb.x + gb.w * 1.08);
+  let nameBlob = null;
+  if (y1 - y0 > 20) {
+    const nc = document.createElement('canvas'); const nk = Math.min(1, 900 / (x1 - x0)); nc.width = Math.round((x1 - x0) * nk); nc.height = Math.round((y1 - y0) * nk);
+    nc.getContext('2d').drawImage(c, x0, y0, x1 - x0, y1 - y0, 0, 0, nc.width, nc.height);
+    sh.nameImg = nc.toDataURL('image/jpeg', 0.75);
+    nameBlob = await new Promise(res => nc.toBlob(res, 'image/jpeg', 0.85));
+  }
+  const blocks = r.blocks, totalQ = blocks.reduce((a, b) => a + b, 0);
+  sh.blocks = blocks;
+  sh.qs = r.questions.map(q => ({ q: q.q, scores: q.scores, dim: q.dim, pos: q.pos.map(p => [Math.round(p.x * k), Math.round(p.y * k)]) }));
+  if (!r.consistent) { sh.state = 'error'; sh.error = 'Rows could not be read cleanly (sheet bent or tilted). Lay the sheet flat and retake the photo.'; }
+  else if (t.layout && t.layout.join('+') !== blocks.join('+')) { sh.state = 'error'; sh.error = `Column rows do not match (found ${blocks.join('+')}, expected ${t.layout.join('+')}). Question numbers could have shifted, so this sheet was stopped. Retake a straight photo.`; }
+  else if (totalQ < t.n) { sh.state = 'error'; sh.error = `Found ${totalQ} questions on the sheet but the key has ${t.n}. Fit the whole sheet in the frame or fix the question count.`; }
+  else {
+    sh.state = 'ok'; sh.error = '';
+    if (!t.layout) { t.layout = blocks.slice(); if (t.id === S.active) renderSettings(); toast(`Sheet format learned: ${blocks.join('+')} = ${totalQ} questions`, 4000); }
+  }
+  if (nameBlob) readName(sh, nameBlob);
+}
+
+// ---------- name reading (asks Claude, if this page may) ----------
+let sampleFn = null, nameQ = Promise.resolve();
+(async () => {
+  try {
+    if (!window.claude || !window.claude.use) return;
+    const s = await window.claude.use('sample'); if (!s) return;
+    const lim = s.limits ? await s.limits() : null;
+    if (!lim || lim.images) sampleFn = s;
+  } catch (e) { }
+})();
+function readName(sh, blob) {
+  if (!sampleFn) return;
+  nameQ = nameQ.then(async () => {
+    if (sh.name || !sampleFn) return;
+    sh.nameBusy = true; renderSheets();
+    try {
+      const res = await sampleFn('This image is the header of a student OMR answer sheet from an Indian coaching institute. Read the handwritten student NAME written after "Name" and the roll number after "Roll No." if any. The name may be in English or Hindi. Reply with ONLY compact JSON: {"name":"...","roll":"..."}. Use "" for anything not clearly written. Do not guess or invent.', { images: [blob], modelTier: 'quick' });
+      const m = (res && res.text || '').match(/\{[\s\S]*\}/);
+      if (m) { const j = JSON.parse(m[0]); if (!sh.name && j.name) sh.name = String(j.name).slice(0, 60); if (j.roll) sh.roll = String(j.roll).slice(0, 20); sh.nameAuto = true; }
+    } catch (e) { if (e && (e.code === 'not_granted' || e.code === 'unavailable')) sampleFn = null; }
+    sh.nameBusy = false; save(); renderSheets(); if (openId === sh.id) renderDetail();
+  });
+}
+
+// ---------- sheet list ----------
+function chipsFor(g) {
+  return `<span class="chip c-ok">✓ ${g.ok.length}</span><span class="chip c-bad">✗ ${g.bad.length}</span><span class="chip c-blank">Blank ${g.blank.length}</span>` +
+    (g.review.length ? `<span class="chip c-warn">Doubt ${g.review.length}</span>` : '') + (g.multi.length ? `<span class="chip c-multi">Double ${g.multi.length}</span>` : '');
+}
+function keyBanner() {
+  const t = T(), set = t.key.slice(0, t.n).filter(Boolean).length, w = $('#keyWarn');
+  let m = '';
+  if (set < t.n) m = `Answer key has only <b>${set} of ${t.n}</b> answers set. Questions without a key answer are not scored. <a href="#key">Fill the key →</a>`;
+  if (!storeOk) m += (m ? '<br>' : '') + 'This viewer could not save your data. If the page reloads (for example after opening the camera), the key may be lost.';
+  w.innerHTML = m; w.style.display = m ? '' : 'none';
+}
+function renderSheets() {
+  const t = T(), list = R(); keyBanner();
+  $('#sheets').innerHTML = list.map(sh => {
+    const im = sh.thumb ? `<img src="${esc(sh.thumb)}" alt="">` : `<span class="ph"></span>`;
+    let mid, right = '';
+    if (sh.state === 'wait' || sh.state === 'proc') { mid = `<div class="nm">${esc(sh.file)}</div><div class="hint">${sh.state === 'proc' ? 'Checking…' : 'In queue'}</div>`; right = sh.state === 'proc' ? '<span class="spin"></span>' : ''; }
+    else if (sh.state === 'error') { mid = `<div class="nm">${esc(sh.name || sh.file)}</div><div class="err">${esc(sh.error)}</div>`; right = '<span class="chip c-bad">Retake</span>'; }
+    else { const g = grade(t, sh); mid = `<div class="nm">${sh.name ? esc(sh.name) : (sh.nameBusy ? '<span class="hint">Reading name…</span>' : '<span class="hint">Add name</span>')}</div><div class="chips">${chipsFor(g)}</div>`; right = `<div class="sc">${g.score}<small>/${g.max}</small></div>`; }
+    return `<button class="sheet" data-id="${esc(sh.id)}">${im}<div>${mid}</div>${right}</button>`;
+  }).join('') || '';
+}
+$('#sheets').addEventListener('click', e => { const b = e.target.closest('.sheet'); if (b) openDetail(b.dataset.id); });
+
+// ---------- detail ----------
+let openId = null;
+function openDetail(id) { openId = id; $('#checkList').style.display = 'none'; $('#detail').classList.add('on'); renderDetail(); scrollTo(0, 0); }
+function closeDetail() { openId = null; $('#detail').classList.remove('on'); $('#checkList').style.display = ''; }
+const gCol = { ok: 'var(--ok)', bad: 'var(--bad)', review: 'var(--warn)', multi: 'var(--multi)', blank: 'var(--mute)' };
+const gCls = { ok: 'c-ok', bad: 'c-bad', review: 'c-warn', multi: 'c-multi', blank: 'c-blank' };
+function renderDetail() {
+  const t = T(), sh = R().find(s => s.id === openId); if (!sh) { closeDetail(); return; }
+  const im = imgs[sh.id];
+  const g = sh.state === 'ok' ? grade(t, sh) : null;
+  let h = `<div class="row" style="justify-content:space-between;margin-bottom:10px"><button class="btn" id="back">← All sheets</button><button class="btn ghost small" id="delSheet">Delete sheet</button></div>`;
+  h += `<div class="card"><div class="namebox">${sh.nameImg ? `<img src="${esc(sh.nameImg)}" alt="Name area of the sheet">` : ''}<input id="nameIn" value="${esc(sh.name || '')}" placeholder="Student name" aria-label="Student name"></div>
+    <p class="hint" style="margin:6px 0 0">${sh.nameBusy ? 'Reading name…' : sh.nameAuto ? 'Name was read from the photo. Check it against the image above.' : 'Type the name from the image above.'}</p></div>`;
+  if (sh.state === 'error') h += `<p class="err mt">${esc(sh.error)}</p>`;
+  if (g) {
+    const kset = t.key.slice(0, t.n).filter(Boolean).length;
+    if (kset < t.n) h += `<p class="mt" style="color:var(--warn)">Only ${kset} of ${t.n} questions have a key answer, so marks are out of ${g.max}. <a href="#key">Fill the key</a></p>`;
+    h += `<div class="dhead mt"><span class="big">${g.score}<small style="font-size:18px;color:var(--mute)">/${g.max}</small></span><div class="chips">${chipsFor(g)}</div></div>`;
+    const rv = sh.qs.slice(0, t.n).map((q, i) => ({ q, i })).filter(({ q, i }) => t.key[i] && ((q._g === 'review' || q._g === 'multi') || q.ov != null || q._open));
+    if (rv.length) {
+      h += `<h3 style="font-size:19px">Check doubts <span class="hint">(${g.review.length + g.multi.length} left)</span></h3><p class="hint" style="margin:2px 0 8px">Look at the photo and tap the right option.</p><div class="rv">`;
+      for (const { q, i } of rv) {
+        const st = q._g, f = q._f;
+        const lab = q.ov != null ? 'Fixed by you' : st === 'multi' ? 'Two bubbles filled' : st === 'review' ? `Maybe ${esc(f.ans || '?')} — not sure` : 'Check';
+        h += `<div class="rvi${(st === 'review' || st === 'multi') && q.ov == null ? '' : ' done'}"><div class="row" style="justify-content:space-between"><b>Question ${i + 1}</b><span class="chip ${gCls[st] || ''}">${lab}</span></div>
+          <canvas data-crop="${i}"></canvas><div class="acts">` + L.slice(0, t.opts).split('').map(o => `<button class="opt${q.ov === o ? ' on' : ''}" data-ov="${o}" data-i="${i}">${o}</button>`).join('') +
+          `<button class="btn small${q.ov === '-' ? ' pri' : ''}" data-ov="-" data-i="${i}">Blank</button>${q.ov != null ? `<button class="btn small ghost" data-ov="auto" data-i="${i}">Use machine</button>` : ''}<span class="hint">Key: <b>${esc(t.key[i])}</b></span></div></div>`;
+      }
+      h += `</div>`;
+    } else h += `<p class="hint">No doubts. ✓</p>`;
+    h += `<h3 class="mt2" style="font-size:19px">All questions</h3><div class="legend"><span><i style="border-color:var(--ok)"></i>Correct</span><span><i style="border-color:var(--bad)"></i>Wrong</span><span><i style="border-color:var(--mute)"></i>Blank</span><span><i style="border-color:var(--warn)"></i>Doubt</span><span><i style="border-color:var(--multi)"></i>Double</span></div><div class="qgrid">`;
+    sh.qs.slice(0, t.n).forEach((q, i) => {
+      if (!t.key[i]) { h += `<button class="q c-blank" data-qi="${i}" title="No key"><b>${i + 1}</b>–</button>`; return; }
+      const a = q._f.st === 'multiple' ? '2x' : (q._f.ans || '–');
+      h += `<button class="q ${gCls[q._g]}" data-qi="${i}"><b>${i + 1}</b>${esc(a)}${q._g === 'bad' ? `→${esc(t.key[i])}` : ''}${q.ov != null ? '✎' : ''}</button>`;
+    });
+    h += `</div><p class="hint">Tap any question to see its photo and change it if needed.</p>`;
+  }
+  if (im && sh.qs) {
+    h += `<h3 class="mt2" style="font-size:19px">Checked sheet</h3><p class="hint" style="margin:2px 0 8px">Numbers are drawn next to the bubbles. Confirm the numbering is right.</p><div class="sheetimg"><img src="${esc(im.url)}" alt="Checked sheet"><svg viewBox="0 0 ${im.W} ${im.H}" aria-hidden="true">`;
+    const rr = im.R;
+    sh.qs.forEach((q, i) => {
+      const inKey = i < t.n && t.key[i];
+      q.pos.forEach((p, k) => {
+        const o = L[k]; let col = null, w = 1.2, dash = '';
+        if (inKey && q._f) {
+          const chosen = q._f.st === 'multiple' ? (decided(t, q).answer || '').includes(o) : q._f.ans === o;
+          if (chosen) { col = gCol[q._g]; w = rr * 0.22; }
+          else if (q._g === 'bad' && t.key[i].includes(o)) { col = 'var(--ok)'; w = rr * 0.12; dash = ` stroke-dasharray="${rr * 0.35} ${rr * 0.25}"`; }
+        }
+        if (!col) { col = 'rgba(28,47,122,.35)'; w = Math.max(1, rr * 0.06); }
+        h += `<circle cx="${p[0]}" cy="${p[1]}" r="${rr * 1.05}" fill="none" stroke="${col}" stroke-width="${w}"${dash}/>`;
+      });
+      const p0 = q.pos[0];
+      h += `<text x="${p0[0] - rr * 1.5}" y="${p0[1] + rr * 0.4}" text-anchor="end" font-size="${rr * 1.05}" font-weight="700" fill="#1c2f7a" paint-order="stroke" stroke="#fff" stroke-width="${rr * 0.3}">${q.q}</text>`;
+    });
+    h += `</svg></div>`;
+  } else if (sh.state !== 'wait' && sh.state !== 'proc' && !im) h += `<p class="hint mt">Photos are kept only for this session; after reopening the page the overlay is gone, but results are saved.</p>`;
+  if (sh.state === 'wait' || sh.state === 'proc') h += `<p class="mt"><span class="spin"></span> Checking…</p>`;
+  $('#detail').innerHTML = h;
+  drawCrops(sh);
+}
+function drawCrops(sh) {
+  const im = imgs[sh.id]; if (!im) return;
+  const cv = [...document.querySelectorAll('#detail canvas[data-crop]')]; if (!cv.length) return;
+  const img = new Image(); img.onload = () => {
+    for (const c of cv) {
+      const q = sh.qs[+c.dataset.crop]; const xs = q.pos.map(p => p[0]), ys = q.pos.map(p => p[1]); const r = im.R;
+      const x0 = Math.max(0, Math.min(...xs) - r * 4.8), x1 = Math.min(im.W, Math.max(...xs) + r * 1.8), y0 = Math.max(0, Math.min(...ys) - r * 1.9), y1 = Math.min(im.H, Math.max(...ys) + r * 1.9);
+      const s = Math.min(3, 640 / (x1 - x0)); c.width = Math.round((x1 - x0) * s); c.height = Math.round((y1 - y0) * s);
+      const g = c.getContext('2d'); g.drawImage(img, x0, y0, x1 - x0, y1 - y0, 0, 0, c.width, c.height);
+      g.strokeStyle = 'rgba(230,140,0,.95)'; g.lineWidth = Math.max(2, r * s * 0.12);
+      for (const p of q.pos) { g.beginPath(); g.arc((p[0] - x0) * s, (p[1] - y0) * s, r * s * 1.12, 0, 7); g.stroke(); }
+      const p0 = q.pos[0]; g.font = `700 ${Math.round(r * s * 1.1)}px Mukta, sans-serif`; g.textAlign = 'right'; g.lineWidth = r * s * 0.3; g.strokeStyle = '#fff'; g.fillStyle = '#c26a00';
+      g.strokeText(q.q + ' →', (p0[0] - x0) * s - r * s * 1.3, (p0[1] - y0) * s + r * s * 0.4); g.fillText(q.q + ' →', (p0[0] - x0) * s - r * s * 1.3, (p0[1] - y0) * s + r * s * 0.4);
+    }
+  }; img.src = im.url;
+}
+$('#detail').addEventListener('click', e => {
+  const sh = R().find(s => s.id === openId); if (!sh) return;
+  if (e.target.id === 'back') { closeDetail(); renderSheets(); return; }
+  if (e.target.id === 'delSheet') {
+    const b = e.target; if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Delete for sure?'; return; }
+    S.res[S.active] = R().filter(s => s.id !== sh.id); delete imgs[sh.id]; save(); closeDetail(); renderSheets(); return;
+  }
+  const ob = e.target.closest('[data-ov]');
+  if (ob) { const q = sh.qs[+ob.dataset.i]; q.ov = ob.dataset.ov === 'auto' ? null : ob.dataset.ov; q._open = true; save(); const y = scrollY; renderDetail(); scrollTo(0, y); renderSheets(); return; }
+  const qb = e.target.closest('[data-qi]');
+  if (qb) { const q = sh.qs[+qb.dataset.qi]; q._open = true; renderDetail(); const el = document.querySelector(`#detail canvas[data-crop="${qb.dataset.qi}"]`); if (el) el.closest('.rvi').scrollIntoView({ block: 'center' }); }
+});
+$('#detail').addEventListener('input', e => { if (e.target.id === 'nameIn') { const sh = R().find(s => s.id === openId); if (sh) { sh.name = e.target.value; sh.nameAuto = false; save(); } } });
+
+// ---------- report ----------
+function rows() {
+  const t = T();
+  return R().filter(s => s.state === 'ok').map(s => ({ s, g: grade(t, s) })).sort((a, b) => b.g.score - a.g.score || (a.s.name || '').localeCompare(b.s.name || ''));
+}
+function renderReport() {
+  const t = T(), rs = rows();
+  $('#rTitle').textContent = `${t.name}: report`;
+  const sc = rs.map(r => r.g.score), avg = sc.length ? sc.reduce((a, b) => a + b, 0) / sc.length : 0;
+  const pend = rs.reduce((a, r) => a + r.g.review.length + r.g.multi.length, 0), errs = R().filter(s => s.state === 'error').length;
+  $('#rStats').innerHTML = `<div class="stat"><b>${rs.length}</b><span>Sheets checked</span></div><div class="stat"><b>${sc.length ? Math.max(...sc) : '–'}</b><span>Highest marks</span></div><div class="stat"><b>${sc.length ? Math.round(avg * 10) / 10 : '–'}</b><span>Average marks</span></div><div class="stat"><b style="color:${pend ? 'var(--warn)' : 'var(--ok)'}">${pend}</b><span>Doubts left</span></div>`;
+  $('#rNote').textContent = (errs ? `${errs} sheet(s) need a retake (see Check tab). ` : '') + (pend ? 'Doubt questions count as 0 for now; marks update once you resolve them.' : '');
+  let rank = 0, prev = null;
+  $('#rTable').innerHTML = `<thead><tr><th class="num">#</th><th>Name</th><th class="num">Marks</th><th class="num">✓</th><th class="num">✗</th><th class="num">Blank</th><th class="num">Doubt</th></tr></thead><tbody>` +
+    rs.map((r, i) => { if (r.g.score !== prev) { rank = i + 1; prev = r.g.score; } return `<tr class="main" data-id="${esc(r.s.id)}"><td class="num">${rank}</td><td><b>${esc(r.s.name || '(no name)')}</b>${r.s.roll ? `<br><span class="hint">Roll ${esc(r.s.roll)}</span>` : ''}</td><td class="num"><b>${r.g.score}</b>/${r.g.max}</td><td class="num">${r.g.ok.length}</td><td class="num">${r.g.bad.length}</td><td class="num">${r.g.blank.length}</td><td class="num" style="color:${r.g.review.length + r.g.multi.length ? 'var(--warn)' : ''}">${r.g.review.length + r.g.multi.length}</td></tr><tr class="sub" data-id="${esc(r.s.id)}"><td></td><td colspan="6">Wrong: ${r.g.bad.join(', ') || '–'}${r.g.blank.length ? ` · Blank: ${r.g.blank.length > 25 ? r.g.blank.slice(0, 25).join(', ') + '…' : r.g.blank.join(', ')}` : ''}</td></tr>`; }).join('') + `</tbody>`;
+  if (!rs.length) $('#rTable').innerHTML = `<tbody><tr><td class="hint">No sheets checked yet. <a href="#check">Check sheets</a></td></tr></tbody>`;
+  // per question
+  const qs = [];
+  for (let i = 0; i < t.n; i++) { if (!t.key[i] || !rs.length) continue; let w = 0; for (const r of rs) if (r.s.qs[i] && (r.s.qs[i]._g === 'bad' || r.s.qs[i]._g === 'blank')) w++; qs.push({ i, w, p: w / rs.length }); }
+  qs.sort((a, b) => b.w - a.w);
+  $('#rBars').innerHTML = qs.slice(0, 10).filter(x => x.w).map(x => `<div class="bar"><b>Q ${x.i + 1}</b><span class="t"><i style="width:${Math.round(x.p * 100)}%"></i></span><span class="num">${x.w}/${rs.length}</span></div>`).join('') || '<p class="hint">—</p>';
+}
+$('#rTable').addEventListener('click', e => { const tr = e.target.closest('tr[data-id]'); if (tr) { location.hash = '#check'; setTimeout(() => openDetail(tr.dataset.id), 0); } });
+function table() {
+  const t = T(), rs = rows();
+  const head = ['Rank', 'Name', 'Roll', 'Marks', 'Max', 'Correct', 'Wrong', 'Blank', 'Doubt/Multiple', 'Wrong Qs', 'Blank Qs', 'Doubt Qs'];
+  let rank = 0, prev = null;
+  const body = rs.map((r, i) => { if (r.g.score !== prev) { rank = i + 1; prev = r.g.score; } return [rank, r.s.name || '', r.s.roll || '', r.g.score, r.g.max, r.g.ok.length, r.g.bad.length, r.g.blank.length, r.g.review.length + r.g.multi.length, r.g.bad.join(' '), r.g.blank.join(' '), r.g.review.concat(r.g.multi).sort((a, b) => a - b).join(' ')]; });
+  const ahead = ['Name'].concat(Array.from({ length: t.n }, (_, i) => 'Q' + (i + 1)));
+  const abody = [['Answer key'].concat(Array.from({ length: t.n }, (_, i) => t.key[i] || ''))].concat(rs.map(r => [r.s.name || ''].concat(r.s.qs.slice(0, t.n).map((q, i) => { if (!t.key[i]) return ''; const f = q._f; const a = f.st === 'multiple' ? 'MULTI' : f.st === 'review' ? '?' : (f.ans || '-'); return a + (q._g === 'ok' ? ' ✓' : q._g === 'bad' ? ' ✗' : ''); }))));
+  return { head, body, ahead, abody };
+}
+const fname = ext => (T().name || 'result').replace(/[\\/:*?"<>|]+/g, ' ').trim() + ' - result.' + ext;
+let dl = null; (async () => { try { if (window.claude && window.claude.use) dl = await window.claude.use('downloads'); } catch (e) { } })();
+async function saveFile(filename, data) {
+  if (!dl) { // normal website: plain browser download
+    const blob = data instanceof Blob ? data : new Blob([data], { type: filename.endsWith('.csv') ? 'text/csv' : 'application/octet-stream' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000); return;
+  }
+  try { await dl.save({ filename, data }); } catch (e) { if (e && e.code !== 'declined') toast('File not saved: ' + (e.message || e.code)); }
+}
+$('#csvBtn').addEventListener('click', () => {
+  const { head, body } = table(); if (!body.length) return toast('Check some sheets first');
+  const q = v => { const s = String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  saveFile(fname('csv'), '﻿' + [head].concat(body).map(r => r.map(q).join(',')).join('\n'));
+});
+$('#xlsxBtn').addEventListener('click', async () => {
+  const { head, body, ahead, abody } = table(); if (!body.length) return toast('Check some sheets first');
+  if (!window.XLSX) {
+    toast('Preparing Excel…');
+    await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'; s.onload = res; s.onerror = rej; document.head.appendChild(s); }).catch(() => null);
+    if (!window.XLSX) return toast('Excel library did not load. Download CSV instead.');
+  }
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([head].concat(body)), 'Result');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([ahead].concat(abody)), 'Answers');
+  const out = XLSX.write(wb, { type: 'array', bookType: 'xlsx' });
+  saveFile(fname('xlsx'), new Blob([out]));
+});
+$('#copyBtn').addEventListener('click', async () => {
+  const t = T(), rs = rows(); if (!rs.length) return toast('Check some sheets first');
+  let rank = 0, prev = null;
+  const txt = `*${t.name} — Result*\n` + rs.map((r, i) => { if (r.g.score !== prev) { rank = i + 1; prev = r.g.score; } return `${rank}. ${r.s.name || '(no name)'} — ${r.g.score}/${r.g.max} (✓${r.g.ok.length} ✗${r.g.bad.length} Blank ${r.g.blank.length})`; }).join('\n');
+  try { await navigator.clipboard.writeText(txt); toast('Copied. Paste it in WhatsApp.'); }
+  catch (e) { const a = $('#copyArea'); a.value = txt; a.select(); try { document.execCommand('copy'); toast('Copied.'); } catch (e2) { toast('Copy failed'); } }
+});
+$('#clearRes').addEventListener('click', e => {
+  const b = e.currentTarget; if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Sure? Tap again'; setTimeout(() => { b.dataset.sure = ''; b.textContent = 'Delete all results of this test'; }, 3000); return; }
+  S.res[S.active] = []; save(); renderReport(); renderSheets(); b.dataset.sure = ''; b.textContent = 'Delete all results of this test';
+});
+
+// sheets interrupted by a reload can't resume (photo not kept)
+for (const k in S.res) for (const sh of S.res[k]) if (sh.state === 'wait' || sh.state === 'proc') { sh.state = 'error'; sh.error = 'Interrupted when the page closed. Add the photo again.'; }
+renderTestSel(); renderSettings(); show();
+}
+</script>
+</body>
+</html>
