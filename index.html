@@ -292,66 +292,63 @@ textarea{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:10
   }
   function pct(a, p) { if (!a.length) return 0; const s = a.slice().sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.max(0, Math.round(p * (s.length - 1))))]; }
 
-  // ---------- image prep ----------
-  function prep(img) {
-    const W = img.width, H = img.height, d = img.data, N = W * H;
-    const gray = new Float32Array(N), red = new Float32Array(N), rd = new Float32Array(N);
-    for (let i = 0, j = 0; i < N; i++, j += 4) {
-      const r = d[j], g = d[j + 1], b = d[j + 2];
-      gray[i] = 0.299 * r + 0.587 * g + 0.114 * b;
-      red[i] = r;
-      rd[i] = (r - Math.max(g, b)) / 255; // absolute redness (dark pen ink stays ~0)
-    }
-    return { W, H, gray, red, rd };
-  }
-
-  // local "paper white" estimate: block high-percentile, smoothed, bilinear upsample
-  function whiteMap(ch, W, H, B) {
+  // ---------- image prep (low memory: only 2 byte-maps of the image are kept) ----------
+  // local "paper white" estimate on a coarse grid: block high-percentile, smoothed; read back bilinearly
+  function whiteBlocks(d, W, H, B) {
     const bw = Math.ceil(W / B), bh = Math.ceil(H / B);
     const blk = new Float32Array(bw * bh);
     const buf = [];
     for (let by = 0; by < bh; by++) for (let bx = 0; bx < bw; bx++) {
       buf.length = 0;
       const x0 = bx * B, y0 = by * B, x1 = Math.min(W, x0 + B), y1 = Math.min(H, y0 + B);
-      for (let y = y0; y < y1; y += 2) for (let x = x0; x < x1; x += 2) buf.push(ch[y * W + x]);
+      for (let y = y0; y < y1; y += 2) for (let x = x0; x < x1; x += 2) { const j = (y * W + x) * 4; buf.push(0.299 * d[j] + 0.587 * d[j + 1] + 0.114 * d[j + 2]); }
       buf.sort((a, b) => a - b);
       blk[by * bw + bx] = buf[Math.floor(buf.length * 0.9)] || 255;
     }
-    // smooth: max over 3x3 then mean over 3x3 (fills dark areas like filled bubbles)
     const mx = new Float32Array(bw * bh), sm = new Float32Array(bw * bh);
     for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) {
       let m = 0;
-      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
-        const yy = y + dy, xx = x + dx; if (yy < 0 || xx < 0 || yy >= bh || xx >= bw) continue;
-        m = Math.max(m, blk[yy * bw + xx]);
-      }
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const yy = y + dy, xx = x + dx; if (yy < 0 || xx < 0 || yy >= bh || xx >= bw) continue; m = Math.max(m, blk[yy * bw + xx]); }
       mx[y * bw + x] = m;
     }
     for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) {
       let s = 0, c = 0;
-      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
-        const yy = y + dy, xx = x + dx; if (yy < 0 || xx < 0 || yy >= bh || xx >= bw) continue;
-        s += mx[yy * bw + xx]; c++;
-      }
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const yy = y + dy, xx = x + dx; if (yy < 0 || xx < 0 || yy >= bh || xx >= bw) continue; s += mx[yy * bw + xx]; c++; }
       sm[y * bw + x] = Math.max(40, s / c);
     }
-    const out = new Float32Array(W * H);
+    return { bw, bh, sm, B };
+  }
+  function whiteAt(wb, x, y) {
+    const { bw, bh, sm, B } = wb;
+    const fy = Math.min(bh - 1, Math.max(0, (y + 0.5) / B - 0.5)), y0 = Math.floor(fy), y1 = Math.min(bh - 1, y0 + 1), ty = fy - y0;
+    const fx = Math.min(bw - 1, Math.max(0, (x + 0.5) / B - 0.5)), x0 = Math.floor(fx), x1 = Math.min(bw - 1, x0 + 1), tx = fx - x0;
+    const a = sm[y0 * bw + x0] * (1 - tx) + sm[y0 * bw + x1] * tx, b = sm[y1 * bw + x0] * (1 - tx) + sm[y1 * bw + x1] * tx;
+    return a * (1 - ty) + b * ty;
+  }
+  // bin: 1 where anything dark is printed/written; dr: darkness of pen ink only (sheet's red/pink print suppressed), 0..255
+  function prep(img) {
+    const W = img.width, H = img.height, d = img.data, N = W * H;
+    const B = Math.max(10, Math.round(Math.max(W, H) / 100));
+    const wb = whiteBlocks(d, W, H, B);
+    const rs = []; for (let k = 0; k < 400; k++) { const j = Math.floor((k + 0.5) / 400 * N) * 4; rs.push((d[j] - Math.max(d[j + 1], d[j + 2])) / 255); }
+    const paperRed = median(rs);
+    const bin = new Uint8Array(N), dr = new Uint8Array(N);
+    const { bw, bh, sm } = wb;
     for (let y = 0; y < H; y++) {
       const fy = Math.min(bh - 1, Math.max(0, (y + 0.5) / B - 0.5)), y0 = Math.floor(fy), y1 = Math.min(bh - 1, y0 + 1), ty = fy - y0;
       for (let x = 0; x < W; x++) {
         const fx = Math.min(bw - 1, Math.max(0, (x + 0.5) / B - 0.5)), x0 = Math.floor(fx), x1 = Math.min(bw - 1, x0 + 1), tx = fx - x0;
-        const a = sm[y0 * bw + x0] * (1 - tx) + sm[y0 * bw + x1] * tx;
-        const b = sm[y1 * bw + x0] * (1 - tx) + sm[y1 * bw + x1] * tx;
-        out[y * W + x] = a * (1 - ty) + b * ty;
+        const wa = sm[y0 * bw + x0] * (1 - tx) + sm[y0 * bw + x1] * tx, wbb = sm[y1 * bw + x0] * (1 - tx) + sm[y1 * bw + x1] * tx;
+        const white = wa * (1 - ty) + wbb * ty;
+        const i = y * W + x, j = i * 4, r = d[j], g = d[j + 1], b = d[j + 2];
+        let v = 1 - (0.299 * r + 0.587 * g + 0.114 * b) / white; v = v < 0 ? 0 : v > 1 ? 1 : v;
+        bin[i] = v > 0.2 ? 1 : 0;
+        const red_ = (r - (g > b ? g : b)) / 255 - paperRed;
+        const sup = red_ < 0.07 ? 1 : red_ > 0.17 ? 0 : 1 - (red_ - 0.07) / 0.1;
+        dr[i] = Math.round(v * sup * 255);
       }
     }
-    return out;
-  }
-
-  function darkness(ch, white) {
-    const N = ch.length, o = new Float32Array(N);
-    for (let i = 0; i < N; i++) { const v = 1 - ch[i] / white[i]; o[i] = v < 0 ? 0 : v > 1 ? 1 : v; }
-    return o;
+    return { W, H, wb, bin, dr };
   }
 
   // remove long straight printed lines (box borders) so bubbles touching them become separate shapes
@@ -380,12 +377,13 @@ textarea{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:10
 
   // ---------- connected components ----------
   function components(bin, W, H) {
-    const lab = new Int32Array(W * H), comps = [];
-    const stack = new Int32Array(W * H);
+    let ones = 0; for (let i = 0; i < W * H; i++) ones += bin[i];
+    const lab = new Uint8Array(W * H), comps = [];
+    const stack = new Int32Array(Math.max(16, ones));
     let id = 0;
     for (let i = 0; i < W * H; i++) {
       if (!bin[i] || lab[i]) continue;
-      id++; let sp = 0; stack[sp++] = i; lab[i] = id;
+      id++; let sp = 0; stack[sp++] = i; lab[i] = 1;
       let minx = W, miny = H, maxx = 0, maxy = 0, area = 0;
       while (sp) {
         const p = stack[--sp], x = p % W, y = (p / W) | 0; area++;
@@ -394,7 +392,7 @@ textarea{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:10
           const yy = y + dy; if (yy < 0 || yy >= H) continue;
           for (let dx = -1; dx <= 1; dx++) {
             const xx = x + dx; if (xx < 0 || xx >= W) continue;
-            const q = yy * W + xx; if (bin[q] && !lab[q]) { lab[q] = id; stack[sp++] = q; }
+            const q = yy * W + xx; if (bin[q] && !lab[q]) { lab[q] = 1; stack[sp++] = q; }
           }
         }
       }
@@ -445,22 +443,7 @@ textarea{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:10
   function analyze(img, opts) {
     opts = Object.assign({ options: 4, markT: 0.45, emptyT: 0.2, lenientT: 0.28 }, opts || {});
     const nOpt = opts.options;
-    const { W, H, gray, red, rd } = prep(img);
-    const B = Math.max(10, Math.round(Math.max(W, H) / 100));
-    const wg = whiteMap(gray, W, H, B), wr = whiteMap(red, W, H, B);
-    const dg = darkness(gray, wg);
-    // pen darkness: dark pixels that are NOT the sheet's red/pink/maroon print colour
-    const dr = new Float32Array(W * H);
-    const paperRed = median(Array.from({ length: 400 }, (_, k) => rd[Math.floor((k + 0.5) / 400 * W * H)]));
-    for (let i = 0; i < W * H; i++) {
-      const red_ = rd[i] - paperRed;
-      const sup = red_ < 0.07 ? 1 : red_ > 0.17 ? 0 : 1 - (red_ - 0.07) / 0.1;
-      dr[i] = dg[i] * sup;
-    }
-
-    // binary structure map (printed lines + pen)
-    const bin = new Uint8Array(W * H);
-    for (let i = 0; i < W * H; i++) bin[i] = dg[i] > 0.2 ? 1 : 0;
+    const { W, H, wb, bin, dr } = prep(img);
 
     const minS = Math.max(5, Math.round(Math.min(W, H) / 170)), maxS = Math.round(Math.min(W, H) / 12);
     const comps = components(removeLines(bin, W, H), W, H);
@@ -638,7 +621,7 @@ textarea{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:10
 
     // fill measurement
     const all = [];
-    for (const b of good) for (const row of b.rows) for (const bub of row.bubbles) { bub.v = fillValue(dr, W, H, bub.x, bub.y, RX, RY); bub.wl = wg[Math.min(H - 1, Math.max(0, Math.round(bub.y))) * W + Math.min(W - 1, Math.max(0, Math.round(bub.x)))]; all.push(bub.v); }
+    for (const b of good) for (const row of b.rows) for (const bub of row.bubbles) { bub.v = fillValue(dr, W, H, bub.x, bub.y, RX, RY); bub.wl = whiteAt(wb, bub.x, bub.y); all.push(bub.v); }
     const e = pct(all, 0.3);
     // local empty baseline: per block & option column, from neighbouring rows' bubbles that are NOT the row's dominant mark
     for (const b of good) {
@@ -816,7 +799,7 @@ textarea{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:10
       const dx = (x - cx) / ax, dy = (y - cy) / ay; if (dx * dx + dy * dy > 1) continue;
       s += dr[y * W + x]; c++;
     }
-    return c ? s / c : 0;
+    return c ? s / c / 255 : 0;
   }
 
   // Decide one question from normalized fill scores s[] (0 = empty level, 1 = typical filled bubble)
@@ -851,8 +834,7 @@ textarea{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:10
     return { q: qn, status: d.status, answer: d.answer, conf: d.conf, dim: !!row.dim, scores: s.map(v => Math.round(v * 100) / 100), pos: row.bubbles.map(b => ({ x: Math.round(b.x), y: Math.round(b.y), det: !!b.det })) };
   }
 
-  function _debug(img){ const { W, H, gray } = prep(img); const B = Math.max(10, Math.round(Math.max(W, H) / 100)); const wg = whiteMap(gray, W, H, B); const dg = darkness(gray, wg);
-    const bin = new Uint8Array(W * H); for (let i = 0; i < W * H; i++) bin[i] = dg[i] > 0.2 ? 1 : 0;
+  function _debug(img){ const { W, H, bin } = prep(img);
     const minS = Math.max(8, Math.round(Math.min(W, H) / 110)), maxS = Math.round(Math.min(W, H) / 12);
     const cands = components(bin, W, H).filter(c => c.w >= minS && c.h >= minS && c.w <= maxS && c.h <= maxS && c.w / c.h > 0.72 && c.w / c.h < 1.38).map(c=>{const cx=(c.minx+c.maxx)/2,cy=(c.miny+c.maxy)/2,r=(c.w+c.h)/4;return {x:cx,y:cy,r,sc:circleScore(bin,W,H,cx,cy,r)}});
     return {bin,cands}; }
@@ -870,16 +852,27 @@ textarea{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:10
   function analyzeImage(src, opts) {
     const sw = src.naturalWidth || src.width, sh = src.naturalHeight || src.height;
     const native = Math.max(sw, sh);
-    const run = (deg, side) => { const c = drawRot(src, sw, sh, deg, side); const r = analyze(c.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, c.width, c.height), opts); r.canvas = c; r.rot = deg; return r; };
+    const drop = r => { if (r && r.canvas) { r.canvas.width = 0; r.canvas.height = 0; r.canvas = null; } };
+    const run = (deg, side) => {
+      const c = drawRot(src, sw, sh, deg, side);
+      let id = c.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, c.width, c.height);
+      const r = analyze(id, opts); id = null; r.canvas = c; r.rot = deg; return r;
+    };
     const base = (opts && opts.rotate) || 0;
     // normal sheets read well at 1600px; sheets with small bubbles need more pixels
     let side = Math.min(native, (opts && opts.maxSide) || 1600);
     let r = run(base, side);
-    if ((!r.ok || r.R < 12) && native > side * 1.12) { const big = Math.min(native, 2800); const r2 = run(base, big); if (r2.ok && (!r.ok || r2.questions.length >= r.questions.length || (r2.consistent && !r.consistent))) { r = r2; side = big; } }
-    if (r.ok && Math.abs(r.angle) > 0.5 && Math.abs(r.angle) < 25) { const r2 = run(base - r.angle, side); if (r2.ok && r2.questions.length >= r.questions.length) r = r2; }
+    if ((!r.ok || r.R < 12) && native > side * 1.12) {
+      const big = Math.min(native, 2400); const r2 = run(base, big);
+      if (r2.ok && (!r.ok || r2.questions.length >= r.questions.length || (r2.consistent && !r.consistent))) { drop(r); r = r2; side = big; } else drop(r2);
+    }
+    if (r.ok && Math.abs(r.angle) > 0.5 && Math.abs(r.angle) < 25) {
+      const r2 = run(base - r.angle, side);
+      if (r2.ok && r2.questions.length >= r.questions.length) { drop(r); r = r2; } else drop(r2);
+    }
     return r;
   }
-  function _comps(img){ const { W, H, gray } = prep(img); const B = Math.max(10, Math.round(Math.max(W, H) / 100)); const wg = whiteMap(gray, W, H, B); const dg = darkness(gray, wg); const bin = new Uint8Array(W * H); for (let i = 0; i < W * H; i++) bin[i] = dg[i] > 0.2 ? 1 : 0; return components(bin, W, H).filter(c=>c.w>4&&c.h>4); }
+  function _comps(img){ const { W, H, bin } = prep(img); return components(bin, W, H).filter(c=>c.w>4&&c.h>4); }
   root.OMR = { _comps, analyze, analyzeImage, decide, _debug };
 })(typeof window !== 'undefined' ? window : globalThis);
 
@@ -901,7 +894,32 @@ if (!S || !S.tests || !S.tests.length) S = { tests: [newTest(1)], active: null, 
 if (!S.active || !S.tests.find(t => t.id === S.active)) S.active = S.tests[0].id;
 S.res = S.res || {}; S.ai = S.ai || { key: '', model: 'gemini-flash-lite-latest' };
 for (const t of S.tests) { if (!t.rule) t.rule = 'all'; if (!t.attempt) t.attempt = Math.ceil(t.n / 2); }
-const imgs = {};            // sheet id -> photo data (kept only while the page is open)
+const imgs = {};            // sheet id -> {url, k, W, H, RX, RY, nameImg}  (also kept in IndexedDB)
+const thumbs = {};          // sheet id -> small preview (also kept in IndexedDB)
+// IndexedDB: photos waiting to be checked (so a reload can resume), previews and checked-sheet images
+const DB = (() => {
+  let p = null;
+  const open = () => p || (p = new Promise((res, rej) => {
+    setTimeout(() => rej(new Error('storage timeout')), 4000);
+    try {
+      const r = indexedDB.open('omr-checker', 1);
+      r.onupgradeneeded = () => { const d = r.result; for (const n of ['pending', 'thumb', 'full']) if (!d.objectStoreNames.contains(n)) d.createObjectStore(n); };
+      r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+    } catch (e) { rej(e); }
+  }));
+  const run = (store, mode, fn) => open().then(d => new Promise((res, rej) => {
+    const t = d.transaction(store, mode), st = t.objectStore(store); const q = fn(st);
+    t.oncomplete = () => res(q && 'result' in q ? q.result : undefined); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error);
+  }));
+  const safe = pr => pr.catch(() => undefined);
+  return {
+    put: (st, k, v) => safe(run(st, 'readwrite', s => s.put(v, k))),
+    get: (st, k) => safe(run(st, 'readonly', s => s.get(k))),
+    del: (st, k) => safe(run(st, 'readwrite', s => s.delete(k))),
+    entries: st => safe(open().then(d => new Promise((res, rej) => { const out = []; const t = d.transaction(st, 'readonly'); const c = t.objectStore(st).openCursor(); c.onsuccess = () => { const cur = c.result; if (cur) { out.push([cur.key, cur.value]); cur.continue(); } }; t.oncomplete = () => res(out); t.onerror = () => rej(t.error); }))).then(v => v || [])
+  };
+})();
+const forgetSheet = id => { delete imgs[id]; delete thumbs[id]; DB.del('thumb', id); DB.del('full', id); DB.del('pending', id); };
 let saveT, storeOk = true;
 const saveNow = () => { clearTimeout(saveT); try { localStorage.setItem('omr-v1', JSON.stringify(S)); storeOk = true; } catch (e) { storeOk = false; } };
 const save = () => { clearTimeout(saveT); saveT = setTimeout(saveNow, 120); };
@@ -1039,13 +1057,46 @@ const queue = []; let busy = false, done = 0, total = 0;
 function addFiles(files) {
   const t = T();
   if (!t.key.slice(0, t.n).some(Boolean)) { toast('Fill the answer key first (step 1).'); location.hash = '#key'; return; }
-  for (const f of files) { const sh = { id: uid(), file: f.name || 'photo', state: 'wait', name: '', at: Date.now() }; R().unshift(sh); queue.push({ f, sh, tid: t.id }); total++; }
+  for (const f of files) { const sh = { id: uid(), file: f.name || 'photo', state: 'wait', name: '', at: Date.now() }; R().unshift(sh); queue.push({ f, sh, tid: t.id }); total++; DB.put('pending', sh.id, { tid: t.id, file: f, tries: 0 }); }
   saveNow(); renderSheets(); pump();
 }
 for (const id of ['#camIn', '#galIn', '#plainIn']) $(id).addEventListener('change', e => { addFiles([...e.target.files]); e.target.value = ''; });
+const MAX_SIDE = 2400;
+// Read width/height (and EXIF rotation) from the file header without decoding the photo
+async function readDims(file) {
+  try {
+    const v = new DataView(await file.slice(0, 262144).arrayBuffer());
+    if (v.getUint32(0) === 0x89504E47) return { w: v.getUint32(16), h: v.getUint32(20) }; // PNG
+    if (v.getUint16(0) !== 0xFFD8) return null;
+    let p = 2, orient = 1, w = 0, h = 0;
+    while (p + 4 < v.byteLength) {
+      if (v.getUint8(p) !== 0xFF) { p++; continue; }
+      const m = v.getUint8(p + 1), len = v.getUint16(p + 2);
+      if (m === 0xE1 && v.getUint32(p + 4) === 0x45786966) { // Exif
+        const t = p + 10, le = v.getUint16(t) === 0x4949, ifd = t + v.getUint32(t + 4, le), n = v.getUint16(ifd, le);
+        for (let i = 0; i < n; i++) { const e = ifd + 2 + i * 12; if (e + 12 > v.byteLength) break; if (v.getUint16(e, le) === 0x0112) orient = v.getUint16(e + 8, le); }
+      } else if (m >= 0xC0 && m <= 0xCF && m !== 0xC4 && m !== 0xC8 && m !== 0xCC) { h = v.getUint16(p + 5); w = v.getUint16(p + 7); break; }
+      p += 2 + len;
+    }
+    if (!w || !h) return null;
+    return orient >= 5 && orient <= 8 ? { w: h, h: w } : { w, h };
+  } catch (e) { return null; }
+}
 async function decode(file) {
-  try { return await createImageBitmap(file, { imageOrientation: 'from-image' }); }
-  catch (e) { const u = URL.createObjectURL(file); const im = new Image(); im.src = u; await im.decode(); return im; }
+  const dim = await readDims(file);
+  if (dim) {
+    const k = Math.min(1, MAX_SIDE / Math.max(dim.w, dim.h));
+    try { return await createImageBitmap(file, { imageOrientation: 'from-image', resizeWidth: Math.round(dim.w * k), resizeHeight: Math.round(dim.h * k), resizeQuality: 'high' }); } catch (e) { }
+  }
+  // fallback: decode, then shrink onto a canvas and free the big bitmap at once
+  let big;
+  try { big = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
+  catch (e) { const u = URL.createObjectURL(file); try { big = new Image(); big.src = u; await big.decode(); } finally { URL.revokeObjectURL(u); } }
+  const w = big.width || big.naturalWidth, h = big.height || big.naturalHeight, k = Math.min(1, MAX_SIDE / Math.max(w, h));
+  const c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
+  c.getContext('2d').drawImage(big, 0, 0, c.width, c.height);
+  if (big.close) big.close(); else big.src = '';
+  return c;
 }
 async function pump() {
   if (busy) return; busy = true;
@@ -1053,9 +1104,14 @@ async function pump() {
     const job = queue.shift();
     $('#batchBar').style.display = 'flex'; $('#batchTxt').textContent = `Checking sheet ${done + 1} of ${total}… Keep this page open.`;
     job.sh.state = 'proc'; renderSheets();
-    await new Promise(r => setTimeout(r, 40));
+    await new Promise(r => setTimeout(r, 60));
+    const pend = await DB.get('pending', job.sh.id);
+    if (pend) { pend.tries = (pend.tries || 0) + 1; await DB.put('pending', job.sh.id, pend); }
     try { await processOne(job); } catch (e) { job.sh.state = 'error'; job.sh.error = 'Could not open this photo. Try again or take a new photo.'; }
+    job.f = null; await DB.del('pending', job.sh.id);
+    if (window.gc) try { window.gc(); } catch (e) { }
     done++; saveNow(); renderSheets(); if (openId === job.sh.id) renderDetail();
+    await new Promise(r => setTimeout(r, 60));
   }
   busy = false; $('#batchBar').style.display = 'none';
   if (total > 1) toast(`${done} sheets checked`); done = 0; total = 0;
@@ -1064,13 +1120,14 @@ async function processOne({ f, sh, tid }) {
   const t = S.tests.find(x => x.id === tid); if (!t) return;
   const src = await decode(f);
   const r = OMR.analyzeImage(src, Object.assign({ options: t.opts }, STRICT[t.strict]));
-  if (src.close) src.close();
-  if (!r.ok) { sh.state = 'error'; sh.error = r.error; return; }
+  if (src.close) src.close(); else if (src.width) { src.width = 0; src.height = 0; }
+  if (!r.ok) { sh.state = 'error'; sh.error = r.error; if (r.canvas) { r.canvas.width = 0; r.canvas.height = 0; } return; }
   const c = r.canvas, k = Math.min(1, 1400 / Math.max(c.width, c.height));
   const cc = document.createElement('canvas'); cc.width = Math.round(c.width * k); cc.height = Math.round(c.height * k);
   cc.getContext('2d').drawImage(c, 0, 0, cc.width, cc.height);
-  imgs[sh.id] = { url: cc.toDataURL('image/jpeg', 0.82), k, W: cc.width, H: cc.height, RX: (r.RX || r.R) * k, RY: (r.RY || r.R) * k };
-  sh.thumb = (() => { const tc = document.createElement('canvas'); const tk = 140 / Math.max(c.width, c.height); tc.width = Math.round(c.width * tk); tc.height = Math.round(c.height * tk); tc.getContext('2d').drawImage(c, 0, 0, tc.width, tc.height); return tc.toDataURL('image/jpeg', 0.7); })();
+  const full = { url: cc.toDataURL('image/jpeg', 0.8), k, W: cc.width, H: cc.height, RX: (r.RX || r.R) * k, RY: (r.RY || r.R) * k };
+  cc.width = 0; cc.height = 0;
+  thumbs[sh.id] = (() => { const tc = document.createElement('canvas'); const tk = 140 / Math.max(c.width, c.height); tc.width = Math.round(c.width * tk); tc.height = Math.round(c.height * tk); tc.getContext('2d').drawImage(c, 0, 0, tc.width, tc.height); return tc.toDataURL('image/jpeg', 0.7); })();
   // header = everything above the answer area (the name is written there)
   const gb = r.gridBox, y1 = Math.max(10, gb.y - (r.RY || r.R));
   let nameBlob = null;
@@ -1078,9 +1135,13 @@ async function processOne({ f, sh, tid }) {
     const nk = Math.min(1, 1100 / c.width);
     const nc = document.createElement('canvas'); nc.width = Math.round(c.width * nk); nc.height = Math.round(y1 * nk);
     nc.getContext('2d').drawImage(c, 0, 0, c.width, y1, 0, 0, nc.width, nc.height);
-    sh.nameImg = nc.toDataURL('image/jpeg', 0.72);
+    full.nameImg = nc.toDataURL('image/jpeg', 0.72);
     nameBlob = await new Promise(res => nc.toBlob(res, 'image/jpeg', 0.85));
+    nc.width = 0; nc.height = 0;
   }
+  DB.put('full', sh.id, full); DB.put('thumb', sh.id, thumbs[sh.id]);
+  if (openId === sh.id) imgs[sh.id] = full; // others are loaded from storage when opened
+  c.width = 0; c.height = 0; r.canvas = null;
   const blocks = r.blocks, totalQ = blocks.reduce((a, b) => a + b, 0);
   sh.blocks = blocks;
   sh.qs = r.questions.map(q => ({ q: q.q, scores: q.scores, dim: q.dim, pos: q.pos.map(p => [Math.round(p.x * k), Math.round(p.y * k)]) }));
@@ -1180,10 +1241,10 @@ function keyBanner() {
 function renderSheets() {
   const t = T(), list = R(); keyBanner();
   $('#sheets').innerHTML = list.map(sh => {
-    const im = sh.thumb ? `<img src="${esc(sh.thumb)}" alt="">` : `<span class="ph"></span>`;
+    const tb = thumbs[sh.id] || sh.thumb; const im = tb ? `<img src="${esc(tb)}" alt="">` : `<span class="ph"></span>`;
     let mid, right = '';
     if (sh.state === 'wait' || sh.state === 'proc') { mid = `<div class="nm">${esc(sh.file)}</div><div class="hint">${sh.state === 'proc' ? 'Checking…' : 'Waiting in line'}</div>`; right = sh.state === 'proc' ? '<span class="spin"></span>' : ''; }
-    else if (sh.state === 'error') { mid = `<div class="nm">${esc(sh.name || sh.file)}</div><div class="err">${esc(sh.error)}</div>`; right = '<span class="chip c-bad">Retake photo</span>'; }
+    else if (sh.state === 'error') { mid = `<div class="nm">${esc(sh.name || sh.file)}</div><div class="err">${esc(sh.error)}</div>`; right = '<span class="chip c-bad">Add again</span>'; }
     else {
       const g = grade(t, sh);
       mid = `<div class="nm">${sh.name ? esc(sh.name) : (sh.nameBusy ? '<span class="hint">Reading name…</span>' : '<span class="hint" style="color:var(--print)">+ Add student name</span>')}</div><div class="chips">${chipsFor(g, t)}</div>`;
@@ -1197,15 +1258,17 @@ $('#sheets').addEventListener('click', e => { const b = e.target.closest('.sheet
 // ---------- sheet detail ----------
 let openId = null;
 function openDetail(id) { openId = id; $('#checkList').style.display = 'none'; $('#detail').classList.add('on'); renderDetail(); scrollTo(0, 0); }
-function closeDetail() { openId = null; $('#detail').classList.remove('on'); $('#checkList').style.display = ''; }
+function closeDetail() { if (openId) delete imgs[openId]; openId = null; $('#detail').classList.remove('on'); $('#checkList').style.display = ''; }
 const gCol = { ok: 'var(--ok)', bad: 'var(--bad)', review: 'var(--warn)', multi: 'var(--multi)', blank: 'var(--mute)', ign: 'var(--ign)', nokey: 'var(--pen)' };
 const gCls = { ok: 'c-ok', bad: 'c-bad', review: 'c-warn', multi: 'c-multi', blank: 'c-blank', ign: 'c-ign', nokey: 'c-blank' };
 function renderDetail() {
   const t = T(), sh = R().find(s => s.id === openId); if (!sh) { closeDetail(); return; }
   const im = imgs[sh.id];
+  if (!im && !sh._loading && sh.state !== 'wait' && sh.state !== 'proc') { sh._loading = true; DB.get('full', sh.id).then(v => { if (v) { imgs[sh.id] = v; if (openId === sh.id) renderDetail(); } else sh._noimg = true; }); }
+  const nameImg = (im && im.nameImg) || sh.nameImg;
   const g = sh.state === 'ok' ? grade(t, sh) : null;
   let h = `<div class="row" style="justify-content:space-between;margin-bottom:12px"><button class="btn" id="back">← Back to all sheets</button><button class="btn ghost small" id="delSheet">Delete this sheet</button></div>`;
-  h += `<div class="card"><h2 class="sec">Student name</h2>${sh.nameImg ? `<img class="nameimg" id="nameImg" src="${esc(sh.nameImg)}" alt="Top part of the sheet with the student's name">` : ''}
+  h += `<div class="card"><h2 class="sec">Student name</h2>${nameImg ? `<img class="nameimg" id="nameImg" src="${esc(nameImg)}" alt="Top part of the sheet with the student's name">` : ''}
     <input class="namein" id="nameIn" value="${esc(sh.name || '')}" placeholder="Type the student's name" aria-label="Student name">
     <p class="hint" style="margin:6px 0 0">${sh.nameBusy ? 'Reading the name from the photo…' : sh.nameAuto ? '✓ Read from the photo. Compare with the image and correct it if needed.' : esc(sh.nameNote || 'Look at the image (tap to enlarge) and type the name.')}</p></div>`;
   if (sh.state === 'error') h += `<div class="card warn">${esc(sh.error)}</div>`;
@@ -1254,7 +1317,7 @@ function renderDetail() {
       h += `<text x="${p0[0] - rx * 1.4}" y="${p0[1] + ry * 0.4}" text-anchor="end" font-size="${Math.max(ry * 1.05, 9)}" font-weight="700" fill="#1c2f7a" paint-order="stroke" stroke="#fff" stroke-width="${ry * 0.3}">${q.q}</text>`;
     });
     h += `</svg></div>`;
-  } else if (sh.state !== 'wait' && sh.state !== 'proc' && !im) h += `<p class="hint mt">The photo is kept only while the page is open. After a reload the marks are still saved, but the photo overlay can't be shown.</p>`;
+  } else if (sh.state !== 'wait' && sh.state !== 'proc' && !im && sh._noimg) h += `<p class="hint mt">The photo of this sheet is no longer stored on this phone. The marks are still saved.</p>`;
   if (sh.state === 'wait' || sh.state === 'proc') h += `<p class="mt"><span class="spin"></span> Checking…</p>`;
   $('#detail').innerHTML = h;
   drawCrops(sh);
@@ -1283,7 +1346,7 @@ $('#detail').addEventListener('click', e => {
   if (e.target.id === 'nameImg') { e.target.classList.toggle('big'); return; }
   if (e.target.id === 'delSheet') {
     const b = e.target; if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Tap again to delete'; return; }
-    S.res[S.active] = R().filter(s => s.id !== sh.id); delete imgs[sh.id]; saveNow(); closeDetail(); renderSheets(); return;
+    S.res[S.active] = R().filter(s => s.id !== sh.id); forgetSheet(sh.id); saveNow(); closeDetail(); renderSheets(); return;
   }
   const ob = e.target.closest('[data-ov]');
   if (ob) { const q = sh.qs[+ob.dataset.i]; q.ov = ob.dataset.ov === 'auto' ? null : ob.dataset.ov; q._open = true; saveNow(); const y = scrollY; renderDetail(); scrollTo(0, y); renderSheets(); return; }
@@ -1415,11 +1478,31 @@ $('#copyBtn').addEventListener('click', async () => {
 });
 $('#clearRes').addEventListener('click', e => {
   const b = e.currentTarget; if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Sure? Tap again to delete all'; setTimeout(() => { b.dataset.sure = ''; b.textContent = 'Delete all results of this test'; }, 3000); return; }
-  S.res[S.active] = []; saveNow(); renderReport(); renderSheets(); b.dataset.sure = ''; b.textContent = 'Delete all results of this test';
+  for (const sh of R()) forgetSheet(sh.id); S.res[S.active] = []; saveNow(); renderReport(); renderSheets(); b.dataset.sure = ''; b.textContent = 'Delete all results of this test';
 });
 
-for (const k in S.res) for (const sh of S.res[k]) { sh.nameBusy = false; if (sh.state === 'wait' || sh.state === 'proc') { sh.state = 'error'; sh.error = 'Not finished because the page was closed. Add this photo again.'; } }
+for (const k in S.res) for (const sh of S.res[k]) {
+  sh.nameBusy = false; delete sh._loading; delete sh._noimg;
+  if (sh.thumb) { thumbs[sh.id] = sh.thumb; DB.put('thumb', sh.id, sh.thumb); delete sh.thumb; }
+  if (sh.nameImg) { const nm = sh.nameImg; DB.get('full', sh.id).then(v => DB.put('full', sh.id, Object.assign(v || {}, { nameImg: nm }))); imgs[sh.id] = imgs[sh.id] || null; delete sh.nameImg; if (!imgs[sh.id]) delete imgs[sh.id]; }
+}
+saveNow();
 renderTestSel(); renderSettings(); renderAi(); show();
+(async () => {
+  for (const [id, v] of await DB.entries('thumb')) thumbs[id] = v;
+  const pend = new Map(await DB.entries('pending'));
+  let resumed = 0, failed = 0;
+  for (const tid in S.res) for (const sh of S.res[tid]) {
+    if (sh.state !== 'wait' && sh.state !== 'proc') continue;
+    const p = pend.get(sh.id);
+    if (p && p.file && (p.tries || 0) < 2) { sh.state = 'wait'; queue.push({ f: p.file, sh, tid }); total++; resumed++; }
+    else { sh.state = 'error'; sh.error = p ? 'This photo stopped the page twice (it may be too large for this phone). Take the photo again a little closer, or use a smaller photo.' : 'Not finished because the page was closed. Add this photo again.'; DB.del('pending', sh.id); failed++; }
+    pend.delete(sh.id);
+  }
+  for (const id of pend.keys()) DB.del('pending', id);
+  saveNow(); renderSheets();
+  if (resumed) { toast(`Continuing ${resumed} sheet(s) that were not finished…`, 4000); pump(); }
+})();
 }
 </script>
 </body>
