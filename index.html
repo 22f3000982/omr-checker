@@ -332,7 +332,7 @@ textarea{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:10
     const wb = whiteBlocks(d, W, H, B);
     const rs = []; for (let k = 0; k < 400; k++) { const j = Math.floor((k + 0.5) / 400 * N) * 4; rs.push((d[j] - Math.max(d[j + 1], d[j + 2])) / 255); }
     const paperRed = median(rs);
-    const bin = new Uint8Array(N), dr = new Uint8Array(N);
+    const dk = new Uint8Array(N), dr = new Uint8Array(N);
     const { bw, bh, sm } = wb;
     for (let y = 0; y < H; y++) {
       const fy = Math.min(bh - 1, Math.max(0, (y + 0.5) / B - 0.5)), y0 = Math.floor(fy), y1 = Math.min(bh - 1, y0 + 1), ty = fy - y0;
@@ -342,13 +342,14 @@ textarea{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:10
         const white = wa * (1 - ty) + wbb * ty;
         const i = y * W + x, j = i * 4, r = d[j], g = d[j + 1], b = d[j + 2];
         let v = 1 - (0.299 * r + 0.587 * g + 0.114 * b) / white; v = v < 0 ? 0 : v > 1 ? 1 : v;
-        bin[i] = v > 0.2 ? 1 : 0;
+        dk[i] = Math.round(v * 255);
         const red_ = (r - (g > b ? g : b)) / 255 - paperRed;
         const sup = red_ < 0.07 ? 1 : red_ > 0.17 ? 0 : 1 - (red_ - 0.07) / 0.1;
         dr[i] = Math.round(v * sup * 255);
       }
     }
-    return { W, H, wb, bin, dr };
+    const bin = new Uint8Array(N); for (let i = 0; i < N; i++) bin[i] = dk[i] > 51 ? 1 : 0;
+    return { W, H, wb, bin, dr, dk };
   }
 
   // remove long straight printed lines (box borders) so bubbles touching them become separate shapes
@@ -443,11 +444,12 @@ textarea{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:10
   function analyze(img, opts) {
     opts = Object.assign({ options: 4, markT: 0.45, emptyT: 0.2, lenientT: 0.28 }, opts || {});
     const nOpt = opts.options;
-    const { W, H, wb, bin, dr } = prep(img);
+    const { W, H, wb, bin, dr, dk } = prep(img);
 
     const minS = Math.max(5, Math.round(Math.min(W, H) / 170)), maxS = Math.round(Math.min(W, H) / 12);
-    const comps = components(removeLines(bin, W, H), W, H);
     const cands = [];
+    const extract = (bin) => {
+    const comps = components(removeLines(bin, W, H), W, H);
     // a) isolated round/oval bubbles
     for (const c of comps) {
       if (c.w < minS || c.h < minS || c.w > maxS || c.h > maxS) continue;
@@ -487,6 +489,10 @@ textarea{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:10
           }
         }
       } }
+    };
+    extract(bin);
+    // a second, stricter pass separates bubbles that blur or low contrast glued together
+    { const b2 = new Uint8Array(W * H); for (let i = 0; i < W * H; i++) b2[i] = dk[i] > 84 ? 1 : 0; extract(b2); }
     { // de-duplicate (same bubble found twice)
       cands.sort((a, b) => b.sc - a.sc); const keep = [];
       for (const c of cands) if (!keep.some(k => Math.abs(k.x - c.x) < Math.min(k.rx, c.rx) * 0.6 && Math.abs(k.y - c.y) < Math.min(k.ry, c.ry) * 0.6)) keep.push(c);
@@ -508,13 +514,87 @@ textarea{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:10
     for (const pk of peaks) {
       const g = gridFrom(cands.filter(c => Math.abs(c.rx + c.ry - pk) <= pk * 0.25));
       if (opts.dbg) (opts.dbg.peaks = opts.dbg.peaks || []).push({ pk, n: cands.filter(c => Math.abs(c.rx + c.ry - pk) <= pk * 0.25).length, tot: g && g.total, blocks: g && g.blocks.map(b => b.rows.length) });
+      if (g && opts.expect && g.blocks.map(b => b.rows.length).join('+') === opts.expect) { best = g; break; }
       if (g && (!best || g.total > best.total)) best = g;
     }
     if (!best) return { ok: false, error: 'Answer columns not found. Fit the whole sheet in the frame.' };
     const { px, py, RX, RY, angle } = best;
     const R = RY;
-    if (Math.min(RX, RY) < 6.5) return { ok: false, tooSmall: true, error: 'Photo is too far away or too small. Move closer so the sheet fills the frame.' };
-    const good = best.blocks;
+    if (Math.min(RX, RY) < 7) return { ok: false, tooSmall: true, error: 'Photo is too far away or too small. Move closer so the sheet fills the frame.' };
+    let good = best.blocks, synthCount = 0;
+    if (opts.expect && good.map(b => b.rows.length).join('+') !== opts.expect) {
+      const fixed = completeBlocks(good, opts.expect.split('+').map(Number));
+      if (fixed) { good = fixed; synthCount = fixed.filter(b => b.synth).length; }
+    }
+
+    // Rebuild answer blocks that were not detected, using the sheet layout learned earlier and the blocks that were found.
+    // Only accepted when the printed rings are clearly present at every predicted position.
+    function completeBlocks(found, E) {
+      if (found.length >= E.length || found.length < 1) return null;
+      const info = found.map(b => {
+        const r0 = b.rows[0].bubbles, step = Math.hypot(r0[r0.length - 1].x - r0[0].x, r0[r0.length - 1].y - r0[0].y) / (nOpt - 1);
+        return { b, n: b.rows.length, ax: median(b.rows.map(r => r.bubbles[0].x)), step };
+      }).sort((a, c) => a.ax - c.ax);
+      const step = median(info.map(i => i.step));
+      let unit = null; // distance between neighbouring blocks, in option steps
+      if (info.length >= 2) { const gs = []; for (let k = 1; k < info.length; k++) gs.push((info[k].ax - info[k - 1].ax) / step); const mn = Math.min(...gs); unit = median(gs.filter(g => g < mn * 1.35)); }
+      // slot index of every found block
+      const slotsOf = u => { const sl = [0]; for (let k = 1; k < info.length; k++) sl.push(sl[k - 1] + Math.max(1, Math.round((info[k].ax - info[k - 1].ax) / step / u))); return sl; };
+      const options = [];
+      const tryUnits = unit ? [unit] : [];
+      if (!unit) { return null; }
+      for (const u of tryUnits) {
+        const sl = slotsOf(u), span = sl[sl.length - 1] + 1, extra = E.length - span;
+        if (extra < 0) continue;
+        for (let lead = 0; lead <= extra; lead++) {
+          const ok = info.every((it, k) => E[sl[k] + lead] === it.n);
+          if (ok) options.push({ u, sl: sl.map(v => v + lead) });
+        }
+      }
+      if (!options.length) return null;
+      const build = (opt) => {
+        const bySlot = new Array(E.length).fill(null);
+        opt.sl.forEach((v, k) => { bySlot[v] = info[k].b; });
+        // fill missing slots one at a time, always next to a block we already have (found or rebuilt)
+        for (let guard = 0; guard < E.length; guard++) {
+          let slot = -1, refSlot = -1;
+          for (let k = 0; k < E.length && slot < 0; k++) if (!bySlot[k]) { if (k > 0 && bySlot[k - 1]) { slot = k; refSlot = k - 1; } else if (k + 1 < E.length && bySlot[k + 1]) { slot = k; refSlot = k + 1; } }
+          if (slot < 0) break;
+          const ref = bySlot[refSlot], d = (slot - refSlot) * opt.u, n = E[slot], nr = ref.rows.length;
+          const rows = []; let good = 0, tot = 0;
+          for (let j = 0; j < n; j++) {
+            const t = n === 1 ? 0 : j * (nr - 1) / (n - 1), i0 = Math.floor(t), i1 = Math.min(nr - 1, i0 + 1), f = t - i0;
+            const A = ref.rows[i0].bubbles, Bq = ref.rows[i1].bubbles;
+            const P = A.map((p, o) => ({ x: p.x * (1 - f) + Bq[o].x * f, y: p.y * (1 - f) + Bq[o].y * f }));
+            const ux = (P[nOpt - 1].x - P[0].x) / (nOpt - 1), uy = (P[nOpt - 1].y - P[0].y) / (nOpt - 1);
+            const bubbles = P.map(p => {
+              const x = p.x + ux * d, y = p.y + uy * d; let bs = 0, bx = x, by = y;
+              for (let oy = -0.45; oy <= 0.46; oy += 0.15) for (let ox = -0.45; ox <= 0.46; ox += 0.15) { const sc = circleScore(bin, W, H, x + ox * RX, y + oy * RY, RX, RY); if (sc > bs) { bs = sc; bx = x + ox * RX; by = y + oy * RY; } }
+              tot++; if (bs >= 0.7) good++;
+              return { x: bs >= 0.7 ? bx : x, y: bs >= 0.7 ? by : y, det: false, ev: bs };
+            });
+            // options are evenly spaced: straighten the row using the rings that were found
+            const okb = bubbles.map((b, o) => ({ b, o })).filter(z => z.b.ev >= 0.7);
+            if (okb.length >= 2) {
+              const lx = fitLine(okb.map(z => z.o), okb.map(z => z.b.x)), ly = fitLine(okb.map(z => z.o), okb.map(z => z.b.y));
+              bubbles.forEach((b, o) => { b.x = lx.a + lx.b * o; b.y = ly.a + ly.b * o; });
+            }
+            rows.push({ u: bubbles[0].y, bubbles, sup: okb.length });
+          }
+          if (opts.dbg) (opts.dbg.syn = opts.dbg.syn || []).push({ slot, refSlot, frac: Math.round(100 * good / tot), weakRows: rows.filter(r => r.sup < nOpt - 1).length, lead: opt.sl[0] });
+          if (good / tot < 0.85 || rows.some(r => r.sup < nOpt - 1)) return null;
+          for (let j = 1; j < rows.length; j++) if (rows[j].bubbles[0].y - rows[j - 1].bubbles[0].y <= 0) return null;
+          // the rebuilt block's own option spacing must match the sheet's
+          const sp = median(rows.map(r => Math.hypot(r.bubbles[nOpt - 1].x - r.bubbles[0].x, r.bubbles[nOpt - 1].y - r.bubbles[0].y) / (nOpt - 1)));
+          if (Math.abs(sp / step - 1) > 0.15) return null;
+          bySlot[slot] = { xm: median(rows.map(r => r.bubbles[0].x)), rows, consistent: true, synth: true };
+        }
+        return bySlot.every(Boolean) ? { blocks: bySlot } : null;
+      };
+      const built = options.map(build).filter(Boolean);
+      if (built.length !== 1) return null; // ambiguous or not found: let the sheet be rejected
+      return built[0].blocks;
+    }
 
     function gridFrom(pts) {
       if (pts.length < nOpt * 5) return null;
@@ -581,6 +661,7 @@ textarea{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:10
         return out.length >= 4 ? mk(out) : null;
       }).filter(Boolean);
       cols = cols.filter(c => c.pts.length >= 5).sort((a, b) => a.xm - b.xm);
+      if (opts.dbg) (opts.dbg.cols = opts.dbg.cols || []).push(cols.map(c => [Math.round(c.xm), c.pts.length, Math.round(c.y0), Math.round(c.y1)]));
       // runs of evenly spaced columns -> answer blocks of exactly nOpt options
       const blocks = [];
       let i = 0;
@@ -594,10 +675,12 @@ textarea{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:10
           if (gap > px * 0.7 && gap < px * 1.35 && overlap > py * 3) { run.push(c); j++; } else break;
         }
         if (run.length === nOpt) blocks.push(run);
-        else if (run.length === nOpt + 1) { // a stray column (e.g. question numbers) joined: keep the best-supported window
-          const a0 = run.slice(0, nOpt), a1 = run.slice(1);
-          const sc = w => w.reduce((t, c) => t + c.pts.length, 0) - 2 * (Math.max(...w.map(c => c.pts.length)) - Math.min(...w.map(c => c.pts.length)));
-          blocks.push(sc(a1) >= sc(a0) ? a1 : a0);
+        else if (run.length === nOpt + 1) { // a stray column (e.g. printed question numbers) joined: drop it only if its spacing clearly differs
+          const gx = (p, c) => { const ym = (Math.max(p.y0, c.y0) + Math.min(p.y1, c.y1)) / 2; return c.fx(ym) - p.fx(ym); };
+          const gaps = []; for (let k = 1; k < run.length; k++) gaps.push(gx(run[k - 1], run[k]));
+          const gm = median(gaps.slice(1, -1)), dl = Math.abs(gaps[0] - gm) / gm, dr = Math.abs(gaps[gaps.length - 1] - gm) / gm;
+          if (dl > 0.15 && dr < 0.07) blocks.push(run.slice(1));
+          else if (dr > 0.15 && dl < 0.07) blocks.push(run.slice(0, nOpt));
         }
         i = j;
       }
@@ -658,7 +741,7 @@ textarea{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:10
     const inkIn = (y0, y1) => { let s = 0, c = 0; for (let y = Math.max(0, Math.floor(y0)); y < Math.min(H, y1); y += 3) for (let x = Math.max(0, Math.floor(minx)); x < Math.min(W, maxx); x += 3) { s += bin[y * W + x]; c++; } return c ? s / c : 0; };
     const gh = maxy - miny;
     const headerAbove = inkIn(miny - gh * 0.25, miny - R) >= inkIn(maxy + R, maxy + gh * 0.25) * 0.8;
-    return { ok: true, W, H, R, RX, RY, px, py, angle, consistent, headerAbove, questions, gridBox: { x: minx, y: miny, w: maxx - minx, h: maxy - miny }, blocks: good.map(b => b.rows.length), bdbg: good.map(b => b.dbg), stats: { empty: e, full: f, cands: cands.length } };
+    return { ok: true, synth: synthCount, W, H, R, RX, RY, px, py, angle, consistent, headerAbove, questions, gridBox: { x: minx, y: miny, w: maxx - minx, h: maxy - miny }, blocks: good.map(b => b.rows.length), bdbg: good.map(b => b.dbg), stats: { empty: e, full: f, cands: cands.length } };
   }
 
   function buildBlock(cs, px, pyG, RX, RY, bin, W, H) {
@@ -850,27 +933,49 @@ textarea{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:10
     return c;
   }
   function analyzeImage(src, opts) {
+    opts = opts || {};
     const sw = src.naturalWidth || src.width, sh = src.naturalHeight || src.height;
     const native = Math.max(sw, sh);
     const drop = r => { if (r && r.canvas) { r.canvas.width = 0; r.canvas.height = 0; r.canvas = null; } };
     const run = (deg, side) => {
       const c = drawRot(src, sw, sh, deg, side);
       let id = c.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, c.width, c.height);
-      const r = analyze(id, opts); id = null; r.canvas = c; r.rot = deg; return r;
+      const r = analyze(id, opts); id = null; r.canvas = c; r.rot = deg; r.side = side; return r;
     };
-    const base = (opts && opts.rotate) || 0;
-    // normal sheets read well at 1600px; sheets with small bubbles need more pixels
-    let side = Math.min(native, (opts && opts.maxSide) || 1600);
-    let r = run(base, side);
-    if ((!r.ok || r.R < 12) && native > side * 1.12) {
-      const big = Math.min(native, 2400); const r2 = run(base, big);
-      if (r2.ok && (!r.ok || r2.questions.length >= r.questions.length || (r2.consistent && !r.consistent))) { drop(r); r = r2; side = big; } else drop(r2);
+    const fits = r => r && r.ok && (!opts.expect || r.blocks.join('+') === opts.expect);
+    const attempt = side => {
+      let r = run(base, side);
+      if (r.ok && Math.abs(r.angle) > 0.5 && Math.abs(r.angle) < 25) {
+        const r2 = run(base - r.angle, side);
+        if (r2.ok && (fits(r2) || (!fits(r) && r2.questions.length >= r.questions.length))) { drop(r); r = r2; } else drop(r2);
+      }
+      return r;
+    };
+    const better = (a, b) => { // is b better than a?
+      if (!b || !b.ok) return false; if (!a || !a.ok) return true;
+      if (fits(b) !== fits(a)) return fits(b);
+      if (b.consistent !== a.consistent) return b.consistent;
+      if ((b.synth || 0) !== (a.synth || 0)) return (b.synth || 0) < (a.synth || 0);
+      if (Math.abs(b.R - a.R) > 1.5 && b.questions.length === a.questions.length) return b.R > a.R;
+      return b.questions.length > a.questions.length;
+    };
+    const base = opts.rotate || 0;
+    // normal sheets read well at 1600px; sheets with small bubbles need more pixels.
+    // When the sheet layout is already known and a photo doesn't match it, try other sizes before giving up.
+    const sides = [Math.min(native, opts.maxSide || 1600)];
+    for (const s2 of [2400, 2000, 1800]) { const v = Math.min(native, s2); if (sides.every(x => Math.abs(x - v) > 120)) sides.push(v); }
+    let best = null;
+    for (let k = 0; k < sides.length; k++) {
+      if (k > 0) {
+        const needMore = !best || !best.ok || (opts.expect ? !fits(best) : (best.R < 12 || !best.consistent));
+        if (!needMore) break;
+        if (!opts.expect && k > 1) break; // without a known layout: at most one retry (bigger size)
+      }
+      const r = attempt(sides[k]);
+      if (!best || better(best, r)) { drop(best); best = r; } else drop(r);
+      if (fits(best) && best.consistent && !best.synth && best.R >= 12) break;
     }
-    if (r.ok && Math.abs(r.angle) > 0.5 && Math.abs(r.angle) < 25) {
-      const r2 = run(base - r.angle, side);
-      if (r2.ok && r2.questions.length >= r.questions.length) { drop(r); r = r2; } else drop(r2);
-    }
-    return r;
+    return best;
   }
   function _comps(img){ const { W, H, bin } = prep(img); return components(bin, W, H).filter(c=>c.w>4&&c.h>4); }
   root.OMR = { _comps, analyze, analyzeImage, decide, _debug };
@@ -1119,7 +1224,7 @@ async function pump() {
 async function processOne({ f, sh, tid }) {
   const t = S.tests.find(x => x.id === tid); if (!t) return;
   const src = await decode(f);
-  const r = OMR.analyzeImage(src, Object.assign({ options: t.opts }, STRICT[t.strict]));
+  const r = OMR.analyzeImage(src, Object.assign({ options: t.opts, expect: t.layout ? t.layout.join('+') : null }, STRICT[t.strict]));
   if (src.close) src.close(); else if (src.width) { src.width = 0; src.height = 0; }
   if (!r.ok) { sh.state = 'error'; sh.error = r.error; if (r.canvas) { r.canvas.width = 0; r.canvas.height = 0; } return; }
   const c = r.canvas, k = Math.min(1, 1400 / Math.max(c.width, c.height));
