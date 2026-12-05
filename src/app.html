@@ -1,0 +1,1455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OMR Checker</title>
+<!--HEAD-->
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: practical, calm teacher's tool; short, plain English; every action says what it does.
+   IDEA: the OMR sheet itself — white paper, maroon printed bubbles, pen-filled marks.
+   PICTURE: the answer-key grid and the checked sheet with coloured rings are the pictures.
+   COLOUR and TYPE: paper white, maroon print ink, pen blue; status green/red/amber/violet/grey. Mukta.
+   LAYOUT: one column on phones, sticky bottom tabs; key grid flows into 2–4 columns. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#15161a);--paper:light-dark(#fbf7f5,#1d1e23);--ink:light-dark(#1d1b1c,#eeeaea);--mute:light-dark(#6d6466,#a59c9e);
+--line:light-dark(#ead9dd,#3a3236);--print:light-dark(#9b1d43,#ef7fa0);--printSoft:light-dark(#f7e6ec,#3a2129);--pen:light-dark(#1c2f7a,#9fb4ff);
+--ok:light-dark(#127a3e,#4fd08a);--okBg:light-dark(#e3f5ea,#173826);--bad:light-dark(#c3262f,#ff7a80);--badBg:light-dark(#fde7e8,#41191c);
+--warn:light-dark(#9a5300,#ffbe5c);--warnBg:light-dark(#fff1dc,#3d2b10);--multi:light-dark(#6b2fb3,#c79bff);--multiBg:light-dark(#f1e7fc,#2d1f40);
+--ign:light-dark(#8a8587,#8f8a8c);--ignBg:light-dark(#efedee,#2a292b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Mukta,system-ui,sans-serif;overflow-x:clip;padding-bottom:88px}
+h1,h2,h3{line-height:1.15;margin:0;font-weight:700}
+h2.sec{font-size:20px;margin:0 0 4px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:var(--print)}
+.wrap{max-width:980px;margin:0 auto;padding:0 max(4vw,14px)}
+header.top{background:var(--print);color:#fff;padding:14px 0 12px}
+header.top .wrap{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header.top h1{font-size:26px;display:flex;align-items:center;gap:10px}
+.dot{width:22px;height:22px;border-radius:50%;border:2.5px solid #fff;display:inline-grid;place-items:center}
+.dot::after{content:"";width:12px;height:12px;border-radius:50%;background:#fff}
+.testpick{margin-left:auto;display:flex;gap:8px;align-items:center}
+.testpick label{font-size:14px;opacity:.85}
+.testpick select{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.45);color:#fff;border-radius:10px;height:40px;padding:0 10px;max-width:52vw}
+.testpick select option{color:#111}
+.btn{min-height:44px;padding:0 16px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;color:var(--ink)}
+.btn.pri{background:var(--print);border-color:var(--print);color:#fff}
+.btn.ghost{background:transparent}
+.btn.small{min-height:36px;padding:0 12px;font-size:15px;border-radius:10px}
+.btn.full{width:100%}
+.btn:focus-visible,.opt:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--pen);outline-offset:2px}
+header.top .btn{border-color:rgba(255,255,255,.5);background:transparent;color:#fff;min-height:40px}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--bg);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs a{display:flex;flex-direction:column;align-items:center;padding:8px 4px 10px;text-decoration:none;color:var(--mute);font-size:14px;font-weight:500;border-top:3px solid transparent}
+nav.tabs a b{font-size:20px;line-height:1.1}
+nav.tabs a.on{color:var(--print);border-top-color:var(--print)}
+section.view{display:none;padding:18px 0 24px}section.view.on{display:block}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
+.card.note{background:var(--printSoft);border-color:transparent}
+.card.warn{background:var(--warnBg);border-color:var(--warn);color:var(--warn)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mute);flex:1 1 130px}
+label.f input,label.f select,.inl{height:44px;border:1.5px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg);font-size:16px;color:var(--ink)}
+.inl{width:76px;text-align:center;font-weight:700}
+.seg{display:flex;border:1.5px solid var(--line);border-radius:12px;overflow:hidden;flex-wrap:wrap}
+.seg button{flex:1 1 0;border:0;background:transparent;min-height:46px;padding:6px 12px;font-weight:500;line-height:1.2}
+.seg button small{display:block;font-weight:400;font-size:12.5px;color:var(--mute)}
+.seg button.on{background:var(--print);color:#fff}.seg button.on small{color:#fbe3ea}
+.hint{color:var(--mute);font-size:14px}
+.chipbtn{border:1.5px solid var(--line);background:var(--bg);border-radius:20px;padding:4px 12px;font-size:14px;font-weight:500}
+.sticky{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 0;display:flex;align-items:center;gap:10px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+.prog{flex:1 1 140px;height:8px;border-radius:8px;background:var(--printSoft);overflow:hidden}.prog i{display:block;height:100%;background:var(--print);width:0;transition:width .25s}
+.keygrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:2px 10px;margin-top:12px}
+.krow{display:flex;align-items:center;gap:4px;padding:3px 0;border-bottom:1px dashed var(--line)}
+.krow .n{width:26px;font-size:15px;text-align:right;font-weight:700;color:var(--print);font-variant-numeric:tabular-nums;flex:none}
+.opt{width:31px;height:31px;flex:none;border-radius:50%;border:1.8px solid var(--print);background:transparent;color:var(--print);font-weight:700;font-size:15px;display:grid;place-items:center;padding:0;line-height:1}
+.opt.on{background:var(--pen);border-color:var(--pen);color:#fff}
+.drop{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px}
+.drop label{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:124px;border:2px dashed var(--print);border-radius:18px;background:var(--printSoft);color:var(--print);font-weight:700;font-size:20px;text-align:center;padding:12px;cursor:pointer}
+.drop label .ic{font-size:30px;line-height:1}
+.drop label small{font-weight:400;font-size:14px;color:var(--mute)}
+.drop input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:0}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:10px;margin:10px 0 12px}
+.step{display:flex;gap:10px;align-items:flex-start}
+.step b.k{flex:none;width:30px;height:30px;border-radius:50%;background:var(--print);color:#fff;display:grid;place-items:center}
+.sheets{display:grid;gap:10px;margin-top:16px}
+.sheet{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:10px;text-align:left;width:100%}
+.sheet img,.sheet .ph{width:64px;height:84px;object-fit:cover;border-radius:8px;background:var(--printSoft)}
+.sheet .nm{font-weight:700;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sheet .sc{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.sheet .sc small{font-size:15px;color:var(--mute);font-weight:500}
+.sheet .go{font-size:13px;color:var(--print);font-weight:500;display:block}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.chip{font-size:13px;padding:1px 8px;border-radius:20px;white-space:nowrap;font-weight:500}
+.c-ok{background:var(--okBg);color:var(--ok)}.c-bad{background:var(--badBg);color:var(--bad)}.c-warn{background:var(--warnBg);color:var(--warn)}.c-multi{background:var(--multiBg);color:var(--multi)}.c-blank{background:var(--printSoft);color:var(--mute)}.c-ign{background:var(--ignBg);color:var(--ign)}
+.err{color:var(--bad);font-size:14px}
+.spin{width:22px;height:22px;border:3px solid var(--printSoft);border-top-color:var(--print);border-radius:50%;animation:sp .8s linear infinite;display:inline-block;flex:none}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation-duration:3s}.prog i{transition:none}}
+.detail{display:none}.detail.on{display:block}
+.dhead{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:4px 0 10px}
+.dhead .big{font-size:44px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.nameimg{width:100%;max-height:220px;object-fit:contain;object-position:top left;border:1px solid var(--line);border-radius:8px;background:#fff;display:block;cursor:zoom-in}
+.nameimg.big{max-height:none;cursor:zoom-out}
+.namein{height:48px;border:1.5px solid var(--line);border-radius:10px;padding:0 12px;font-size:19px;font-weight:700;width:100%;background:var(--bg);margin-top:10px}
+.qgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px;margin:12px 0}
+.q{border:0;border-radius:10px;padding:5px 2px;text-align:center;font-size:14px;line-height:1.15}
+.q b{display:block;font-size:16px}
+.q.cut{outline:2.5px solid var(--print);outline-offset:1px}
+.rv{display:grid;gap:12px}
+.rvi{border:2px solid var(--warn);border-radius:14px;padding:12px;background:var(--paper)}
+.rvi.done{border-color:var(--line)}
+.rvi canvas{width:100%;height:auto;border-radius:8px;display:block;background:#fff;margin:8px 0}
+.rvi .acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.rvi .acts .opt{width:48px;height:48px;font-size:18px}
+.rvi .q1{font-size:15px;margin:2px 0 0}
+.sheetimg{position:relative;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#fff}
+.sheetimg img{display:block;width:100%}
+.sheetimg svg{position:absolute;inset:0;width:100%;height:100%}
+table{border-collapse:collapse;width:100%}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:14px;color:var(--mute);font-weight:500}
+tr.sub td{border-bottom:1px solid var(--line);padding-top:0;font-size:13px;color:var(--mute)}tr.main td{border-bottom:0}
+tr.main{cursor:pointer}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:12px 0}
+.stat{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:12px}
+.stat b{display:block;font-size:30px;line-height:1.1;font-variant-numeric:tabular-nums}
+.stat span{color:var(--mute);font-size:14px}
+.bars{display:grid;gap:6px}
+.bar{display:grid;grid-template-columns:48px minmax(0,1fr) 54px;gap:8px;align-items:center;font-size:14px}
+.bar .t{height:14px;border-radius:7px;background:var(--printSoft);overflow:hidden}.bar .t i{display:block;height:100%;background:var(--bad)}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;z-index:50;max-width:92vw;font-size:15px;display:none}
+.toast.on{display:block}
+details summary{cursor:pointer;font-weight:500;color:var(--print);padding:6px 0}
+textarea{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:10px;min-height:80px;background:var(--bg);font-size:16px}
+.mt{margin-top:14px}.mt2{margin-top:22px}
+.legend{display:flex;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--mute)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:50%;border:3px solid;vertical-align:-1px;margin-right:4px}
+.scroll{overflow-x:auto}
+.rulebox{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:17px;margin-top:12px}
+.explain{font-size:14.5px;margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--bg);border:1px solid var(--line)}
+.attline{font-size:15px;margin:4px 0 10px;padding:8px 12px;border-radius:10px;background:var(--ignBg)}
+.adslot{display:flex;justify-content:center;align-items:center;min-height:50px;margin:0 auto 14px;max-width:100%;overflow:hidden}
+.adslot.big{min-height:250px;margin-top:16px}
+footer.credit{text-align:center;font-size:13px;color:var(--mute);padding:18px 0 8px}
+footer.credit a{color:var(--mute)}
+.keyrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end;margin-top:10px}
+.keystat{font-size:13px;margin:4px 0 0}
+.hero{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center;background:var(--print);color:#fff;border-radius:20px;padding:22px}
+.hero .ph{width:112px;height:112px;border-radius:50%;border:4px solid rgba(255,255,255,.85);overflow:hidden;background:#152d57;display:grid;place-items:center;font-size:40px;font-weight:700;color:#fff}
+.hero .ph img{width:100%;height:100%;object-fit:cover;display:block}
+.hero h2{font-size:30px;margin:0}
+.hero p{margin:4px 0 0;opacity:.92}
+.hero .links{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.hero .links a{background:#fff;color:var(--print);border:0;text-decoration:none}
+.feat{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px;margin-top:10px}
+.feat div{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:12px}
+.feat b{display:block;margin-bottom:2px}
+@media(max-width:520px){.hero{grid-template-columns:1fr;text-align:center}.hero .ph{margin:0 auto}.hero .links{justify-content:center}}
+@media(max-width:600px){table{font-size:14px}header.top h1{font-size:22px}.testpick{margin-left:0;width:100%}.testpick select{flex:1;max-width:none}}
+.tpl{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:10px 0;border-top:1px solid var(--line)}
+.tpl:first-child{border-top:0}.tpl.off{opacity:.55}
+.tpl .tname{flex:1 1 160px;font:inherit;font-weight:700;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg);color:var(--ink);min-width:0}
+.tpl .hint{flex:1 1 100%;margin:0}
+.chip.c-tpl{background:light-dark(#eef2fb,#1e2740);color:light-dark(#1f3a7a,#9fb4ff)}
+.cp{border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:10px;cursor:pointer;background:var(--bg)}
+.cp.high{border-color:light-dark(#e3a0a8,#7a2b36);background:light-dark(#fff5f6,#2a1a1d)}.cp.mid{border-color:light-dark(#f1c98f,#6b4a1c)}
+.cph{display:flex;flex-direction:column;gap:3px}.cph span{font-size:15px}
+.cpd tr.sw td{background:light-dark(#ffc7ce,#5a1f28);color:light-dark(#9c0006,#ffd0d6);font-weight:700}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <h1><span class="dot" aria-hidden="true"></span>OMR Checker</h1>
+  <div class="testpick"><label for="testSel">Test</label><select id="testSel"></select><button class="btn small" id="newTest">+ New test</button><a class="btn small" id="aboutBtn" href="#about">About</a></div>
+</div></header>
+
+<main class="wrap">
+<!-- 1. SET UP -->
+<section class="view" id="v-key">
+  <!--AD-->
+  <div class="card note" id="guide">
+    <h2 class="sec">How it works</h2>
+    <div class="steps">
+      <div class="step"><b class="k">1</b><div><b>Set up the test</b><br><span class="hint">Questions, exam rule, marks and the answer key (this page).</span></div></div>
+      <div class="step"><b class="k">2</b><div><b>Scan sheets</b><br><span class="hint">Take a photo of each student's OMR sheet, or upload many at once.</span></div></div>
+      <div class="step"><b class="k">3</b><div><b>See results</b><br><span class="hint">Marks, rank list and a colour Excel file.</span></div></div>
+    </div>
+    <button class="btn small" id="guideOk">Got it, hide this</button>
+  </div>
+
+  <div class="card">
+    <h2 class="sec">Test details</h2>
+    <div class="row mt">
+      <label class="f" style="flex:2 1 200px">Test name<input id="tName" autocomplete="off"></label>
+      <label class="f">Total questions on the sheet<input id="tN" type="number" min="1" max="300" inputmode="numeric"></label>
+      <label class="f">Options per question<select id="tOpts"><option value="4">4 (A, B, C, D)</option><option value="5">5 (A to E)</option></select></label>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 class="sec">Exam rule</h2>
+    <p class="hint" style="margin:0">How many questions must a student answer?</p>
+    <div class="seg mt" id="ruleSeg" role="group" aria-label="Exam rule">
+      <button data-v="all">Answer all questions<small>Every question is checked</small></button>
+      <button data-v="any">Answer any N questions<small>e.g. any 50 out of 100</small></button>
+    </div>
+    <div id="anyBox">
+      <div class="rulebox">Students answer <input class="inl" id="tAtt" type="number" min="1" inputmode="numeric" aria-label="Questions to answer"> out of <b id="tTotTxt"></b> questions.</div>
+      <div class="row" style="gap:6px;margin-top:8px" id="attChips"></div>
+      <p class="err" id="attWarn" style="margin:6px 0 0"></p>
+    </div>
+    <div class="explain" id="ruleExplain"></div>
+  </div>
+
+  <div class="card">
+    <h2 class="sec">Marking</h2>
+    <div class="row mt">
+      <label class="f">Marks for a correct answer<input id="tPlus" type="number" step="0.25" inputmode="decimal"></label>
+      <label class="f">Marks cut for a wrong answer<input id="tMinus" type="number" step="0.25" min="0" inputmode="decimal"></label>
+      <label class="f" style="flex:2 1 220px">If a student fills two bubbles<select id="tMulti"><option value="zero">Give 0 marks (no cut)</option><option value="wrong">Treat as wrong (cut marks)</option></select></label>
+    </div>
+    <div class="mt"><div class="hint" style="margin-bottom:6px">Lightly filled bubbles</div>
+      <div class="seg" id="strict" role="group" aria-label="Leniency">
+        <button data-v="lenient">Lenient<small>Count light marks</small></button>
+        <button data-v="normal">Normal<small>Balanced</small></button>
+        <button data-v="strict">Strict<small>Only well-filled</small></button>
+      </div>
+    </div>
+  </div>
+  <div class="card mt" id="tplCard">
+    <h2 class="sec" style="margin-top:0">OMR designs</h2>
+    <p class="hint" style="margin-top:0">Every sheet is matched with these automatically, so you can mix designs in one test. A new design is saved by itself when a full sheet of it is scanned.</p>
+    <div id="tplList"></div>
+  </div>
+
+  <div class="sticky">
+    <h2 style="font-size:20px">Answer key</h2><span class="prog"><i id="kProg"></i></span><b id="kCount" style="white-space:nowrap"></b>
+  </div>
+  <p class="hint" style="margin:8px 0 0">Tap the correct option for each question. Tap again to remove it.
+    <label style="display:inline-flex;gap:6px;align-items:center;margin-left:4px"><input type="checkbox" id="multiKey"> Allow more than one correct option</label></p>
+  <div class="keygrid" id="keyGrid"></div>
+  <details class="mt2"><summary>Type the whole key at once (e.g. ABCDA…)</summary>
+    <p class="hint">Type the answers in order. Use - for a question with no answer. Spaces and commas are ignored.</p>
+    <textarea id="quick" placeholder="ADBCD ACBAD DCDAB …"></textarea>
+    <div class="row mt"><button class="btn" id="quickApply">Fill the key from this text</button><button class="btn ghost" id="keyClear">Clear the whole key</button></div>
+  </details>
+
+  <div class="card mt2" id="aiCard" style="display:none">
+    <h2 class="sec">Read student names automatically (optional)</h2>
+    <p class="hint" style="margin:0 0 8px">Paste a Google Gemini API key and the site reads the handwritten name on every sheet. Without a key you type names yourself. The key is saved only on this phone.</p>
+    <details><summary>How to get a free key (2 minutes)</summary>
+      <ol class="hint" style="padding-left:20px;margin:6px 0">
+        <li>Open <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> and sign in with Google.</li>
+        <li>Tap <b>Create API key</b> and copy it.</li>
+        <li>Paste it below and tap <b>Save and test</b>.</li>
+      </ol>
+      <p class="hint">The free plan allows only a limited number of sheets per minute and per day. When the limit is reached, names are left for you to type. On the free plan Google may use the name images to improve its products.</p>
+    </details>
+    <p class="hint" style="margin:8px 0 0">Add one or two keys. With two, they are used in turn, and if one reaches its limit the other carries on. Two keys only double the daily limit if they come from two different Google projects.</p>
+    <div class="keyrow"><label class="f">Key 1<input id="aiKey0" type="password" autocomplete="off" placeholder="AIza…"></label><button class="btn small ghost" data-delkey="0">Remove</button></div>
+    <p class="keystat hint" id="aiStat0"></p>
+    <div class="keyrow"><label class="f">Key 2 (optional)<input id="aiKey1" type="password" autocomplete="off" placeholder="AIza…"></label><button class="btn small ghost" data-delkey="1">Remove</button></div>
+    <p class="keystat hint" id="aiStat1"></p>
+    <details class="mt"><summary>Advanced: model</summary><label class="f" style="max-width:320px">Model name<input id="aiModel" autocomplete="off"></label></details>
+    <div class="row mt"><button class="btn pri" id="aiSave">Save and test</button></div>
+    <p class="hint" id="aiStatus" style="margin:8px 0 0"></p>
+  </div>
+
+  <a class="btn pri full mt2" href="#check">Next: scan sheets →</a>
+</section>
+
+<!-- 2. SCAN -->
+<section class="view" id="v-check">
+  <div id="checkList">
+    <h2 class="sec" id="scanTitle">Scan sheets</h2>
+    <p class="hint" style="margin:0 0 12px">Each sheet is checked against the answer key of this test.</p>
+    <div id="keyWarn" class="card warn" style="display:none"></div>
+    <div class="drop">
+      <label><span class="ic" aria-hidden="true">📷</span>Scan one sheet<small>Opens the camera. Result in seconds.</small><input type="file" id="camIn" accept="image/*" capture="environment"></label>
+      <label><span class="ic" aria-hidden="true">🖼️</span>Upload many sheets<small>Choose 10–50 photos from the gallery.</small><input type="file" id="galIn" accept="image/*" multiple></label>
+    </div>
+    <div class="mt"><!--AD--></div>
+    <details class="mt"><summary>Tips for a good photo</summary>
+      <ul class="hint" style="padding-left:20px;margin:4px 0">
+        <li>Keep the whole sheet in the photo, including the name at the top.</li>
+        <li>Lay the sheet flat, header at the top. Hold the phone straight above it.</li>
+        <li>Use good light and avoid shadows on the bubbles.</li>
+        <li>If a bubble is unclear, the sheet shows <b style="color:var(--warn)">Check</b> and you decide with one tap. Nothing is guessed.</li>
+      </ul>
+    </details>
+    <details><summary>Buttons not opening? Use this</summary><input type="file" id="plainIn" accept="image/*" multiple style="margin-top:8px;font-size:16px;max-width:100%"></details>
+    <div class="card mt" id="batchBar" style="display:none;align-items:center;gap:10px"><span class="spin"></span><span id="batchTxt"></span></div>
+    <div class="sheets" id="sheets"></div>
+  </div>
+  <div class="detail" id="detail"></div>
+</section>
+
+<!-- ABOUT -->
+<section class="view" id="v-about">
+  <a class="btn" href="#key" style="margin-bottom:14px">← Back to the app</a>
+  <div class="hero">
+    <div class="ph" id="ownerPh">AM</div>
+    <div>
+      <h2>Ashish Maurya</h2>
+      <p><b>Physics Teacher, Vidya Kunj</b></p>
+      <p>B.S. in Data Science &amp; Programming, IIT Madras</p>
+      <div class="links">
+        <a class="btn small" href="mailto:ashraj77777@gmail.com">✉ ashraj77777@gmail.com</a>
+        <a class="btn small" href="https://mauryahub.in" target="_blank" rel="noopener">🌐 MauryaHub.in</a>
+      </div>
+    </div>
+  </div>
+  <div class="card mt2">
+    <h2 class="sec">About OMR Checker</h2>
+    <p style="margin:6px 0 0">OMR Checker is a free tool that checks OMR answer sheets from ordinary phone photos. I built it for my own classes at Vidya Kunj, so that checking a stack of mock tests takes minutes instead of hours, and so every student gets a clear result: marks, rank and exactly which questions went wrong.</p>
+  </div>
+  <h2 class="sec mt2">What it does</h2>
+  <div class="feat">
+    <div><b>📷 Photo to marks</b><span class="hint">Scan one sheet or upload 50 at once. Works with different OMR designs.</span></div>
+    <div><b>🎯 Never guesses</b><span class="hint">Unclear bubbles are shown to you to check; bad photos are asked again.</span></div>
+    <div><b>📝 Exam rules</b><span class="hint">Answer all, or any 50 of 100. Negative marking and double-filled rules.</span></div>
+    <div><b>📊 Colour Excel</b><span class="hint">Rank list, every answer coloured, and question-wise analysis.</span></div>
+    <div><b>✍️ Names read for you</b><span class="hint">Optional: add a free Gemini key and student names are read from the sheet.</span></div>
+    <div><b>🔒 Private</b><span class="hint">Sheets are checked on your phone. Results stay on your phone.</span></div>
+  </div>
+  <div class="card mt2">
+    <h2 class="sec">Your data</h2>
+    <p class="hint" style="margin:6px 0 0">Answer keys, photos and results are stored only on this phone. Nothing is uploaded to any server. If you add a Gemini key, only the top part of each sheet (where the name is written) is sent to Google to read the name.</p>
+  </div>
+  <p class="hint mt2" style="text-align:center">Feedback or a sheet that doesn't read well? Write to <a href="mailto:ashraj77777@gmail.com">ashraj77777@gmail.com</a>.</p>
+</section>
+
+<!-- 3. RESULTS -->
+<section class="view" id="v-report">
+  <h2 class="sec" id="rTitle">Results</h2>
+  <div class="stats" id="rStats"></div>
+  <div class="row"><button class="btn pri" id="xlsxBtn">⬇ Download Excel</button><button class="btn pri" id="pdfBtn">⬇ Download PDF</button><!--SPONSOR--></div>
+  <div class="mt"><!--AD--></div>
+  <p class="hint" id="rNote"></p>
+  <p class="hint" style="margin:4px 0 0">Tap a student to open their sheet.</p>
+  <div class="scroll mt"><table id="rTable"></table></div>
+  <!--NATIVE-->
+  <h3 class="mt2" style="font-size:19px">Questions most students got wrong</h3>
+  <div class="bars mt" id="rBars"></div>
+  <h3 class="mt2" style="font-size:19px">Possible copying</h3>
+  <div class="mt" id="rCopy"></div>
+  <div class="mt2"><button class="btn ghost" id="clearRes">Delete all results of this test</button></div>
+</section>
+<div class="mt2"><!--AD--></div>
+<footer class="credit">Created by <b>Ashish Maurya</b> · Physics Teacher, Vidya Kunj<!--SPONSORF--></footer>
+</main>
+
+<nav class="tabs">
+  <a href="#key" data-t="key"><b>✎</b>1. Set up</a>
+  <a href="#check" data-t="check"><b>◉</b>2. Scan sheets</a>
+  <a href="#report" data-t="report"><b>☰</b>3. Results</a>
+</nav>
+<div class="toast" id="toast" role="status"></div>
+<textarea id="copyArea" aria-hidden="true" style="position:absolute;left:-9999px;top:0;width:1px;height:1px"></textarea>
+
+<script>
+/*ENGINE*/
+const ENGINE_SRC = /*ENGINE_SRC*/'';
+</script>
+<script>
+{
+const STANDALONE = /*STANDALONE*/false;
+const POP_SRC = /*POP*/'';           // popunder ad script (website/APK only)
+const POP_EVERY_MIN = 30;            // show the popunder at most once per this many minutes per phone
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const L = 'ABCDE';
+const uid = () => Math.random().toString(36).slice(2, 10);
+const STRICT = { lenient: { markT: 0.45, lenientT: 0.28, emptyT: 0.2 }, normal: { markT: 0.5, lenientT: 0.38, emptyT: 0.2 }, strict: { markT: 0.6, lenientT: 0.6, emptyT: 0.2 } };
+
+// ---------- state ----------
+let S;
+const newTest = n => ({ id: uid(), name: 'Test ' + n, n: 50, opts: 4, key: [], plus: 1, minus: 0, multi: 'zero', strict: 'lenient', layout: null, rule: 'all', attempt: 25 });
+try { S = JSON.parse(localStorage.getItem('omr-v1') || 'null'); } catch (e) { S = null; }
+if (!S || !S.tests || !S.tests.length) S = { tests: [newTest(1)], active: null, res: {} };
+if (!S.active || !S.tests.find(t => t.id === S.active)) S.active = S.tests[0].id;
+S.res = S.res || {}; S.ai = S.ai || { key: '', model: 'gemini-flash-lite-latest' };
+for (const t of S.tests) { if (!t.rule) t.rule = 'all'; if (!t.attempt) t.attempt = Math.ceil(t.n / 2); }
+// Saved OMR designs (shared by all tests). Any sheet is matched against these automatically.
+if (!S.tpls) S.tpls = [{ id: 'old', name: 'Old design', blocks: [33, 33, 34], opts: 4 }, { id: 'vk', name: 'Vidya Kunj', blocks: [15, 15, 15, 15, 15, 15, 10], opts: 4 }];
+for (const t of S.tests) if (t.layout && !S.tpls.some(x => x.opts === t.opts && x.blocks.join('+') === t.layout.join('+'))) S.tpls.push({ id: uid(), name: 'Design ' + (S.tpls.length + 1), blocks: t.layout.slice(), opts: t.opts });
+const layTxt = b => { const out = []; for (let i = 0; i < b.length;) { let j = i; while (j < b.length && b[j] === b[i]) j++; out.push(j - i > 1 ? `${b[i]}×${j - i}` : `${b[i]}`); i = j; } return out.join(' + '); };
+const tplOf = (blocks, opts) => blocks ? S.tpls.find(x => x.blocks.join('+') === blocks.join('+') && (!opts || x.opts === opts)) : null;
+const imgs = {};            // sheet id -> {url, k, W, H, RX, RY, nameImg}  (also kept in IndexedDB)
+const thumbs = {};          // sheet id -> small preview (also kept in IndexedDB)
+// IndexedDB: photos waiting to be checked (so a reload can resume), previews and checked-sheet images
+const DB = (() => {
+  let p = null;
+  const open = () => p || (p = new Promise((res, rej) => {
+    setTimeout(() => rej(new Error('storage timeout')), 4000);
+    try {
+      const r = indexedDB.open('omr-checker', 1);
+      r.onupgradeneeded = () => { const d = r.result; for (const n of ['pending', 'thumb', 'full']) if (!d.objectStoreNames.contains(n)) d.createObjectStore(n); };
+      r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+    } catch (e) { rej(e); }
+  }));
+  const run = (store, mode, fn) => open().then(d => new Promise((res, rej) => {
+    const t = d.transaction(store, mode), st = t.objectStore(store); const q = fn(st);
+    t.oncomplete = () => res(q && 'result' in q ? q.result : undefined); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error);
+  }));
+  const safe = pr => pr.catch(() => undefined);
+  return {
+    put: (st, k, v) => safe(run(st, 'readwrite', s => s.put(v, k))),
+    get: (st, k) => safe(run(st, 'readonly', s => s.get(k))),
+    del: (st, k) => safe(run(st, 'readwrite', s => s.delete(k))),
+    entries: st => safe(open().then(d => new Promise((res, rej) => { const out = []; const t = d.transaction(st, 'readonly'); const c = t.objectStore(st).openCursor(); c.onsuccess = () => { const cur = c.result; if (cur) { out.push([cur.key, cur.value]); cur.continue(); } }; t.oncomplete = () => res(out); t.onerror = () => rej(t.error); }))).then(v => v || [])
+  };
+})();
+const forgetSheet = id => { delete imgs[id]; delete thumbs[id]; DB.del('thumb', id); DB.del('full', id); DB.del('pending', id); };
+let saveT, storeOk = true;
+const saveNow = () => { clearTimeout(saveT); try { localStorage.setItem('omr-v1', JSON.stringify(S)); storeOk = true; } catch (e) { storeOk = false; } };
+const save = () => { clearTimeout(saveT); saveT = setTimeout(saveNow, 120); };
+addEventListener('pagehide', saveNow); document.addEventListener('visibilitychange', () => { if (document.hidden) saveNow(); });
+const T = () => S.tests.find(t => t.id === S.active);
+const R = () => (S.res[S.active] = S.res[S.active] || []);
+const toast = (m, ms = 2800) => { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), ms); };
+const limitOf = t => t.rule === 'any' ? Math.min(t.attempt, t.n) : t.n;
+
+// ---------- tabs ----------
+const show = () => {
+  const t = (location.hash || '#key').slice(1);
+  const v = ['key', 'check', 'report', 'about'].includes(t) ? t : 'key';
+  document.querySelectorAll('section.view').forEach(s => s.classList.toggle('on', s.id === 'v-' + v));
+  document.querySelectorAll('nav.tabs a').forEach(a => a.classList.toggle('on', a.dataset.t === v));
+  if (v === 'report') { renderReport(); maybePop(); }
+  if (v === 'check') { closeDetail(); renderSheets(); }
+};
+addEventListener('hashchange', () => { show(); scrollTo(0, 0); });
+const OWNER_PHOTO = /*PHOTO*/'';
+if (OWNER_PHOTO) { const im = new Image(); im.alt = 'Ashish Maurya'; im.onload = () => { const ph = $('#ownerPh'); ph.textContent = ''; ph.appendChild(im); }; im.src = OWNER_PHOTO; }
+// Popunder: only on the Results page, never while sheets are being checked, at most once every POP_EVERY_MIN minutes
+let popLoaded = false;
+function maybePop() {
+  if (!STANDALONE || !POP_SRC || popLoaded || busy || queue.length) return;
+  let last = 0; try { last = +localStorage.getItem('omr-pop-at') || 0; } catch (e) { }
+  if (Date.now() - last < POP_EVERY_MIN * 60000) return;
+  popLoaded = true;
+  try { localStorage.setItem('omr-pop-at', String(Date.now())); } catch (e) { }
+  const sc = document.createElement('script'); sc.src = POP_SRC; sc.setAttribute('data-cfasync', 'false'); document.body.appendChild(sc);
+}
+
+// ---------- set up ----------
+function renderTestSel() { $('#testSel').innerHTML = S.tests.map(t => `<option value="${esc(t.id)}"${t.id === S.active ? ' selected' : ''}>${esc(t.name)}</option>`).join(''); }
+function renderTpls() {
+  const t = T();
+  $('#tplList').innerHTML = S.tpls.map(x => {
+    const q = x.blocks.reduce((a, b) => a + b, 0), used = Object.values(S.res).some(l => l.some(sh => sh.tpl === x.id));
+    return `<div class="tpl${x.opts !== t.opts ? ' off' : ''}" data-id="${esc(x.id)}"><input class="tname" value="${esc(x.name)}" aria-label="Design name" maxlength="40"><button class="btn small ghost tdel" title="Delete this design">Delete</button><span class="hint">${layTxt(x.blocks)} = <b>${q}</b> questions · ${'ABCDEFGH'.slice(0, x.opts).split('').join(' ')}${used ? ' · in use' : ''}</span></div>`;
+  }).join('') || '<p class="hint">No designs yet. The first full sheet you scan is saved as a design.</p>';
+}
+$('#tplList').addEventListener('change', e => { if (!e.target.classList.contains('tname')) return; const x = S.tpls.find(y => y.id === e.target.closest('.tpl').dataset.id); if (x) { x.name = e.target.value.trim().slice(0, 40) || x.name; saveNow(); renderSheets(); } });
+$('#tplList').addEventListener('click', e => {
+  const b = e.target.closest('.tdel'); if (!b) return;
+  if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Sure?'; setTimeout(() => { b.dataset.sure = ''; b.textContent = 'Delete'; }, 3000); return; }
+  S.tpls = S.tpls.filter(y => y.id !== b.closest('.tpl').dataset.id); saveNow(); renderTpls();
+  toast('Design deleted. Sheets already checked keep their results.');
+});
+function renderSettings() {
+  const t = T();
+  $('#guide').style.display = S.seenGuide ? 'none' : '';
+  $('#tName').value = t.name; $('#tN').value = t.n; $('#tOpts').value = t.opts; $('#tPlus').value = t.plus; $('#tMinus').value = t.minus; $('#tMulti').value = t.multi;
+  document.querySelectorAll('#strict button').forEach(b => b.classList.toggle('on', b.dataset.v === t.strict));
+  renderRule();
+  renderTpls();
+  renderKey();
+}
+function renderRule() {
+  const t = T(), lim = limitOf(t);
+  document.querySelectorAll('#ruleSeg button').forEach(b => b.classList.toggle('on', b.dataset.v === t.rule));
+  $('#anyBox').style.display = t.rule === 'any' ? '' : 'none';
+  if (document.activeElement !== $('#tAtt')) $('#tAtt').value = t.attempt;
+  $('#tAtt').max = t.n; $('#tTotTxt').textContent = t.n;
+  const half = Math.floor(t.n / 2);
+  $('#attChips').innerHTML = [[half, `Half (${half})`], [40, '40'], [35, '35'], [30, '30']].filter(([v]) => v >= 1 && v <= t.n).filter((x, i, a) => a.findIndex(y => y[0] === x[0]) === i)
+    .map(([v, l]) => `<button class="chipbtn" data-att="${v}">${l}</button>`).join('');
+  $('#attWarn').textContent = t.rule === 'any' && t.attempt > t.n ? `This can't be more than the ${t.n} questions on the sheet.` : '';
+  const max = Math.round(lim * t.plus * 100) / 100;
+  $('#ruleExplain').innerHTML = t.rule === 'any'
+    ? `<b>How sheets are checked:</b> the site goes from Q1 to Q${t.n} in order and checks the first <b>${lim}</b> questions the student filled. Anything filled after that is <b>ignored</b> (no marks, no cut). A question with two bubbles filled also counts as one answered question. Full marks: <b>${max}</b>.`
+    : `<b>How sheets are checked:</b> all ${t.n} questions are checked. Full marks: <b>${Math.round(t.n * t.plus * 100) / 100}</b>.`;
+}
+function renderKey() {
+  const t = T(), nO = +t.opts, g = $('#keyGrid');
+  if (g.dataset.opts !== String(nO)) { g.innerHTML = ''; g.dataset.opts = nO; }
+  while (g.children.length > t.n) g.lastElementChild.remove();
+  for (let i = g.children.length; i < t.n; i++) {
+    const d = document.createElement('div'); d.className = 'krow';
+    d.innerHTML = `<span class="n">${i + 1}</span>` + L.slice(0, nO).split('').map(o => `<button class="opt" data-q="${i}" data-o="${o}" aria-label="Question ${i + 1}, option ${o}" aria-pressed="false">${o}</button>`).join('');
+    g.appendChild(d);
+  }
+  [...g.children].forEach((row, i) => { const k = t.key[i] || ''; row.querySelectorAll('.opt').forEach(x => { const on = k.includes(x.dataset.o); x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); }); });
+  keyProgress();
+}
+function keyProgress() { const t = T(); const c = t.key.slice(0, t.n).filter(Boolean).length; $('#kCount').textContent = `${c} of ${t.n} filled`; $('#kProg').style.width = (100 * c / t.n) + '%'; }
+$('#keyGrid').addEventListener('click', e => {
+  const b = e.target.closest('.opt'); if (!b) return;
+  const t = T(), q = +b.dataset.q, o = b.dataset.o; let k = t.key[q] || '';
+  if ($('#multiKey').checked) k = k.includes(o) ? k.replace(o, '') : (k + o).split('').sort().join('');
+  else k = k === o ? '' : o;
+  t.key[q] = k;
+  b.parentElement.querySelectorAll('.opt').forEach(x => { const on = k.includes(x.dataset.o); x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); });
+  keyProgress(); saveNow(); regradeAll();
+});
+const num = (v, d) => { const x = parseFloat(v); return isFinite(x) ? x : d; };
+$('#guideOk').addEventListener('click', () => { S.seenGuide = true; saveNow(); $('#guide').style.display = 'none'; });
+$('#tName').addEventListener('input', e => { T().name = e.target.value.trim() || 'Test'; renderTestSel(); save(); });
+$('#tN').addEventListener('change', e => { const t = T(); const n = Math.max(1, Math.min(300, Math.round(num(e.target.value, 50)))); e.target.value = n; if (n === t.n) return; t.n = n; renderKey(); renderRule(); saveNow(); regradeAll(); });
+$('#tOpts').addEventListener('change', e => { T().opts = +e.target.value; T().layout = null; renderSettings(); saveNow(); });
+$('#tPlus').addEventListener('change', e => { T().plus = num(e.target.value, 1); renderRule(); save(); regradeAll(); });
+$('#tMinus').addEventListener('change', e => { T().minus = Math.abs(num(e.target.value, 0)); save(); regradeAll(); });
+$('#tMulti').addEventListener('change', e => { T().multi = e.target.value; save(); regradeAll(); });
+$('#strict').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; T().strict = b.dataset.v; renderSettings(); save(); regradeAll(true); toast('Leniency changed. All sheets were re-checked.'); });
+$('#ruleSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; T().rule = b.dataset.v; renderRule(); saveNow(); regradeAll(true); });
+$('#tAtt').addEventListener('input', e => { const t = T(); const v = Math.round(num(e.target.value, 0)); if (v >= 1) { t.attempt = v; renderRule(); save(); regradeAll(); } });
+$('#tAtt').addEventListener('change', e => { const t = T(); t.attempt = Math.max(1, Math.min(t.n, Math.round(num(e.target.value, t.attempt)))); e.target.value = t.attempt; renderRule(); saveNow(); regradeAll(true); });
+$('#attChips').addEventListener('click', e => { const b = e.target.closest('[data-att]'); if (!b) return; T().attempt = +b.dataset.att; $('#tAtt').value = T().attempt; renderRule(); saveNow(); regradeAll(true); });
+document.addEventListener('click', e => { if (e.target.id === 'resetLayout') { T().layout = null; renderSettings(); saveNow(); toast('Layout reset. It will be learned from the next sheet you scan.'); } });
+$('#quickApply').addEventListener('click', () => {
+  const t = T(); const s = $('#quick').value.toUpperCase().replace(/[\s,.;|]/g, '');
+  let i = 0; for (const ch of s) { if (i >= t.n) break; if (ch === '-' || ch === '_' || ch === '0') t.key[i++] = ''; else if (L.slice(0, t.opts).includes(ch)) t.key[i++] = ch; }
+  renderKey(); saveNow(); regradeAll(); toast(`${i} answers filled into the key`);
+});
+$('#keyClear').addEventListener('click', e => {
+  const b = e.currentTarget; if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Sure? Tap again to clear'; setTimeout(() => { b.dataset.sure = ''; b.textContent = 'Clear the whole key'; }, 3000); return; }
+  T().key = []; b.dataset.sure = ''; b.textContent = 'Clear the whole key'; renderKey(); saveNow(); regradeAll();
+});
+$('#testSel').addEventListener('change', e => { S.active = e.target.value; saveNow(); renderSettings(); renderSheets(); closeDetail(); if (location.hash === '#report') renderReport(); });
+$('#newTest').addEventListener('click', () => { const t = newTest(S.tests.length + 1); const p = T(); if (p) { for (const k of ['n', 'opts', 'plus', 'minus', 'multi', 'strict', 'rule', 'attempt']) t[k] = p[k]; } S.tests.push(t); S.active = t.id; saveNow(); renderTestSel(); renderSettings(); location.hash = '#key'; scrollTo(0, 0); toast('New test created. Settings were copied; fill its answer key.'); });
+
+// ---------- grading ----------
+function decided(t, q) { return OMR.decide(q.scores, Object.assign({ options: t.opts }, STRICT[t.strict]), q.dim); }
+function finalOf(t, q) {
+  if (q.ov != null) return q.ov === '-' ? { st: 'blank', ans: '' } : { st: 'marked', ans: q.ov, manual: true };
+  const d = decided(t, q);
+  return { st: d.status, ans: d.answer || '' };
+}
+function grade(t, sh) {
+  const g = { ok: [], bad: [], blank: [], review: [], multi: [], ign: [], score: 0, max: 0, attempted: 0, counted: 0, lastQ: 0, provisional: false };
+  if (!sh.qs) return g;
+  const lim = limitOf(t), any = t.rule === 'any';
+  let keyed = 0;
+  for (let i = 0; i < Math.min(t.n, sh.qs.length); i++) {
+    const q = sh.qs[i], key = t.key[i] || '';
+    const f = finalOf(t, q); q._f = f;
+    const att = f.st === 'marked' || f.st === 'multiple' || f.st === 'review';
+    if (key) keyed++;
+    if (att) {
+      g.attempted++;
+      if (any && g.counted >= lim) { q._g = 'ign'; g.ign.push(i + 1); continue; }
+      g.counted++; g.lastQ = i + 1;
+    }
+    if (!key) { q._g = att ? 'nokey' : 'blank'; continue; }
+    if (f.st === 'marked') { if (key.includes(f.ans)) { g.ok.push(i + 1); q._g = 'ok'; } else { g.bad.push(i + 1); q._g = 'bad'; } }
+    else if (f.st === 'blank') { g.blank.push(i + 1); q._g = 'blank'; }
+    else if (f.st === 'multiple') { if (t.multi === 'wrong') { g.bad.push(i + 1); q._g = 'bad'; } else { g.multi.push(i + 1); q._g = 'multi'; } }
+    else { g.review.push(i + 1); q._g = 'review'; }
+  }
+  g.max = Math.round((any ? lim : keyed) * t.plus * 100) / 100;
+  g.score = Math.round((g.ok.length * t.plus - g.bad.length * t.minus) * 100) / 100;
+  g.provisional = any && g.review.length > 0;
+  return g;
+}
+let regT;
+function regradeAll(full) { clearTimeout(regT); regT = setTimeout(() => { renderSheets(); if (openId) renderDetail(); }, full ? 0 : 150); }
+
+// ---------- processing ----------
+const queue = []; let busy = false, done = 0, total = 0;
+// Picked photos are copied into the app's own storage one by one, straight away:
+// phones (Android gallery / Google Photos) only lend the page a picked file for a short time.
+let importing = Promise.resolve();
+function addFiles(files, inputEl) {
+  const t = T();
+  if (!t.key.slice(0, t.n).some(Boolean)) { toast('Fill the answer key first (step 1).'); location.hash = '#key'; if (inputEl) inputEl.value = ''; return; }
+  const tid = t.id;
+  const items = [...files].map(f => { const sh = { id: uid(), file: f.name || 'photo', state: 'wait', name: '', at: Date.now() }; R().unshift(sh); return { f, sh }; });
+  if (!items.length) return;
+  saveNow(); renderSheets();
+  importing = importing.then(async () => {
+    let n = 0;
+    for (const it of items) {
+      n++;
+      if (!busy) { $('#batchBar').style.display = 'flex'; $('#batchTxt').textContent = `Saving photos ${n} of ${items.length}…`; }
+      let blob = null;
+      for (let a = 0; a < 3 && !blob; a++) {
+        try { const buf = await it.f.arrayBuffer(); if (buf.byteLength) blob = new Blob([buf], { type: it.f.type || 'image/jpeg' }); }
+        catch (e) { await new Promise(r => setTimeout(r, 400)); }
+      }
+      it.f = null;
+      if (!blob) { it.sh.state = 'error'; it.sh.error = 'This photo could not be read from the gallery. Pick it again. If it is only in Google Photos (cloud), download it to the phone first.'; renderSheets(); continue; }
+      const stored = (await DB.put('pending', it.sh.id, { tid, file: blob, tries: 0 })) !== undefined;
+      queue.push({ f: stored ? null : blob, sh: it.sh, tid }); total++;
+      blob = null;
+      pump();
+    }
+    if (inputEl) inputEl.value = '';
+    saveNow(); renderSheets();
+  });
+}
+for (const id of ['#camIn', '#galIn', '#plainIn']) $(id).addEventListener('change', e => addFiles(e.target.files, e.target));
+const MAX_SIDE = 2400;
+// Read width/height (and EXIF rotation) from the file header without decoding the photo
+async function readDims(file) {
+  try {
+    const v = new DataView(await file.slice(0, 262144).arrayBuffer());
+    if (v.getUint32(0) === 0x89504E47) return { w: v.getUint32(16), h: v.getUint32(20) }; // PNG
+    if (v.getUint16(0) !== 0xFFD8) return null;
+    let p = 2, orient = 1, w = 0, h = 0;
+    while (p + 4 < v.byteLength) {
+      if (v.getUint8(p) !== 0xFF) { p++; continue; }
+      const m = v.getUint8(p + 1), len = v.getUint16(p + 2);
+      if (m === 0xE1 && v.getUint32(p + 4) === 0x45786966) { // Exif
+        const t = p + 10, le = v.getUint16(t) === 0x4949, ifd = t + v.getUint32(t + 4, le), n = v.getUint16(ifd, le);
+        for (let i = 0; i < n; i++) { const e = ifd + 2 + i * 12; if (e + 12 > v.byteLength) break; if (v.getUint16(e, le) === 0x0112) orient = v.getUint16(e + 8, le); }
+      } else if (m >= 0xC0 && m <= 0xCF && m !== 0xC4 && m !== 0xC8 && m !== 0xCC) { h = v.getUint16(p + 5); w = v.getUint16(p + 7); break; }
+      p += 2 + len;
+    }
+    if (!w || !h) return null;
+    return orient >= 5 && orient <= 8 ? { w: h, h: w } : { w, h };
+  } catch (e) { return null; }
+}
+async function decode(file) {
+  const dim = await readDims(file);
+  if (dim) {
+    const k = Math.min(1, MAX_SIDE / Math.max(dim.w, dim.h));
+    try { return await createImageBitmap(file, { imageOrientation: 'from-image', resizeWidth: Math.round(dim.w * k), resizeHeight: Math.round(dim.h * k), resizeQuality: 'high' }); } catch (e) { }
+  }
+  // fallback: decode, then shrink onto a canvas and free the big bitmap at once
+  let big;
+  try { big = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
+  catch (e) { const u = URL.createObjectURL(file); try { big = new Image(); big.src = u; await big.decode(); } finally { URL.revokeObjectURL(u); } }
+  const w = big.width || big.naturalWidth, h = big.height || big.naturalHeight, k = Math.min(1, MAX_SIDE / Math.max(w, h));
+  const c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
+  c.getContext('2d').drawImage(big, 0, 0, c.width, c.height);
+  if (big.close) big.close(); else big.src = '';
+  return c;
+}
+async function pump() {
+  if (busy) return; busy = true;
+  while (queue.length) {
+    const job = queue.shift();
+    $('#batchBar').style.display = 'flex'; $('#batchTxt').textContent = `Checking sheet ${done + 1} of ${total}… Keep this page open.`;
+    job.sh.state = 'proc'; renderSheets();
+    await new Promise(r => setTimeout(r, 60));
+    const pend = await DB.get('pending', job.sh.id);
+    if (pend) { pend.tries = (pend.tries || 0) + 1; await DB.put('pending', job.sh.id, pend); }
+    if (!job.f && pend) job.f = pend.file;
+    try { if (!job.f) throw new Error('photo missing'); const nb = await processOne(job); if (nb) readName(job.sh, nb); } catch (e) { job.sh.state = 'error'; job.sh.error = 'Could not open this photo. Try again or take a new photo.'; }
+    job.f = null; await DB.del('pending', job.sh.id);
+    if (window.gc) try { window.gc(); } catch (e) { }
+    done++; saveNow(); renderSheets(); if (openId === job.sh.id) renderDetail();
+    await new Promise(r => setTimeout(r, 60));
+  }
+  busy = false; $('#batchBar').style.display = 'none';
+  if (total > 1) toast(`${done} sheets checked`); done = 0; total = 0;
+}
+// The heavy reading runs in a background worker (keeps the camera and the page smooth).
+// If a phone can't run the worker, the same code runs on the page instead.
+// Both return plain data: { ok, error, consistent, blocks, R, RX, RY, questions, full, thumb, nameBlob }
+async function readSheet(c, r) {
+  // c = the analysed (straightened) canvas, or the photo itself when reading failed
+  const mk = (w, h) => (typeof document !== 'undefined' ? Object.assign(document.createElement('canvas'), { width: w, height: h }) : new OffscreenCanvas(w, h));
+  const toBlob = (cv, q) => cv.convertToBlob ? cv.convertToBlob({ type: 'image/jpeg', quality: q }) : new Promise(res => cv.toBlob(res, 'image/jpeg', q));
+  const toUrl = async (cv, q) => { if (cv.toDataURL) return cv.toDataURL('image/jpeg', q); const b = await toBlob(cv, q); return new FileReaderSync().readAsDataURL(b); };
+  const free = cv => { cv.width = 0; cv.height = 0; };
+  const cw = c.width, ch = c.height, out = {};
+  const tc = mk(Math.round(cw * 140 / Math.max(cw, ch)), Math.round(ch * 140 / Math.max(cw, ch)));
+  tc.getContext('2d').drawImage(c, 0, 0, tc.width, tc.height); out.thumb = await toUrl(tc, 0.7); free(tc);
+  // header = everything above the answer area (the name is written there); when reading failed, the top quarter
+  const y1 = r && r.ok ? Math.max(10, r.gridBox.y - (r.RY || r.R)) : Math.round(ch * 0.27);
+  let nameImg = null;
+  if (y1 > 30) {
+    const nk = Math.min(1, 1100 / cw);
+    const nc = mk(Math.round(cw * nk), Math.round(y1 * nk));
+    nc.getContext('2d').drawImage(c, 0, 0, cw, y1, 0, 0, nc.width, nc.height);
+    nameImg = await toUrl(nc, 0.72); out.nameBlob = await toBlob(nc, 0.85); free(nc);
+  }
+  if (!r || !r.ok) { out.ok = false; out.error = (r && r.error) || 'The answer bubbles could not be found in this photo.'; return out; }
+  const k = Math.min(1, 1400 / Math.max(cw, ch));
+  const cc = mk(Math.round(cw * k), Math.round(ch * k));
+  cc.getContext('2d').drawImage(c, 0, 0, cc.width, cc.height);
+  out.full = { url: await toUrl(cc, 0.8), k, W: cc.width, H: cc.height, RX: (r.RX || r.R) * k, RY: (r.RY || r.R) * k };
+  if (nameImg) out.full.nameImg = nameImg;
+  free(cc);
+  out.ok = true; out.consistent = r.consistent; out.blocks = r.blocks; out.synth = r.synth || 0;
+  out.questions = r.questions.map(q => ({ q: q.q, scores: q.scores, dim: q.dim, pos: q.pos.map(p => [Math.round(p.x * k), Math.round(p.y * k)]) }));
+  return out;
+}
+function workerMain() {
+  self.onmessage = async e => {
+    const { id, blob, opts } = e.data;
+    let bmp = null;
+    try {
+      const dim = await readDims(blob);
+      try {
+        if (dim) { const k = Math.min(1, MAX_SIDE / Math.max(dim.w, dim.h)); bmp = await createImageBitmap(blob, { imageOrientation: 'from-image', resizeWidth: Math.round(dim.w * k), resizeHeight: Math.round(dim.h * k), resizeQuality: 'high' }); }
+        else bmp = await createImageBitmap(blob, { imageOrientation: 'from-image' });
+      } catch (err) { postMessage({ id, fail: 'decode' }); return; }
+      if (Math.max(bmp.width, bmp.height) > MAX_SIDE * 1.2) { postMessage({ id, fail: 'decode' }); bmp.close(); return; }
+      const r = analyzeMulti(bmp, opts);
+      let src = r && r.canvas;
+      if (!src) { src = new OffscreenCanvas(bmp.width, bmp.height); src.getContext('2d').drawImage(bmp, 0, 0); }
+      const out = await readSheet(src, r);
+      src.width = 0; src.height = 0; bmp.close();
+      postMessage(Object.assign({ id }, out));
+    } catch (err) { if (bmp) try { bmp.close(); } catch (e2) { } postMessage({ id, fail: 'error', msg: String(err && err.message || err) }); }
+  };
+}
+let W8 = null, w8dead = false, w8n = 0; const w8cb = {};
+function getWorker() {
+  if (W8 || w8dead || typeof Worker === 'undefined' || typeof OffscreenCanvas === 'undefined') return W8;
+  try {
+    const src = ENGINE_SRC + '\n' + readDims.toString() + '\n' + readSheet.toString() + '\n' + analyzeMulti.toString() + '\nconst MAX_SIDE=' + MAX_SIDE + ';\n(' + workerMain.toString() + ')();';
+    W8 = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+    W8.onmessage = e => { const cb = w8cb[e.data.id]; delete w8cb[e.data.id]; if (cb) cb(e.data); };
+    W8.onerror = ev => { try { ev.preventDefault(); } catch (e) { } w8dead = true; const w = W8; W8 = null; try { w.terminate(); } catch (e) { } for (const k in w8cb) { const cb = w8cb[k]; delete w8cb[k]; cb({ fail: 'worker' }); } };
+  } catch (e) { w8dead = true; W8 = null; }
+  return W8;
+}
+// Read a sheet against every saved OMR design. A plain read that already matches a design is used as is;
+// otherwise each design is tried as the expected layout and the cleanest full match wins.
+function analyzeMulti(src, opts) {
+  const list = opts.expects || [];
+  const kill = r => { if (r && r.canvas) { r.canvas.width = 0; r.canvas.height = 0; r.canvas = null; } };
+  const lay = r => (r && r.ok ? r.blocks.join('+') : '');
+  const base = OMR.analyzeImage(src, Object.assign({}, opts, { expect: null }));
+  if (base && base.ok && base.consistent && !base.synth && list.includes(lay(base))) return base;
+  let best = null;
+  // designs with the same number of questions as the plain read first, then the rest
+  const tot = s => s.split('+').reduce((a, b) => a + +b, 0), bt = base && base.ok ? base.questions.length : 0;
+  const order = list.slice().sort((a, b) => Math.abs(tot(a) - bt) - Math.abs(tot(b) - bt));
+  for (const e of order) {
+    const r = OMR.analyzeImage(src, Object.assign({}, opts, { expect: e }));
+    if (r && r.ok && lay(r) === e && r.consistent && (!best || (r.synth || 0) < (best.synth || 0) || ((r.synth || 0) === (best.synth || 0) && r.R > best.R))) { kill(best); best = r; }
+    else kill(r);
+    if (best && !best.synth) break;
+  }
+  if (best) { kill(base); return best; }
+  return base;
+}
+async function analyzeLocal(f, opts) {
+  const src = await decode(f);
+  const r = analyzeMulti(src, opts);
+  let c = r && r.canvas;
+  if (!c) { c = document.createElement('canvas'); c.width = src.width; c.height = src.height; c.getContext('2d').drawImage(src, 0, 0); }
+  if (src.close) src.close(); else if (src.width) { src.width = 0; src.height = 0; }
+  const out = await readSheet(c, r);
+  c.width = 0; c.height = 0; if (r) r.canvas = null;
+  return out;
+}
+async function analyzeAny(f, opts) {
+  const w = getWorker();
+  if (w) {
+    const id = ++w8n;
+    const res = await new Promise(res => { w8cb[id] = res; w.postMessage({ id, blob: f, opts }); });
+    if (!res.fail) return res;
+    if (res.fail === 'error' && !w8dead) throw new Error(res.msg);
+  }
+  return analyzeLocal(f, opts);                                        // no worker, or the worker could not open this photo
+}
+async function processOne({ f, sh, tid }) {
+  const t = S.tests.find(x => x.id === tid); if (!t) return;
+  const tpls = S.tpls.filter(x => x.opts === t.opts);
+  const r = await analyzeAny(f, Object.assign({ options: t.opts, expects: tpls.map(x => x.blocks.join('+')) }, STRICT[t.strict]));
+  if (r.thumb) { thumbs[sh.id] = r.thumb; DB.put('thumb', sh.id, r.thumb); }
+  if (!r.ok) { sh.state = 'error'; sh.error = r.error; return r.nameBlob; }
+  DB.put('full', sh.id, r.full);
+  if (openId === sh.id) imgs[sh.id] = r.full; // others are loaded from storage when opened
+  const blocks = r.blocks, totalQ = blocks.reduce((a, b) => a + b, 0), lay = blocks.join('+');
+  sh.blocks = blocks; sh.qs = r.questions;
+  let tp = tpls.find(x => x.blocks.join('+') === lay);
+  // a read that is only a piece of a saved design (a column cut off or not found) is never taken as a new design
+  const partOf = x => { const a = x.blocks.join(','), b = blocks.join(','); return blocks.length < x.blocks.length && (',' + a + ',').includes(',' + b + ','); };
+  const names = tpls.map(x => `${x.name} (${layTxt(x.blocks)})`).join(', ');
+  if (!r.consistent) { sh.state = 'error'; sh.error = 'Some rows could not be read clearly (the sheet looks bent or tilted). Lay the sheet flat and take the photo again.'; }
+  else if (!tp && (r.synth || tpls.some(partOf) || totalQ < t.n)) { sh.state = 'error'; sh.error = `This photo shows ${layTxt(blocks)} rows, which doesn't match any saved OMR design${names ? ': ' + names : ''}. Stopped so question numbers can't shift. Take the photo again with the whole sheet visible.`; }
+  else if (totalQ < t.n) { sh.state = 'error'; sh.error = `This sheet (${tp.name}) has ${totalQ} questions, but the test has ${t.n}. Use a bigger OMR sheet, or correct "Total questions" in step 1.`; }
+  else {
+    if (!tp) {
+      tp = { id: uid(), name: 'Design ' + (S.tpls.length + 1), blocks: blocks.slice(), opts: t.opts }; S.tpls.push(tp);
+      if (t.id === S.active) renderSettings();
+      toast(`New OMR design saved: ${layTxt(blocks)} = ${totalQ} questions. You can rename it in step 1.`, 5000);
+    }
+    sh.state = 'ok'; sh.error = ''; sh.tpl = tp.id;
+  }
+  return r.nameBlob;
+}
+
+// ---------- automatic names ----------
+const NAME_PROMPT = 'This image is the top part of a student OMR answer sheet from an Indian school or coaching centre. Read the handwritten student name written in the "Name" / "Examinee\'s name" field. It may be in English or Hindi; give it in English letters as written. Reply with ONLY JSON: {"name":"..."}. Use "" if no name is clearly written. Do not guess.';
+let sampleFn = null, nameQ = Promise.resolve(), lastAi = 0;
+(async () => {
+  try {
+    if (STANDALONE || !window.claude || !window.claude.use) return;
+    const s = await window.claude.use('sample'); if (!s) return;
+    const lim = s.limits ? await s.limits() : null;
+    if (!lim || lim.images) sampleFn = s;
+  } catch (e) { }
+})();
+const blobB64 = b => new Promise(res => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.readAsDataURL(b); });
+// Gemini keys (up to 2): used in turn; a key that hits its limit or fails is skipped and the other carries on
+S.ai.keys = Array.isArray(S.ai.keys) ? S.ai.keys : [S.ai.key || '', '']; delete S.ai.key;
+S.ai.ok = Array.isArray(S.ai.ok) ? S.ai.ok : [!!S.ai.ok, false];
+S.ai.use = S.ai.use || {}; S.ai.out = S.ai.out || {}; S.ai.next = S.ai.next || 0;
+const quotaDay = () => { try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles' }).format(new Date()); } catch (e) { return new Date(Date.now() - 8 * 3600e3).toISOString().slice(0, 10); } }; // Google resets free limits at midnight Pacific time
+{ const d = quotaDay(); for (const o of [S.ai.use, S.ai.out]) for (const k in o) if (!k.startsWith(d)) delete o[k]; }
+const keyAt = i => (S.ai.keys[i] || '').trim();
+const lastAiK = [0, 0], coolUntil = [0, 0];
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function gemini(blob, key) {
+  const model = (S.ai.model || 'gemini-flash-lite-latest').trim();
+  const body = { contents: [{ parts: [{ text: NAME_PROMPT }, { inline_data: { mime_type: 'image/jpeg', data: await blobB64(blob) } }] }], generationConfig: { temperature: 0, responseMimeType: 'application/json' } };
+  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const j = await res.json().catch(() => ({}));
+  if (!res.ok) { const e = new Error((j.error && j.error.message) || ('HTTP ' + res.status)); e.status = res.status; throw e; }
+  return ((j.candidates || [])[0]?.content?.parts || []).map(p => p.text || '').join('');
+}
+async function geminiAny(blob) {
+  let lastErr = null;
+  for (let round = 0; round < 6; round++) {
+    const day = quotaDay();
+    const usable = [0, 1].map(d => (S.ai.next + d) % 2).filter(i => keyAt(i) && !S.ai.out[day + '_' + i]);
+    if (!usable.length) break;
+    const ready = usable.filter(i => coolUntil[i] <= Date.now());
+    if (!ready.length) { await sleep(Math.min(...usable.map(i => coolUntil[i])) - Date.now() + 200); continue; }
+    const i = ready[0];
+    const wait = lastAiK[i] + 4500 - Date.now(); if (wait > 0) await sleep(wait); // stay under ~13 requests per minute per key
+    lastAiK[i] = Date.now();
+    try {
+      const t = await gemini(blob, keyAt(i));
+      S.ai.next = (i + 1) % 2; S.ai.use[day + '_' + i] = (S.ai.use[day + '_' + i] || 0) + 1; renderKeyStats();
+      return t;
+    } catch (e) {
+      lastErr = e;
+      const other = keyAt(1 - i) ? ` → using Key ${2 - i}` : '';
+      if (e.status === 429 && /day/i.test(e.message || '')) { S.ai.out[day + '_' + i] = 'limit'; toast(`Key ${i + 1} reached today's limit${other}`, 4000); }
+      else if (e.status === 429) coolUntil[i] = Date.now() + 60000;            // per-minute limit: rest this key for a minute
+      else if (e.status === 400 || e.status === 401 || e.status === 403) { S.ai.out[day + '_' + i] = 'invalid'; toast(`Key ${i + 1} is not working${other}`, 4000); }
+      else coolUntil[i] = Date.now() + 15000;                                 // network or server hiccup
+      save(); renderKeyStats();
+    }
+  }
+  throw lastErr || Object.assign(new Error('No working key'), { status: 429 });
+}
+const aiReady = () => (STANDALONE && (keyAt(0) || keyAt(1))) || (!STANDALONE && sampleFn);
+function readName(sh, blob) {
+  if (!aiReady()) return;
+  sh.nameBusy = true;
+  nameQ = nameQ.then(async () => {
+    if (sh.name) { sh.nameBusy = false; return; }
+    renderSheets();
+    let text = '';
+    try {
+      if (STANDALONE) text = await geminiAny(blob);
+      else if (sampleFn) { const res = await sampleFn(NAME_PROMPT, { images: [blob], modelTier: 'quick' }); text = (res && res.text) || ''; }
+      const m = text.match(/\{[\s\S]*\}/);
+      if (m) { const j = JSON.parse(m[0]); if (!sh.name && j.name) { sh.name = String(j.name).slice(0, 60); sh.nameAuto = true; } }
+      if (!sh.name) sh.nameNote = 'The name could not be read clearly. Please type it.';
+    } catch (e) {
+      sh.nameNote = e && e.status === 429 ? 'Today\'s limit of your Gemini key(s) is used up. Please type the name.' : 'Automatic name reading failed. Please type the name.';
+      if (e && (e.code === 'not_granted' || e.code === 'unavailable')) sampleFn = null;
+    }
+    sh.nameBusy = false; save(); renderSheets(); if (openId === sh.id) renderDetail();
+  });
+}
+function renderKeyStats() {
+  if (!STANDALONE) return;
+  const day = quotaDay();
+  for (const i of [0, 1]) {
+    const el = $('#aiStat' + i); if (!el) continue;
+    if (!keyAt(i)) { el.textContent = i ? 'Not added.' : 'No key: you will type student names yourself.'; el.style.color = ''; continue; }
+    const used = S.ai.use[day + '_' + i] || 0, out = S.ai.out[day + '_' + i];
+    el.textContent = (out === 'invalid' ? '✗ Not working (check the key). ' : out === 'limit' ? '⏸ Today\'s limit reached. ' : S.ai.ok[i] ? '✓ Working. ' : 'Saved. ') + `Used today: ${used} sheet${used === 1 ? '' : 's'}.`;
+    el.style.color = out ? 'var(--warn)' : S.ai.ok[i] ? 'var(--ok)' : '';
+  }
+}
+function renderAi() {
+  if (!STANDALONE) return;
+  $('#aiCard').style.display = '';
+  $('#aiKey0').value = keyAt(0); $('#aiKey1').value = keyAt(1); $('#aiModel').value = S.ai.model || 'gemini-flash-lite-latest';
+  $('#aiStatus').textContent = (keyAt(0) || keyAt(1)) ? 'The daily count restarts at about 1:30 PM India time (when Google resets its limits).' : '';
+  renderKeyStats();
+}
+if (STANDALONE) {
+  $('#aiSave').addEventListener('click', async () => {
+    S.ai.keys = [$('#aiKey0').value.trim(), $('#aiKey1').value.trim()]; S.ai.model = $('#aiModel').value.trim() || 'gemini-flash-lite-latest'; S.ai.ok = [false, false];
+    const day = quotaDay(); for (const i of [0, 1]) delete S.ai.out[day + '_' + i];
+    saveNow(); renderAi();
+    if (!keyAt(0) && !keyAt(1)) return;
+    $('#aiStatus').textContent = 'Testing…';
+    const c = document.createElement('canvas'); c.width = 320; c.height = 60; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 320, 60); x.fillStyle = '#000'; x.font = '24px sans-serif'; x.fillText('Name: Test Student', 10, 38);
+    const b = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.9));
+    const errs = {};
+    for (const i of [0, 1]) {
+      if (!keyAt(i)) continue;
+      try { lastAiK[i] = Date.now(); await gemini(b, keyAt(i)); S.ai.ok[i] = true; }
+      catch (e) { S.ai.ok[i] = false; errs[i] = e.message || 'unknown error'; }
+    }
+    saveNow(); renderAi();
+    for (const i in errs) { const el = $('#aiStat' + i); el.textContent = '✗ Did not work: ' + errs[i]; el.style.color = 'var(--bad)'; }
+    if (S.ai.ok.some(Boolean)) toast('Saved. Names will be read automatically.');
+  });
+  document.addEventListener('click', e => { const b = e.target.closest('[data-delkey]'); if (!b) return; const i = +b.dataset.delkey; S.ai.keys[i] = ''; S.ai.ok[i] = false; saveNow(); renderAi(); });
+}
+
+// ---------- sheet list ----------
+function chipsFor(g, t) {
+  return `<span class="chip c-ok">✓ ${g.ok.length} correct</span><span class="chip c-bad">✗ ${g.bad.length} wrong</span><span class="chip c-blank">${g.blank.length} blank</span>` +
+    (g.multi.length ? `<span class="chip c-multi">${g.multi.length} double</span>` : '') + (g.ign.length ? `<span class="chip c-ign">${g.ign.length} ignored</span>` : '') +
+    (g.review.length ? `<span class="chip c-warn">${g.review.length} to check</span>` : '');
+}
+function keyBanner() {
+  const t = T(), set = t.key.slice(0, t.n).filter(Boolean).length, w = $('#keyWarn');
+  let m = '';
+  if (set < t.n) m = `The answer key has only <b>${set} of ${t.n}</b> answers. Questions without a key answer get no marks. <a href="#key">Complete the key in step 1 →</a>`;
+  if (!storeOk) m += (m ? '<br>' : '') + 'This browser could not save your data. If the page reloads, the key may be lost.';
+  w.innerHTML = m; w.style.display = m ? '' : 'none';
+  $('#scanTitle').textContent = `Scan sheets for "${t.name}"`;
+}
+function renderSheets() {
+  const t = T(), list = R(); keyBanner(); rows();
+  $('#sheets').innerHTML = list.map(sh => {
+    const tb = thumbs[sh.id] || sh.thumb; const im = tb ? `<img src="${esc(tb)}" alt="">` : `<span class="ph"></span>`;
+    let mid, right = '';
+    if (sh.state === 'wait' || sh.state === 'proc') { mid = `<div class="nm">${esc(sh.file)}</div><div class="hint">${sh.state === 'proc' ? 'Checking…' : 'Waiting in line'}</div>`; right = sh.state === 'proc' ? '<span class="spin"></span>' : ''; }
+    else if (sh.state === 'error') { mid = `<div class="nm">${sh.name ? esc(sh.name) : (sh.nameBusy ? '<span class="hint">Reading name…</span>' : esc(sh.file))}</div><div class="err">${esc(sh.error)}</div>`; right = '<span class="chip c-bad">Add again</span>'; }
+    else {
+      const g = grade(t, sh);
+      const tp = tplOf(sh.blocks); mid = `<div class="nm">${sh.name ? esc(sh.name) : (sh.nameBusy ? '<span class="hint">Reading name…</span>' : '<span class="hint" style="color:var(--print)">+ Add student name</span>')}</div><div class="chips">${chipsFor(g, t)}${tp ? `<span class="chip c-tpl">${esc(tp.name)}</span>` : ''}</div>`;
+      if (lastDup.has(sh.id)) mid += `<div class="chips"><span class="chip c-ign">Duplicate scan: counted once in results</span></div>`;
+      right = `<div><div class="sc">${g.score}<small>/${g.max}</small></div><span class="go">${g.review.length ? 'Check now ›' : 'Open ›'}</span></div>`;
+    }
+    return `<button class="sheet" data-id="${esc(sh.id)}">${im}<div>${mid}</div>${right}</button>`;
+  }).join('');
+}
+$('#sheets').addEventListener('click', e => { const b = e.target.closest('.sheet'); if (b) openDetail(b.dataset.id); });
+
+// ---------- sheet detail ----------
+let openId = null;
+function openDetail(id) { openId = id; $('#checkList').style.display = 'none'; $('#detail').classList.add('on'); renderDetail(); scrollTo(0, 0); }
+function closeDetail() { if (openId) delete imgs[openId]; openId = null; $('#detail').classList.remove('on'); $('#checkList').style.display = ''; }
+const gCol = { ok: 'var(--ok)', bad: 'var(--bad)', review: 'var(--warn)', multi: 'var(--multi)', blank: 'var(--mute)', ign: 'var(--ign)', nokey: 'var(--pen)' };
+const gCls = { ok: 'c-ok', bad: 'c-bad', review: 'c-warn', multi: 'c-multi', blank: 'c-blank', ign: 'c-ign', nokey: 'c-blank' };
+function renderDetail() {
+  const t = T(), sh = R().find(s => s.id === openId); if (!sh) { closeDetail(); return; }
+  const im = imgs[sh.id];
+  if (!im && !sh._loading && sh.state !== 'wait' && sh.state !== 'proc') { sh._loading = true; DB.get('full', sh.id).then(v => { if (v) { imgs[sh.id] = v; if (openId === sh.id) renderDetail(); } else sh._noimg = true; }); }
+  const nameImg = (im && im.nameImg) || sh.nameImg;
+  const g = sh.state === 'ok' ? grade(t, sh) : null;
+  let h = `<div class="row" style="justify-content:space-between;margin-bottom:12px"><button class="btn" id="back">← Back to all sheets</button><button class="btn ghost small" id="delSheet">Delete this sheet</button></div>`;
+  h += `<div class="card"><h2 class="sec">Student name</h2>${nameImg ? `<img class="nameimg" id="nameImg" src="${esc(nameImg)}" alt="Top part of the sheet with the student's name">` : ''}
+    <input class="namein" id="nameIn" value="${esc(sh.name || '')}" placeholder="Type the student's name" aria-label="Student name">
+    <p class="hint" style="margin:6px 0 0">${sh.nameBusy ? 'Reading the name from the photo…' : sh.nameAuto ? '✓ Read from the photo. Compare with the image and correct it if needed.' : esc(sh.nameNote || 'Look at the image (tap to enlarge) and type the name.')}</p></div>`;
+  if (sh.state === 'error') h += `<div class="card warn">${esc(sh.error)}</div>`;
+  if (g) {
+    const kset = t.key.slice(0, t.n).filter(Boolean).length;
+    if (kset < t.n) h += `<div class="card warn">Only ${kset} of ${t.n} questions have a key answer, so marks are out of ${g.max}. <a href="#key">Complete the key</a></div>`;
+    h += `<div class="dhead"><span class="big">${g.score}<small style="font-size:20px;color:var(--mute)"> / ${g.max}</small></span><div class="chips">${chipsFor(g, t)}</div></div>`;
+    if (t.rule === 'any') h += `<div class="attline">Answered <b>${g.attempted}</b> questions · counted the first <b>${g.counted}</b>${g.lastQ ? ` (Q1 to Q${g.lastQ})` : ''}${g.ign.length ? ` · <b>${g.ign.length}</b> ignored after that` : ''}</div>`;
+    if (g.provisional) h += `<div class="card warn"><b>Not final yet.</b> Check the questions below first: your answers can change which ${limitOf(t)} questions are counted.</div>`;
+    const rv = sh.qs.slice(0, t.n).map((q, i) => ({ q, i })).filter(({ q, i }) => (q._g === 'review' || q._g === 'multi') || q.ov != null || q._open);
+    if (rv.length) {
+      const left = g.review.length + g.multi.length;
+      h += `<h2 class="sec mt">Check these questions ${left ? `<span class="chip c-warn">${left} left</span>` : ''}</h2><p class="hint" style="margin:0 0 10px">The machine was not sure what the student marked. Look at the highlighted row in the photo and tap the option the student filled. Tap <b>Left blank</b> if nothing is filled.</p><div class="rv">`;
+      for (const { q, i } of rv) {
+        const st = q._g, f = q._f, pend = (st === 'review' || st === 'multi') && q.ov == null;
+        const what = q.ov != null ? `You set: <b>${q.ov === '-' ? 'Left blank' : esc(q.ov)}</b>` : st === 'multi' ? `Two bubbles look filled (${esc(decided(t, q).answer || '')})` : st === 'review' ? `Looks like <b>${esc(f.ans || '?')}</b>, but the mark is light or unclear` : `Machine read: <b>${f.st === 'blank' ? 'blank' : esc(f.ans || '–')}</b>`;
+        h += `<div class="rvi${pend ? '' : ' done'}"><div class="row" style="justify-content:space-between;align-items:center"><b style="font-size:18px">Question ${i + 1}</b>${t.key[i] ? `<span class="hint">Key: <b>${esc(t.key[i])}</b></span>` : ''}</div>
+          <p class="q1">${what}</p><canvas data-crop="${i}"></canvas><div class="acts">` + L.slice(0, t.opts).split('').map(o => `<button class="opt${q.ov === o ? ' on' : ''}" data-ov="${o}" data-i="${i}" aria-label="Student marked ${o}">${o}</button>`).join('') +
+          `<button class="btn small${q.ov === '-' ? ' pri' : ''}" data-ov="-" data-i="${i}">Left blank</button>${q.ov != null ? `<button class="btn small ghost" data-ov="auto" data-i="${i}">Undo</button>` : ''}</div></div>`;
+      }
+      h += `</div>`;
+    } else h += `<p class="card" style="color:var(--ok)">✓ Nothing to check. Every bubble was read clearly.</p>`;
+    h += `<h2 class="sec mt2">All questions</h2><div class="legend"><span><i style="border-color:var(--ok)"></i>Correct</span><span><i style="border-color:var(--bad)"></i>Wrong (→ key)</span><span><i style="border-color:var(--mute)"></i>Blank</span><span><i style="border-color:var(--warn)"></i>To check</span><span><i style="border-color:var(--multi)"></i>Double</span>${t.rule === 'any' ? '<span><i style="border-color:var(--ign)"></i>Ignored</span>' : ''}</div><div class="qgrid">`;
+    sh.qs.slice(0, t.n).forEach((q, i) => {
+      const a = q._f.st === 'multiple' ? '2×' : (q._f.ans || '–');
+      h += `<button class="q ${gCls[q._g] || 'c-blank'}${t.rule === 'any' && g.lastQ === i + 1 && g.ign.length ? ' cut' : ''}" data-qi="${i}" title="${q._g === 'ign' ? 'Ignored: answered after the limit' : ''}"><b>${i + 1}</b>${esc(a)}${q._g === 'bad' ? `→${esc(t.key[i])}` : ''}${q.ov != null ? '✎' : ''}</button>`;
+    });
+    h += `</div><p class="hint">Tap any question to see its row in the photo and change it.${t.rule === 'any' && g.ign.length ? ` The outlined box (Q${g.lastQ}) is the last counted question.` : ''}</p>`;
+  }
+  if (im && sh.qs) {
+    h += `<h2 class="sec mt2">Checked sheet</h2><p class="hint" style="margin:0 0 8px">Question numbers are drawn next to the bubbles. Check once that the numbering matches the sheet.</p><div class="sheetimg"><img src="${esc(im.url)}" alt="The checked sheet"><svg viewBox="0 0 ${im.W} ${im.H}" aria-hidden="true">`;
+    const rx = im.RX, ry = im.RY;
+    sh.qs.forEach((q, i) => {
+      const inT = i < t.n;
+      q.pos.forEach((p, k) => {
+        const o = L[k]; let col = null, w = 1.2, dash = '';
+        if (inT && q._f) {
+          const chosen = q._f.st === 'multiple' ? (decided(t, q).answer || '').includes(o) : q._f.ans === o;
+          if (chosen) { col = gCol[q._g] || 'var(--pen)'; w = ry * 0.24; if (q._g === 'ign') dash = ` stroke-dasharray="${ry * 0.4} ${ry * 0.3}"`; }
+          else if (q._g === 'bad' && (t.key[i] || '').includes(o)) { col = 'var(--ok)'; w = ry * 0.13; dash = ` stroke-dasharray="${ry * 0.35} ${ry * 0.25}"`; }
+        }
+        if (!col) { col = 'rgba(28,47,122,.35)'; w = Math.max(1, ry * 0.07); }
+        h += `<ellipse cx="${p[0]}" cy="${p[1]}" rx="${rx * 1.05}" ry="${ry * 1.05}" fill="none" stroke="${col}" stroke-width="${w}"${dash}/>`;
+      });
+      const p0 = q.pos[0];
+      h += `<text x="${p0[0] - rx * 1.4}" y="${p0[1] + ry * 0.4}" text-anchor="end" font-size="${Math.max(ry * 1.05, 9)}" font-weight="700" fill="#1c2f7a" paint-order="stroke" stroke="#fff" stroke-width="${ry * 0.3}">${q.q}</text>`;
+    });
+    h += `</svg></div>`;
+  } else if (sh.state !== 'wait' && sh.state !== 'proc' && !im && sh._noimg) h += `<p class="hint mt">The photo of this sheet is no longer stored on this phone. The marks are still saved.</p>`;
+  if (sh.state === 'wait' || sh.state === 'proc') h += `<p class="mt"><span class="spin"></span> Checking…</p>`;
+  $('#detail').innerHTML = h;
+  drawCrops(sh);
+}
+function drawCrops(sh) {
+  const im = imgs[sh.id]; if (!im) return;
+  const cv = [...document.querySelectorAll('#detail canvas[data-crop]')]; if (!cv.length) return;
+  const img = new Image(); img.onload = () => {
+    for (const c of cv) {
+      const q = sh.qs[+c.dataset.crop]; const xs = q.pos.map(p => p[0]), ys = q.pos.map(p => p[1]); const rx = im.RX, ry = im.RY;
+      const x0 = Math.max(0, Math.min(...xs) - rx * 4.8), x1 = Math.min(im.W, Math.max(...xs) + rx * 1.8), y0 = Math.max(0, Math.min(...ys) - ry * 2.6), y1 = Math.min(im.H, Math.max(...ys) + ry * 2.6);
+      const s = Math.min(4, 680 / (x1 - x0)); c.width = Math.round((x1 - x0) * s); c.height = Math.round((y1 - y0) * s);
+      const g = c.getContext('2d'); g.drawImage(img, x0, y0, x1 - x0, y1 - y0, 0, 0, c.width, c.height);
+      g.strokeStyle = 'rgba(230,140,0,.95)'; g.lineWidth = Math.max(2, ry * s * 0.12);
+      q.pos.forEach((p, k) => { g.beginPath(); g.ellipse((p[0] - x0) * s, (p[1] - y0) * s, rx * s * 1.12, ry * s * 1.12, 0, 0, 7); g.stroke(); });
+      const p0 = q.pos[0], fs = Math.round(Math.max(14, ry * s * 1.1));
+      g.font = `700 ${fs}px Mukta, sans-serif`; g.textAlign = 'right'; g.lineWidth = fs * 0.25; g.strokeStyle = '#fff'; g.fillStyle = '#b05a00';
+      const tx = (p0[0] - x0) * s - rx * s * 1.3, ty = (p0[1] - y0) * s + fs * 0.35;
+      g.strokeText('Q' + q.q + ' →', tx, ty); g.fillText('Q' + q.q + ' →', tx, ty);
+    }
+  }; img.src = im.url;
+}
+$('#detail').addEventListener('click', e => {
+  const sh = R().find(s => s.id === openId); if (!sh) return;
+  if (e.target.id === 'back') { closeDetail(); renderSheets(); return; }
+  if (e.target.id === 'nameImg') { e.target.classList.toggle('big'); return; }
+  if (e.target.id === 'delSheet') {
+    const b = e.target; if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Tap again to delete'; return; }
+    S.res[S.active] = R().filter(s => s.id !== sh.id); forgetSheet(sh.id); saveNow(); closeDetail(); renderSheets(); return;
+  }
+  const ob = e.target.closest('[data-ov]');
+  if (ob) { const q = sh.qs[+ob.dataset.i]; q.ov = ob.dataset.ov === 'auto' ? null : ob.dataset.ov; q._open = true; saveNow(); const y = scrollY; renderDetail(); scrollTo(0, y); renderSheets(); return; }
+  const qb = e.target.closest('[data-qi]');
+  if (qb) { const q = sh.qs[+qb.dataset.qi]; q._open = true; renderDetail(); const el = document.querySelector(`#detail canvas[data-crop="${qb.dataset.qi}"]`); if (el) el.closest('.rvi').scrollIntoView({ block: 'center' }); }
+});
+$('#detail').addEventListener('input', e => { if (e.target.id === 'nameIn') { const sh = R().find(s => s.id === openId); if (sh) { sh.name = e.target.value; sh.nameAuto = false; save(); } } });
+
+// ---------- results ----------
+// The same sheet scanned twice must count once. Two scans are the same student only if the names match
+// AND no question has two different clear answers (an unclear "to check" mark on one side doesn't count as a difference).
+// Two students with the same name will always differ somewhere, so both are kept.
+const normName = n => String(n || '').toLowerCase().replace(/\s+/g, ' ').trim();
+function answersOf(t, sh) { return sh.qs.slice(0, t.n).map(q => { const f = q._f || finalOf(t, q); return f.st === 'review' ? '?' : f.st === 'blank' ? '-' : f.st === 'multiple' ? 'M' : f.ans; }); }
+function dedupe(t, list) {
+  const keep = [], dupOf = new Map();
+  for (const r of list) {
+    const a = answersOf(t, r.s), nm = normName(r.s.name);
+    const twin = keep.find(k => normName(k.s.name) === nm && k._a.length === a.length && k._a.every((x, i) => x === a[i] || x === '?' || a[i] === '?'));
+    if (!twin) { r._a = a; keep.push(r); continue; }
+    // keep the clearer scan (fewer questions left to check); on a tie keep the newer scan
+    const better = (r.g.review.length < twin.g.review.length || (r.g.review.length === twin.g.review.length && (r.s.at || 0) > (twin.s.at || 0))) ? r : twin;
+    const worse = better === r ? twin : r;
+    if (better === r) { r._a = a; keep[keep.indexOf(twin)] = r; }
+    dupOf.set(worse.s.id, better.s.id);
+    for (const [k, v] of dupOf) if (v === worse.s.id) dupOf.set(k, better.s.id);
+  }
+  return { keep, dupOf };
+}
+let lastDup = new Map();
+function rows() {
+  const t = T();
+  const all = R().filter(s => s.state === 'ok').map(s => ({ s, g: grade(t, s) }));
+  const { keep, dupOf } = dedupe(t, all); lastDup = dupOf;
+  return keep.sort((a, b) => b.g.score - a.g.score || (a.s.name || '').localeCompare(b.s.name || ''));
+}
+const ranked = rs => { let rank = 0, prev = null; return rs.map((r, i) => { if (r.g.score !== prev) { rank = i + 1; prev = r.g.score; } return rank; }); };
+function renderReport() {
+  const t = T(), rs = rows(), rk = ranked(rs), any = t.rule === 'any';
+  $('#rTitle').textContent = `Results: ${t.name}`;
+  const sc = rs.map(r => r.g.score), avg = sc.length ? sc.reduce((a, b) => a + b, 0) / sc.length : 0;
+  const pend = rs.reduce((a, r) => a + r.g.review.length, 0), errs = R().filter(s => s.state === 'error').length;
+  $('#rStats').innerHTML = `<div class="stat"><b>${rs.length}</b><span>Sheets checked</span></div><div class="stat"><b>${sc.length ? Math.max(...sc) : '–'}</b><span>Highest marks</span></div><div class="stat"><b>${sc.length ? Math.round(avg * 10) / 10 : '–'}</b><span>Average marks</span></div><div class="stat"><b style="color:${pend ? 'var(--warn)' : 'var(--ok)'}">${pend}</b><span>Questions left to check</span></div>`;
+  $('#rNote').textContent = (lastDup.size ? `${lastDup.size} duplicate scan(s) hidden: same name and same answers as another sheet, so each student appears once. ` : '') + (errs ? `${errs} sheet(s) need a new photo (see step 2). ` : '') + (pend ? 'Unchecked questions count as 0 for now; marks update when you check them.' : '');
+  if (!rs.length) { $('#rTable').innerHTML = `<tbody><tr><td class="hint">No sheets checked yet. <a href="#check">Scan sheets →</a></td></tr></tbody>`; $('#rBars').innerHTML = ''; $('#rCopy').innerHTML = ''; return; }
+  $('#rTable').innerHTML = `<thead><tr><th class="num">Rank</th><th>Name</th><th class="num">Marks</th><th class="num">✓</th><th class="num">✗</th><th class="num">Blank</th>${any ? '<th class="num">Ignored</th>' : ''}<th class="num">Check</th></tr></thead><tbody>` +
+    rs.map((r, i) => `<tr class="main" data-id="${esc(r.s.id)}"><td class="num">${rk[i]}</td><td><b>${esc(r.s.name || '(no name)')}</b></td><td class="num"><b>${r.g.score}</b>/${r.g.max}</td><td class="num">${r.g.ok.length}</td><td class="num">${r.g.bad.length}</td><td class="num">${r.g.blank.length}</td>${any ? `<td class="num">${r.g.ign.length}</td>` : ''}<td class="num" style="color:${r.g.review.length ? 'var(--warn)' : ''}">${r.g.review.length}</td></tr><tr class="sub" data-id="${esc(r.s.id)}"><td></td><td colspan="${any ? 7 : 6}">Wrong: ${r.g.bad.join(', ') || '–'}${any ? ` · Answered ${r.g.attempted}, counted ${r.g.counted}` : ''}</td></tr>`).join('') + `</tbody>`;
+  const qs = [];
+  for (let i = 0; i < t.n; i++) { if (!t.key[i]) continue; let w = 0; for (const r of rs) if (r.s.qs[i] && (r.s.qs[i]._g === 'bad')) w++; qs.push({ i, w, p: w / rs.length }); }
+  qs.sort((a, b) => b.w - a.w);
+  $('#rBars').innerHTML = qs.slice(0, 10).filter(x => x.w).map(x => `<div class="bar"><b>Q ${x.i + 1}</b><span class="t"><i style="width:${Math.round(x.p * 100)}%"></i></span><span class="num">${x.w}/${rs.length}</span></div>`).join('') || '<p class="hint">No wrong answers yet.</p>';
+  renderCopy(t, rs);
+}
+// ---------- possible copying ----------
+// Two students matching on right answers proves nothing; matching on the same WRONG option is the signal.
+// For each pair: questions both got wrong (counted ones only), how many of those have the same wrong option,
+// and how likely that many matches are by chance given how popular each wrong option was in the class.
+function copyPairs(t, rs) {
+  if (rs.length < 10) return null;
+  const n = t.n, L = 'ABCDEFGH'.slice(0, t.opts);
+  // each student's wrong answers: question index -> option chosen
+  const W = rs.map(r => { const m = new Map(); for (const qn of r.g.bad) { const q = r.s.qs[qn - 1]; const f = q && finalOf(t, q); if (f && f.st === 'marked' && f.ans) m.set(qn - 1, f.ans); } return m; });
+  // how often each wrong option was chosen in the class
+  const cnt = Array.from({ length: n }, () => ({})), tot = new Array(n).fill(0);
+  W.forEach(m => m.forEach((a, i) => { cnt[i][a] = (cnt[i][a] || 0) + 1; tot[i]++; }));
+  const pSame = new Array(n).fill(0);
+  for (let i = 0; i < n; i++) {
+    const k = Math.max(1, L.length - 1), T0 = tot[i] + 0.5 * k; let p = 0;
+    for (const a of L) { const c = (cnt[i][a] || 0) + 0.5; if ((t.key[i] || '').includes(a)) continue; p += (c / T0) ** 2; }
+    pSame[i] = Math.min(0.95, p);
+  }
+  const out = [];
+  for (let a = 0; a < rs.length; a++) for (let b = a + 1; b < rs.length; b++) {
+    const A = W[a], B = W[b]; if (A.size < 5 || B.size < 5) continue;
+    const common = [], same = [];
+    A.forEach((x, i) => { if (B.has(i)) { common.push(i); if (B.get(i) === x) same.push(i); } });
+    if (same.length < 5) continue;
+    // chance of at least this many same wrong options (exact, question by question)
+    let dp = new Float64Array(common.length + 1); dp[0] = 1;
+    common.forEach((i, j) => { const p = pSame[i]; for (let k = j + 1; k > 0; k--) dp[k] = dp[k] * (1 - p) + dp[k - 1] * p; dp[0] *= 1 - p; });
+    let P = 0; for (let k = same.length; k <= common.length; k++) P += dp[k];
+    if (P >= 0.001) continue;
+    // longest run of same wrong answers in consecutive questions
+    let run = [0, 0, 0], cur = 0, st = 0; const set = new Set(same);
+    for (let i = 0; i < n; i++) { if (set.has(i)) { if (!cur) st = i; cur++; if (cur > run[0]) run = [cur, st, i]; } else if (!(A.get(i) === undefined && B.get(i) === undefined && rs[a].s.qs[i] && rs[b].s.qs[i] && finalOf(t, rs[a].s.qs[i]).ans === finalOf(t, rs[b].s.qs[i]).ans)) cur = 0; }
+    out.push({ a: rs[a], b: rs[b], same: same.map(i => i + 1), common: common.length, P, run, level: P < 1e-5 ? 'high' : 'mid' });
+  }
+  return out.sort((x, y) => x.P - y.P);
+}
+const chanceTxt = P => P < 1e-6 ? 'less than 1 in a million' : 'about 1 in ' + Math.round(1 / P).toLocaleString('en-IN');
+function renderCopy(t, rs) {
+  const box = $('#rCopy');
+  if (S.copyOff) { box.innerHTML = `<p class="hint">Copy check is off. <button class="btn small ghost" id="copyOn">Turn on</button></p>`; return; }
+  const pairs = copyPairs(t, rs);
+  if (!pairs) { box.innerHTML = `<p class="hint">Needs at least 10 students to work reliably.</p>`; return; }
+  if (!pairs.length) { box.innerHTML = `<p class="hint">✓ No pair of students has an unusual number of the same wrong answers.</p>`; return; }
+  box.innerHTML = `<p class="hint" style="margin-top:0">Same <b>wrong</b> answers far beyond chance. This is a reason to look closer, not proof: students who studied from the same notes can share a mistake.</p>` +
+    pairs.slice(0, 15).map((p, k) => `<div class="cp ${p.level}" data-k="${k}"><div class="cph"><b>${p.level === 'high' ? '🔴' : '🟠'} ${esc(p.a.s.name || '(no name)')} ↔ ${esc(p.b.s.name || '(no name)')}</b><span>${p.same.length} of ${p.common} common wrong answers are the same (${Math.round(100 * p.same.length / p.common)}%)</span>${p.run[0] >= 3 ? `<span>Identical answers all through Q${p.run[1] + 1}–Q${p.run[2] + 1}</span>` : ''}<span>Chance by luck: ${chanceTxt(p.P)}</span><span class="hint">Tap to compare answers ›</span></div><div class="cpd"></div></div>`).join('') +
+    `<p class="hint mt"><button class="btn small ghost" id="copyOffBtn">Turn off copy check</button></p>`;
+  box._pairs = pairs;
+}
+$('#rCopy').addEventListener('click', e => {
+  if (e.target.id === 'copyOffBtn') { S.copyOff = true; saveNow(); return renderReport(); }
+  if (e.target.id === 'copyOn') { S.copyOff = false; saveNow(); return renderReport(); }
+  const card = e.target.closest('.cp'); if (!card) return;
+  const d = card.querySelector('.cpd'); if (d.innerHTML) { d.innerHTML = ''; return; }
+  const t = T(), p = $('#rCopy')._pairs[+card.dataset.k], same = new Set(p.same);
+  const ans = (r, i) => { const q = r.s.qs[i]; if (!q) return ''; const f = finalOf(t, q); return f.st === 'marked' ? f.ans : f.st === 'multiple' ? '2×' : f.st === 'blank' ? '–' : '?'; };
+  const rowsH = [];
+  for (let i = 0; i < t.n; i++) {
+    const x = ans(p.a, i), y = ans(p.b, i), k = t.key[i] || '';
+    const wa = x && x !== '–' && !k.includes(x), wb = y && y !== '–' && !k.includes(y);
+    if (!wa && !wb) continue;
+    const s2 = same.has(i + 1);
+    rowsH.push(`<tr class="${s2 ? 'sw' : ''}"><td class="num">${i + 1}</td><td class="num">${esc(k)}</td><td class="num">${esc(x)}</td><td class="num">${esc(y)}</td><td>${s2 ? 'Same wrong' : ''}</td></tr>`);
+  }
+  d.innerHTML = `<div class="scroll mt"><table><thead><tr><th class="num">Q</th><th class="num">Key</th><th class="num">${esc((p.a.s.name || 'A').split(' ')[0])}</th><th class="num">${esc((p.b.s.name || 'B').split(' ')[0])}</th><th></th></tr></thead><tbody>${rowsH.join('')}</tbody></table></div><p class="hint">Only questions where at least one of them is wrong are shown.</p>`;
+});
+$('#rTable').addEventListener('click', e => { const tr = e.target.closest('tr[data-id]'); if (tr) { location.hash = '#check'; setTimeout(() => openDetail(tr.dataset.id), 0); } });
+
+// ---------- exports ----------
+const fname = ext => (T().name || 'result').replace(/[\\/:*?"<>|]+/g, ' ').trim() + ' - results.' + ext;
+let dl = null; (async () => { try { if (!STANDALONE && window.claude && window.claude.use) dl = await window.claude.use('downloads'); } catch (e) { } })();
+async function saveFile(filename, data) {
+  if (dl) { try { await dl.save({ filename, data }); } catch (e) { if (e && e.code !== 'declined') toast('File not saved: ' + (e.message || e.code)); } return; }
+  const blob = data instanceof Blob ? data : new Blob([data], { type: filename.endsWith('.csv') ? 'text/csv' : 'application/octet-stream' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+}
+function summaryRows() {
+  const t = T(), rs = rows(), rk = ranked(rs);
+  return rs.map((r, i) => ({ rank: rk[i], name: r.s.name || '', score: r.g.score, max: r.g.max, pct: r.g.max ? Math.round(1000 * r.g.score / r.g.max) / 10 : 0, ok: r.g.ok.length, bad: r.g.bad.length, blank: r.g.blank.length, multi: r.g.multi.length, review: r.g.review.length, att: r.g.attempted, cnt: r.g.counted, ign: r.g.ign.length, last: r.g.lastQ, wrongQs: r.g.bad.join(' '), s: r.s, g: r.g }));
+}
+async function loadXlsx() {
+  if (window.XLSX && window.XLSX.__styled) return true;
+  await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js'; s.onload = res; s.onerror = rej; document.head.appendChild(s); }).catch(() => null);
+  if (window.XLSX) { window.XLSX.__styled = true; return true; }
+  return false;
+}
+// ---------- PDF (rank list: Rank, Student name, Marks, Out of, %, Correct, Wrong) ----------
+// Pages are drawn on a canvas with the phone's own fonts (so Hindi names print correctly), then put into a PDF.
+async function loadPdf() {
+  if (window.jspdf) return true;
+  await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js'; s.onload = res; s.onerror = rej; document.head.appendChild(s); }).catch(() => null);
+  return !!window.jspdf;
+}
+$('#pdfBtn').addEventListener('click', async () => {
+  const t = T(), rs = summaryRows(); if (!rs.length) return toast('Scan some sheets first');
+  if (!window.jspdf) toast('Preparing PDF…');
+  if (!(await loadPdf())) return toast('Could not load the PDF maker. Check the internet and try again.');
+  const W = 1240, H = 1754, M = 70, F = '"Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", Arial, sans-serif';
+  const cols = [['Rank', 90, 'c'], ['Student name', 0, 'l'], ['Marks', 120, 'c'], ['Out of', 120, 'c'], ['%', 120, 'c'], ['Correct', 130, 'c'], ['Wrong', 130, 'c']];
+  cols[1][1] = W - 2 * M - cols.reduce((a, c) => a + c[1], 0);
+  const RH = 46, HH = 56, TOP1 = 230, TOP = 110, BOT = 110;
+  const per1 = Math.floor((H - TOP1 - HH - BOT - 150) / RH), per = Math.floor((H - TOP - HH - BOT) / RH);
+  const pages = []; let i = 0; pages.push(rs.slice(0, per1)); i = per1; while (i < rs.length) { pages.push(rs.slice(i, i + per)); i += per; }
+  const sc = rs.map(r => r.score), avg = sc.reduce((a, b) => a + b, 0) / sc.length;
+  const pctCol = p => p >= 75 ? ['#C6EFCE', '#006100'] : p >= 40 ? ['#FFEB9C', '#9C5700'] : ['#FFC7CE', '#9C0006'];
+  const medal = ['#FFE699', '#E7E6E6', '#F8CBAD'];
+  const { jsPDF } = window.jspdf;
+  const pdf = new jsPDF({ unit: 'pt', format: 'a4', orientation: 'portrait', compress: true });
+  const pw = pdf.internal.pageSize.getWidth(), ph = pdf.internal.pageSize.getHeight();
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+  const fit = (s, w) => { if (x.measureText(s).width <= w) return s; while (s.length > 1 && x.measureText(s + '…').width > w) s = s.slice(0, -1); return s + '…'; };
+  pages.forEach((list, p) => {
+    x.fillStyle = '#fff'; x.fillRect(0, 0, W, H);
+    let y;
+    if (p === 0) {
+      x.fillStyle = '#9b1d43'; x.fillRect(0, 0, W, 16);
+      x.fillStyle = '#9b1d43'; x.font = `bold 46px ${F}`; x.textBaseline = 'alphabetic'; x.textAlign = 'left';
+      x.fillText(fit(`${t.name} Result`, W - 2 * M), M, 100);
+      x.fillStyle = '#555'; x.font = `24px ${F}`;
+      x.fillText(`${rs.length} student${rs.length === 1 ? "" : "s"}  ·  ${t.rule === 'any' ? `Answer any ${t.attempt} of ${t.n}` : `${t.n} questions`}  ·  ${new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}`, M, 146);
+      // summary chips
+      const chips = [['Highest', Math.max(...sc)], ['Average', Math.round(avg * 10) / 10], ['Lowest', Math.min(...sc)], ['Out of', rs[0].max]];
+      const cw = (W - 2 * M - 3 * 20) / 4;
+      chips.forEach(([l, v], k) => {
+        const cx = M + k * (cw + 20), cy = 180;
+        x.fillStyle = '#f7eef1'; roundRect(x, cx, cy, cw, 110, 16); x.fill();
+        x.fillStyle = '#9b1d43'; x.font = `bold 44px ${F}`; x.textAlign = 'center'; x.fillText(String(v), cx + cw / 2, cy + 58);
+        x.fillStyle = '#666'; x.font = `22px ${F}`; x.fillText(l, cx + cw / 2, cy + 92);
+      });
+      x.textAlign = 'left'; y = TOP1 + 150;
+    } else {
+      x.fillStyle = '#9b1d43'; x.font = `bold 28px ${F}`; x.textAlign = 'left'; x.fillText(fit(`${t.name} Result (continued)`, W - 2 * M), M, 70); y = TOP;
+    }
+    // header
+    let cx = M; x.fillStyle = '#9b1d43'; x.fillRect(M, y, W - 2 * M, HH);
+    x.font = `bold 24px ${F}`; x.fillStyle = '#fff'; x.textBaseline = 'middle';
+    cols.forEach(([h, w, a]) => { x.textAlign = a === 'l' ? 'left' : 'center'; x.fillText(h, a === 'l' ? cx + 16 : cx + w / 2, y + HH / 2); cx += w; });
+    y += HH;
+    list.forEach((r, k) => {
+      const zebra = k % 2 ? '#FBF7F5' : '#FFFFFF', top = r.rank <= 3 ? medal[r.rank - 1] : null, pc = pctCol(r.pct);
+      const cells = [[String(r.rank), top || zebra, '#1d1b1c', false], [r.name || '(no name)', top || zebra, '#1d1b1c', true], [String(r.score), pc[0], pc[1], true], [String(r.max), zebra, '#1d1b1c', false], [r.pct.toFixed(1) + '%', pc[0], pc[1], true], [String(r.ok), '#C6EFCE', '#006100', false], [String(r.bad), '#FFC7CE', '#9C0006', false]];
+      cx = M;
+      cells.forEach(([v, bg, fg, b], j) => {
+        const [, w, a] = cols[j];
+        x.fillStyle = bg; x.fillRect(cx, y, w, RH);
+        x.strokeStyle = '#D9C7CC'; x.lineWidth = 1.5; x.strokeRect(cx, y, w, RH);
+        x.fillStyle = fg; x.font = `${b ? 'bold ' : ''}23px ${F}`; x.textAlign = a === 'l' ? 'left' : 'center';
+        x.fillText(a === 'l' ? fit(v, w - 28) : v, a === 'l' ? cx + 16 : cx + w / 2, y + RH / 2 + 1);
+        cx += w;
+      });
+      y += RH;
+    });
+    // footer
+    x.textBaseline = 'alphabetic'; x.fillStyle = '#9b1d43'; x.fillRect(M, H - 86, W - 2 * M, 2);
+    x.font = `20px ${F}`; x.fillStyle = '#666'; x.textAlign = 'left';
+    x.fillText('Made with OMR Checker · Created by Ashish Maurya, Physics Teacher, Vidya Kunj', M, H - 50);
+    x.textAlign = 'right'; x.fillText(`Page ${p + 1} of ${pages.length}`, W - M, H - 50);
+    if (p) pdf.addPage();
+    pdf.addImage(c.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, pw, ph, undefined, 'FAST');
+  });
+  c.width = 0; c.height = 0;
+  const blob = pdf.output('blob');
+  await saveFile(fname('pdf').replace(' - results.pdf', ' Result.pdf'), blob);
+});
+function roundRect(x, X, Y, w, h, r) { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); }
+$('#xlsxBtn').addEventListener('click', async () => {
+  const t = T(), rs = summaryRows(); if (!rs.length) return toast('Scan some sheets first');
+  if (!window.XLSX) toast('Preparing Excel…');
+  if (!(await loadXlsx())) return toast('Could not load the Excel maker. Check the internet and try again.');
+  const X = window.XLSX;
+  const bd = { top: { style: 'thin', color: { rgb: 'D9C7CC' } }, bottom: { style: 'thin', color: { rgb: 'D9C7CC' } }, left: { style: 'thin', color: { rgb: 'D9C7CC' } }, right: { style: 'thin', color: { rgb: 'D9C7CC' } } };
+  const font = o => Object.assign({ name: 'Arial', sz: 10, color: { rgb: '1D1B1C' } }, o || {});
+  const st = (fill, color, bold, align, extra) => Object.assign({ font: font({ bold: !!bold, color: { rgb: color || '1D1B1C' } }), alignment: { vertical: 'center', horizontal: align || 'center' }, border: bd }, fill ? { fill: { patternType: 'solid', fgColor: { rgb: fill } } } : {}, extra || {});
+  const HEAD = { font: font({ bold: true, color: { rgb: 'FFFFFF' } }), fill: { patternType: 'solid', fgColor: { rgb: '9B1D43' } }, alignment: { vertical: 'center', horizontal: 'center', wrapText: true }, border: bd };
+  const C = { ok: ['C6EFCE', '006100'], bad: ['FFC7CE', '9C0006'], blank: ['F2F2F2', '808080'], review: ['FFEB9C', '9C5700'], multi: ['E4D7F5', '5B2A99'], ign: ['E7E6E6', 'A6A6A6'], nokey: ['FFFFFF', '1D1B1C'] };
+  const pctFill = p => p >= 75 ? C.ok : p >= 40 ? C.review : C.bad;
+  const medal = ['FFE699', 'E7E6E6', 'F8CBAD'];
+  const ref = (r, c) => X.utils.encode_cell({ r, c });
+  const wb = X.utils.book_new();
+  // 1) Result: title, blank row, header on row 3, students from row 4 (teacher's layout)
+  const head = ['Rank', 'Student name', 'Marks', 'Out of', '%', 'Correct', 'Wrong', 'Blank', 'Double filled', 'To check', 'Answered', 'Counted', 'Ignored', 'Last counted Q', 'Wrong questions'];
+  const ws = {}; const N = rs.length, first = 4, last = first + N - 1;
+  ws[ref(0, 0)] = { t: 's', v: `${t.name} Result`, s: { font: font({ sz: 16, bold: true, color: { rgb: '9B1D43' } }), alignment: { vertical: 'center' } } };
+  head.forEach((h, c) => { ws[ref(2, c)] = { t: 's', v: h, s: HEAD }; });
+  rs.forEach((r, i) => {
+    const R0 = 3 + i, xr = R0 + 1, zebra = i % 2 ? 'FBF7F5' : 'FFFFFF', pf = pctFill(r.pct), top = r.rank <= 3 ? medal[r.rank - 1] : null;
+    const cells = [
+      { t: 'n', v: r.rank, f: `RANK(C${xr},$C$${first}:$C$${last},0)`, s: st(top || zebra) },
+      { t: 's', v: r.name || '(no name)', s: st(top || zebra, '1D1B1C', true, 'left') },
+      { t: 'n', v: r.score, s: st(pf[0], pf[1], true) },
+      { t: 'n', v: r.max, s: st(zebra) },
+      { t: 'n', v: r.max ? r.score / r.max : 0, f: `IF(D${xr}=0,0,C${xr}/D${xr})`, z: '0.0%', s: st(pf[0], pf[1], true, 'center', { numFmt: '0.0%' }) },
+      { t: 'n', v: r.ok, s: st(C.ok[0], C.ok[1]) },
+      { t: 'n', v: r.bad, s: st(C.bad[0], C.bad[1]) },
+      { t: 'n', v: r.blank, s: st(zebra) },
+      { t: 'n', v: r.multi, s: st(r.multi ? C.multi[0] : zebra, r.multi ? C.multi[1] : '1D1B1C') },
+      { t: 'n', v: r.review, s: st(r.review ? C.review[0] : zebra, r.review ? C.review[1] : '1D1B1C', !!r.review) },
+      { t: 'n', v: r.att, s: st(zebra) },
+      { t: 'n', v: r.cnt, s: st(zebra) },
+      { t: 'n', v: r.ign, s: st(zebra) },
+      r.last ? { t: 'n', v: r.last, s: st(zebra) } : { t: 's', v: '', s: st(zebra) },
+      { t: 's', v: r.wrongQs, s: st(zebra, '9C0006', false, 'left') }
+    ];
+    cells.forEach((cl, c) => { ws[ref(R0, c)] = cl; });
+  });
+  const sr = last + 1;
+  [['Students', `COUNTA(B${first}:B${last})`, N], ['Highest marks', `MAX(C${first}:C${last})`, Math.max(...rs.map(r => r.score))], ['Average marks', `AVERAGE(C${first}:C${last})`, rs.reduce((a, r) => a + r.score, 0) / N], ['Lowest marks', `MIN(C${first}:C${last})`, Math.min(...rs.map(r => r.score))]].forEach(([l, f, v], j) => {
+    ws[ref(sr + j, 1)] = { t: 's', v: l, s: { font: font({ bold: true }) } };
+    const c = { t: 'n', v, f, s: { font: font({ bold: true }), alignment: { horizontal: 'center' } } };
+    if (j === 2) { c.z = '0.0'; c.s.numFmt = '0.0'; }
+    ws[ref(sr + j, 2)] = c;
+  });
+  ws['!ref'] = X.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: sr + 3, c: head.length - 1 } });
+  ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: head.length - 1 } }];
+  ws['!cols'] = [6, 26, 8, 8, 8, 8, 8, 8, 9, 9, 10, 9, 9, 11, 46].map(w => ({ wch: w }));
+  ws['!rows'] = [{ hpt: 26 }, { hpt: 8 }, { hpt: 32 }];
+  X.utils.book_append_sheet(wb, ws, 'Result');
+  // 2) Answers
+  const ah = ['Student name', 'Marks'].concat(Array.from({ length: t.n }, (_, i) => 'Q' + (i + 1)));
+  const a2 = [ah, ['Answer key', ''].concat(Array.from({ length: t.n }, (_, i) => t.key[i] || ''))];
+  const S2 = []; ah.forEach((_, c) => S2.push([ref(0, c), HEAD])); a2[1].forEach((_, c) => S2.push([ref(1, c), st('DDEBF7', '1F3A7A', true, c ? 'center' : 'left')]));
+  rs.forEach((r, i) => {
+    const R0 = 2 + i, cells = [r.name || '(no name)', r.score];
+    r.s.qs.slice(0, t.n).forEach(q => { const f = q._f; cells.push(f.st === 'multiple' ? '2×' : f.st === 'review' ? (f.ans ? f.ans + '?' : '?') : (f.ans || '–')); });
+    a2.push(cells);
+    S2.push([ref(R0, 0), st(null, '1D1B1C', true, 'left')]); const pf = pctFill(r.pct); S2.push([ref(R0, 1), st(pf[0], pf[1], true)]);
+    r.s.qs.slice(0, t.n).forEach((q, k) => { const c = C[q._g] || C.blank; S2.push([ref(R0, 2 + k), st(c[0], c[1], q._g === 'ok' || q._g === 'bad', 'center', q._g === 'ign' ? { font: font({ italic: true, color: { rgb: c[1] } }) } : null)]); });
+  });
+  a2.push([]); a2.push(['Colour guide']); S2.push([ref(a2.length - 1, 0), { font: font({ bold: true, color: { rgb: '9B1D43' } }) }]);
+  [['ok', 'Correct'], ['bad', 'Wrong'], ['blank', 'Blank (not answered)'], ['multi', 'Two bubbles filled'], ['review', 'To check (unclear mark, shown with ?)'], ['ign', 'Ignored (answered after the limit)']].forEach(([k, label]) => { a2.push([label]); S2.push([ref(a2.length - 1, 0), st(C[k][0], C[k][1], true, 'left')]); });
+  const ws2 = X.utils.aoa_to_sheet(a2); for (const [rf, sty] of S2) if (ws2[rf]) ws2[rf].s = sty;
+  ws2['!cols'] = [{ wch: 30 }, { wch: 8 }].concat(Array(t.n).fill({ wch: 5 }));
+  X.utils.book_append_sheet(wb, ws2, 'Answers');
+  // 3) Question analysis
+  const qh = ['Question', 'Key', 'Correct', 'Wrong', 'Blank', 'Double', 'Ignored', 'To check', '% correct'];
+  const ws3 = {}; qh.forEach((h, c) => { ws3[ref(0, c)] = { t: 's', v: h, s: HEAD }; });
+  for (let i = 0; i < t.n; i++) {
+    const cnt = { ok: 0, bad: 0, blank: 0, multi: 0, ign: 0, review: 0 };
+    for (const r of rs) { const g0 = r.s.qs[i] && r.s.qs[i]._g; if (cnt[g0] !== undefined) cnt[g0]++; }
+    const R0 = i + 1, xr = R0 + 1, zebra = i % 2 ? 'FBF7F5' : 'FFFFFF', tot = cnt.ok + cnt.bad + cnt.blank + cnt.multi + cnt.ign + cnt.review, p = tot ? cnt.ok / tot : 0, pf = pctFill(p * 100);
+    const vals = ['Q' + (i + 1), t.key[i] || '', cnt.ok, cnt.bad, cnt.blank, cnt.multi, cnt.ign, cnt.review];
+    vals.forEach((v, c) => { ws3[ref(R0, c)] = { t: typeof v === 'number' ? 'n' : 's', v, s: st(zebra) }; });
+    ws3[ref(R0, 8)] = { t: 'n', v: p, f: `IF(SUM(C${xr}:H${xr})=0,0,C${xr}/SUM(C${xr}:H${xr}))`, z: '0%', s: st(pf[0], pf[1], true, 'center', { numFmt: '0%' }) };
+  }
+  ws3['!ref'] = X.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: t.n, c: 8 } });
+  ws3['!cols'] = [10, 6, 9, 9, 9, 9, 9, 9, 11].map(w => ({ wch: w }));
+  X.utils.book_append_sheet(wb, ws3, 'Question analysis');
+  // Copy check (only when some pair stands out)
+  const cps = !S.copyOff && copyPairs(t, rows());
+  if (cps && cps.length) {
+    const ch = ['Student 1', 'Student 2', 'Same wrong answers', 'Both wrong', '% same', 'Chance by luck', 'Identical stretch', 'Questions with the same wrong answer'];
+    const w5 = {};
+    w5[ref(0, 0)] = { t: 's', v: 'Possible copying: same WRONG answers far beyond chance. A reason to look closer, not proof.', s: { font: font({ sz: 12, bold: true, color: { rgb: '9B1D43' } }) } };
+    ch.forEach((h, c) => { w5[ref(2, c)] = { t: 's', v: h, s: HEAD }; });
+    cps.forEach((p, i) => {
+      const R0 = 3 + i, hi = p.level === 'high', bg = hi ? 'FFC7CE' : 'FFEB9C', fg = hi ? '9C0006' : '9C5700';
+      [{ t: 's', v: p.a.s.name || '(no name)', s: st(null, '1D1B1C', true, 'left') }, { t: 's', v: p.b.s.name || '(no name)', s: st(null, '1D1B1C', true, 'left') },
+       { t: 'n', v: p.same.length, s: st(bg, fg, true) }, { t: 'n', v: p.common, s: st() }, { t: 'n', v: p.same.length / p.common, z: '0%', s: st(bg, fg, true, 'center', { numFmt: '0%' }) },
+       { t: 's', v: chanceTxt(p.P), s: st(bg, fg) }, { t: 's', v: p.run[0] >= 3 ? `Q${p.run[1] + 1}–Q${p.run[2] + 1}` : '', s: st() }, { t: 's', v: p.same.join(' '), s: st(null, '9C0006', false, 'left') }]
+        .forEach((cl, c) => { w5[ref(R0, c)] = cl; });
+    });
+    w5['!ref'] = X.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: 2 + cps.length, c: ch.length - 1 } });
+    w5['!cols'] = [22, 22, 10, 9, 8, 24, 12, 50].map(w => ({ wch: w })); w5['!rows'] = [{ hpt: 24 }, { hpt: 6 }, { hpt: 32 }];
+    X.utils.book_append_sheet(wb, w5, 'Copy check');
+  }
+  // 4) Credits: a profile card with the creator's photo, then details of this report
+  const NAVY = '152D57', MAROON = '9B1D43', SOFT = 'F7EEF1';
+  const ws4 = {}; const M4 = [];
+  const fill = c => ({ patternType: 'solid', fgColor: { rgb: c } });
+  const put = (r, c, v, sty, link) => { const cell = { t: typeof v === 'number' ? 'n' : 's', v, s: sty }; if (link) cell.l = { Target: link }; ws4[ref(r, c)] = cell; };
+  const paint = (r, c1, c2, color) => { for (let c = c1; c <= c2; c++) if (!ws4[ref(r, c)]) put(r, c, '', { fill: fill(color) }); };
+  const merge = (r, c1, c2) => M4.push({ s: { r, c: c1 }, e: { r, c: c2 } });
+  // title bar
+  put(1, 1, '  OMR Checker', { font: font({ sz: 20, bold: true, color: { rgb: 'FFFFFF' } }), fill: fill(MAROON), alignment: { vertical: 'center' } });
+  paint(1, 2, 3, MAROON); merge(1, 1, 3);
+  put(2, 1, '  Marks, ranks and question analysis from photos of OMR sheets', { font: font({ sz: 10, italic: true, color: { rgb: 'FFFFFF' } }), fill: fill('B8436A'), alignment: { vertical: 'center' } });
+  paint(2, 2, 3, 'B8436A'); merge(2, 1, 3);
+  // profile card (rows 4–11): photo in column B, details in C:D
+  for (let r = 4; r <= 11; r++) paint(r, 1, 3, SOFT);
+  const card = (r, v, sty, link) => { put(r, 2, v, Object.assign({ fill: fill(SOFT), alignment: { vertical: 'center', horizontal: 'left', indent: 1 } }, sty), link); paint(r, 3, 3, SOFT); merge(r, 2, 3); };
+  card(4, 'CREATED BY', { font: font({ sz: 9, bold: true, color: { rgb: 'B8436A' } }) });
+  card(5, 'Ashish Maurya', { font: font({ sz: 24, bold: true, color: { rgb: NAVY } }) });
+  card(6, 'Physics Teacher  ·  Vidya Kunj', { font: font({ sz: 13, bold: true, color: { rgb: MAROON } }) });
+  card(7, 'B.S. in Data Science & Programming, IIT Madras', { font: font({ sz: 10, color: { rgb: '6D6466' } }) });
+  const linkRow = (r, label, text, link) => {
+    put(r, 2, label, { font: font({ sz: 10, bold: true, color: { rgb: '6D6466' } }), fill: fill(SOFT), alignment: { vertical: 'center', indent: 1 } });
+    put(r, 3, text, { font: font({ sz: 10, bold: true, color: { rgb: '1F4E9E' }, underline: true }), fill: fill(SOFT), alignment: { vertical: 'center' } }, link);
+  };
+  linkRow(9, '✉  Email', 'ashraj77777@gmail.com', 'mailto:ashraj77777@gmail.com');
+  linkRow(10, '🌐  Also built', 'MauryaHub.in', 'https://mauryahub.in');
+  // about this report
+  put(13, 1, '  About this report', { font: font({ sz: 12, bold: true, color: { rgb: 'FFFFFF' } }), fill: fill(NAVY), alignment: { vertical: 'center' } });
+  paint(13, 2, 3, NAVY); merge(13, 1, 3);
+  const ruleTxt = t.rule === 'any' ? `Answer any ${limitOf(t)} of ${t.n} questions (first ${limitOf(t)} answered are counted)` : `Answer all ${t.n} questions`;
+  const bl = { bottom: { style: 'thin', color: { rgb: 'E6DDE0' } } };
+  [['Test', t.name], ['Students', N], ['Exam rule', ruleTxt], ['Marking', `+${t.plus} for correct, −${t.minus} for wrong`], ['Report made on', new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })]].forEach(([l, v], j) => {
+    const r = 14 + j, z = j % 2 ? 'FFFFFF' : 'FBF7F5';
+    put(r, 1, l, { font: font({ sz: 11, bold: true, color: { rgb: '6D6466' } }), fill: fill(z), alignment: { vertical: 'center', indent: 1 }, border: bl });
+    put(r, 2, v, { font: font({ sz: 11, bold: j === 0, color: { rgb: '1D1B1C' } }), fill: fill(z), alignment: { vertical: 'center', horizontal: 'left', indent: 1, wrapText: true }, border: bl });
+    paint(r, 3, 3, z); ws4[ref(r, 3)].s.border = bl; merge(r, 2, 3);
+  });
+  put(20, 1, 'Made with OMR Checker. Questions or feedback: ashraj77777@gmail.com', { font: font({ sz: 9, italic: true, color: { rgb: '8A8285' } }), alignment: { horizontal: 'center' } });
+  merge(20, 1, 3);
+  ws4['!ref'] = 'A1:D21'; ws4['!merges'] = M4; ws4['!cols'] = [{ wch: 2 }, { wch: 24 }, { wch: 16 }, { wch: 40 }];
+  ws4['!rows'] = [{ hpt: 8 }, { hpt: 40 }, { hpt: 22 }, { hpt: 10 }, { hpt: 22 }, { hpt: 36 }, { hpt: 24 }, { hpt: 20 }, { hpt: 10 }, { hpt: 22 }, { hpt: 22 }, { hpt: 22 }, { hpt: 14 }, { hpt: 26 }, { hpt: 24 }, { hpt: 24 }, { hpt: 34 }, { hpt: 24 }, { hpt: 24 }, { hpt: 10 }, { hpt: 20 }];
+  X.utils.book_append_sheet(wb, ws4, 'Credits');
+  let out = X.write(wb, { type: 'array', bookType: 'xlsx' });
+  try { out = await addCreditPhoto(out, wb.SheetNames.indexOf('Credits') + 1); } catch (e) { }
+  saveFile(fname('xlsx'), new Blob([out]));
+});
+// The photo goes into the Credits sheet as a picture (round, with a maroon ring).
+async function ownerPhotoPng() {
+  if (!OWNER_PHOTO) return null;
+  const im = new Image(); im.src = OWNER_PHOTO; await im.decode();
+  const S2 = 300, c = document.createElement('canvas'); c.width = S2; c.height = S2; const x = c.getContext('2d');
+  x.fillStyle = '#F7EEF1'; x.fillRect(0, 0, S2, S2);
+  x.fillStyle = '#9B1D43'; x.beginPath(); x.arc(S2 / 2, S2 / 2, S2 / 2 - 4, 0, Math.PI * 2); x.fill();
+  x.save(); x.beginPath(); x.arc(S2 / 2, S2 / 2, S2 / 2 - 16, 0, Math.PI * 2); x.clip(); x.drawImage(im, 16, 16, S2 - 32, S2 - 32); x.restore();
+  const b = await new Promise(res => c.toBlob(res, 'image/png')); c.width = 0;
+  return new Uint8Array(await b.arrayBuffer());
+}
+async function addCreditPhoto(buf, sheetNo) {
+  const png = await ownerPhotoPng(); if (!png || sheetNo < 1) return buf;
+  if (!window.JSZip) await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js'; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+  const z = await JSZip.loadAsync(buf);
+  const sp = `xl/worksheets/sheet${sheetNo}.xml`, rp = `xl/worksheets/_rels/sheet${sheetNo}.xml.rels`;
+  let sx = await z.file(sp).async('string');
+  z.file('xl/media/owner.png', png);
+  const px = 160, emu = px * 9525;                                     // picture size; sits in column B beside the name
+  z.file('xl/drawings/drawing1.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><xdr:oneCellAnchor><xdr:from><xdr:col>1</xdr:col><xdr:colOff>57150</xdr:colOff><xdr:row>5</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from><xdr:ext cx="${emu}" cy="${emu}"/><xdr:pic><xdr:nvPicPr><xdr:cNvPr id="2" name="Ashish Maurya" descr="Ashish Maurya"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr><xdr:blipFill><a:blip r:embed="rId1"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill><xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${emu}" cy="${emu}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor></xdr:wsDr>`);
+  z.file('xl/drawings/_rels/drawing1.xml.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/owner.png"/></Relationships>`);
+  const relXml = z.file(rp) ? await z.file(rp).async('string') : `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"></Relationships>`;
+  z.file(rp, relXml.replace('</Relationships>', '<Relationship Id="rIdOwnerPic" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing1.xml"/></Relationships>'));
+  if (!/xmlns:r=/.test(sx.slice(0, 600))) sx = sx.replace('<worksheet ', '<worksheet xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" ');
+  sx = sx.replace('</worksheet>', '<drawing r:id="rIdOwnerPic"/></worksheet>');
+  z.file(sp, sx);
+  let ct = await z.file('[Content_Types].xml').async('string');
+  if (!/Extension="png"/i.test(ct)) ct = ct.replace('<Default ', '<Default Extension="png" ContentType="image/png"/><Default ');
+  ct = ct.replace('</Types>', '<Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/></Types>');
+  z.file('[Content_Types].xml', ct);
+  return await z.generateAsync({ type: 'uint8array', compression: 'DEFLATE' });
+}
+$('#clearRes').addEventListener('click', e => {
+  const b = e.currentTarget; if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Sure? Tap again to delete all'; setTimeout(() => { b.dataset.sure = ''; b.textContent = 'Delete all results of this test'; }, 3000); return; }
+  for (const sh of R()) forgetSheet(sh.id); S.res[S.active] = []; saveNow(); renderReport(); renderSheets(); b.dataset.sure = ''; b.textContent = 'Delete all results of this test';
+});
+
+for (const k in S.res) for (const sh of S.res[k]) {
+  sh.nameBusy = false; delete sh._loading; delete sh._noimg;
+  if (sh.thumb) { thumbs[sh.id] = sh.thumb; DB.put('thumb', sh.id, sh.thumb); delete sh.thumb; }
+  if (sh.nameImg) { const nm = sh.nameImg; DB.get('full', sh.id).then(v => DB.put('full', sh.id, Object.assign(v || {}, { nameImg: nm }))); imgs[sh.id] = imgs[sh.id] || null; delete sh.nameImg; if (!imgs[sh.id]) delete imgs[sh.id]; }
+}
+saveNow();
+renderTestSel(); renderSettings(); renderAi(); show();
+(async () => {
+  for (const [id, v] of await DB.entries('thumb')) thumbs[id] = v;
+  const pend = new Map(await DB.entries('pending'));
+  let resumed = 0, failed = 0;
+  for (const tid in S.res) for (const sh of S.res[tid]) {
+    if (sh.state !== 'wait' && sh.state !== 'proc') continue;
+    const p = pend.get(sh.id);
+    if (p && p.file && (p.tries || 0) < 2) { sh.state = 'wait'; queue.push({ f: p.file, sh, tid }); total++; resumed++; }
+    else { sh.state = 'error'; sh.error = p ? 'This photo stopped the page twice (it may be too large for this phone). Take the photo again a little closer, or use a smaller photo.' : 'Not finished because the page was closed. Add this photo again.'; DB.del('pending', sh.id); failed++; }
+    pend.delete(sh.id);
+  }
+  for (const id of pend.keys()) DB.del('pending', id);
+  saveNow(); renderSheets();
+  if (resumed) { toast(`Continuing ${resumed} sheet(s) that were not finished…`, 4000); pump(); }
+})();
+}
+</script>
+</body>
+</html>

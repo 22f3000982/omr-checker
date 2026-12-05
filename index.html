@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>OMR Checker</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#9b1d43">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -134,18 +138,45 @@ textarea{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:10
 .rulebox{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:17px;margin-top:12px}
 .explain{font-size:14.5px;margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--bg);border:1px solid var(--line)}
 .attline{font-size:15px;margin:4px 0 10px;padding:8px 12px;border-radius:10px;background:var(--ignBg)}
+.adslot{display:flex;justify-content:center;align-items:center;min-height:50px;margin:0 auto 14px;max-width:100%;overflow:hidden}
+.adslot.big{min-height:250px;margin-top:16px}
+footer.credit{text-align:center;font-size:13px;color:var(--mute);padding:18px 0 8px}
+footer.credit a{color:var(--mute)}
+.keyrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end;margin-top:10px}
+.keystat{font-size:13px;margin:4px 0 0}
+.hero{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center;background:var(--print);color:#fff;border-radius:20px;padding:22px}
+.hero .ph{width:112px;height:112px;border-radius:50%;border:4px solid rgba(255,255,255,.85);overflow:hidden;background:#152d57;display:grid;place-items:center;font-size:40px;font-weight:700;color:#fff}
+.hero .ph img{width:100%;height:100%;object-fit:cover;display:block}
+.hero h2{font-size:30px;margin:0}
+.hero p{margin:4px 0 0;opacity:.92}
+.hero .links{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.hero .links a{background:#fff;color:var(--print);border:0;text-decoration:none}
+.feat{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px;margin-top:10px}
+.feat div{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:12px}
+.feat b{display:block;margin-bottom:2px}
+@media(max-width:520px){.hero{grid-template-columns:1fr;text-align:center}.hero .ph{margin:0 auto}.hero .links{justify-content:center}}
 @media(max-width:600px){table{font-size:14px}header.top h1{font-size:22px}.testpick{margin-left:0;width:100%}.testpick select{flex:1;max-width:none}}
+.tpl{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:10px 0;border-top:1px solid var(--line)}
+.tpl:first-child{border-top:0}.tpl.off{opacity:.55}
+.tpl .tname{flex:1 1 160px;font:inherit;font-weight:700;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg);color:var(--ink);min-width:0}
+.tpl .hint{flex:1 1 100%;margin:0}
+.chip.c-tpl{background:light-dark(#eef2fb,#1e2740);color:light-dark(#1f3a7a,#9fb4ff)}
+.cp{border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:10px;cursor:pointer;background:var(--bg)}
+.cp.high{border-color:light-dark(#e3a0a8,#7a2b36);background:light-dark(#fff5f6,#2a1a1d)}.cp.mid{border-color:light-dark(#f1c98f,#6b4a1c)}
+.cph{display:flex;flex-direction:column;gap:3px}.cph span{font-size:15px}
+.cpd tr.sw td{background:light-dark(#ffc7ce,#5a1f28);color:light-dark(#9c0006,#ffd0d6);font-weight:700}
 </style>
 </head>
 <body>
 <header class="top"><div class="wrap">
   <h1><span class="dot" aria-hidden="true"></span>OMR Checker</h1>
-  <div class="testpick"><label for="testSel">Test</label><select id="testSel"></select><button class="btn small" id="newTest">+ New test</button></div>
+  <div class="testpick"><label for="testSel">Test</label><select id="testSel"></select><button class="btn small" id="newTest">+ New test</button><a class="btn small" id="aboutBtn" href="#about">About</a></div>
 </div></header>
 
 <main class="wrap">
 <!-- 1. SET UP -->
 <section class="view" id="v-key">
+  <div class="adslot" aria-label="Advertisement"><script>atOptions = {'key' : '865371c53dbb7342e543b65c035a470f','format' : 'iframe','height' : 50,'width' : 320,'params' : {}};</script><script data-cfasync="false" src="https://bicea.org/22/865371c53dbb7342e543b65c035a470f"></script></div>
   <div class="card note" id="guide">
     <h2 class="sec">How it works</h2>
     <div class="steps">
@@ -194,7 +225,11 @@ textarea{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:10
         <button data-v="strict">Strict<small>Only well-filled</small></button>
       </div>
     </div>
-    <p class="hint mt" id="layoutLine" style="margin-bottom:0"></p>
+  </div>
+  <div class="card mt" id="tplCard">
+    <h2 class="sec" style="margin-top:0">OMR designs</h2>
+    <p class="hint" style="margin-top:0">Every sheet is matched with these automatically, so you can mix designs in one test. A new design is saved by itself when a full sheet of it is scanned.</p>
+    <div id="tplList"></div>
   </div>
 
   <div class="sticky">
@@ -220,11 +255,13 @@ textarea{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:10
       </ol>
       <p class="hint">The free plan allows only a limited number of sheets per minute and per day. When the limit is reached, names are left for you to type. On the free plan Google may use the name images to improve its products.</p>
     </details>
-    <div class="row mt">
-      <label class="f" style="flex:3 1 240px">Gemini API key<input id="aiKey" type="password" autocomplete="off" placeholder="AIza…"></label>
-      <label class="f" style="flex:2 1 160px">Model<input id="aiModel" autocomplete="off"></label>
-    </div>
-    <div class="row mt"><button class="btn pri" id="aiSave">Save and test</button><button class="btn ghost" id="aiDel">Remove key</button></div>
+    <p class="hint" style="margin:8px 0 0">Add one or two keys. With two, they are used in turn, and if one reaches its limit the other carries on. Two keys only double the daily limit if they come from two different Google projects.</p>
+    <div class="keyrow"><label class="f">Key 1<input id="aiKey0" type="password" autocomplete="off" placeholder="AIza…"></label><button class="btn small ghost" data-delkey="0">Remove</button></div>
+    <p class="keystat hint" id="aiStat0"></p>
+    <div class="keyrow"><label class="f">Key 2 (optional)<input id="aiKey1" type="password" autocomplete="off" placeholder="AIza…"></label><button class="btn small ghost" data-delkey="1">Remove</button></div>
+    <p class="keystat hint" id="aiStat1"></p>
+    <details class="mt"><summary>Advanced: model</summary><label class="f" style="max-width:320px">Model name<input id="aiModel" autocomplete="off"></label></details>
+    <div class="row mt"><button class="btn pri" id="aiSave">Save and test</button></div>
     <p class="hint" id="aiStatus" style="margin:8px 0 0"></p>
   </div>
 
@@ -241,6 +278,7 @@ textarea{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:10
       <label><span class="ic" aria-hidden="true">📷</span>Scan one sheet<small>Opens the camera. Result in seconds.</small><input type="file" id="camIn" accept="image/*" capture="environment"></label>
       <label><span class="ic" aria-hidden="true">🖼️</span>Upload many sheets<small>Choose 10–50 photos from the gallery.</small><input type="file" id="galIn" accept="image/*" multiple></label>
     </div>
+    <div class="mt"><div class="adslot" aria-label="Advertisement"><script>atOptions = {'key' : '865371c53dbb7342e543b65c035a470f','format' : 'iframe','height' : 50,'width' : 320,'params' : {}};</script><script data-cfasync="false" src="https://bicea.org/22/865371c53dbb7342e543b65c035a470f"></script></div></div>
     <details class="mt"><summary>Tips for a good photo</summary>
       <ul class="hint" style="padding-left:20px;margin:4px 0">
         <li>Keep the whole sheet in the photo, including the name at the top.</li>
@@ -256,18 +294,59 @@ textarea{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:10
   <div class="detail" id="detail"></div>
 </section>
 
+<!-- ABOUT -->
+<section class="view" id="v-about">
+  <a class="btn" href="#key" style="margin-bottom:14px">← Back to the app</a>
+  <div class="hero">
+    <div class="ph" id="ownerPh">AM</div>
+    <div>
+      <h2>Ashish Maurya</h2>
+      <p><b>Physics Teacher, Vidya Kunj</b></p>
+      <p>B.S. in Data Science &amp; Programming, IIT Madras</p>
+      <div class="links">
+        <a class="btn small" href="mailto:ashraj77777@gmail.com">✉ ashraj77777@gmail.com</a>
+        <a class="btn small" href="https://mauryahub.in" target="_blank" rel="noopener">🌐 MauryaHub.in</a>
+      </div>
+    </div>
+  </div>
+  <div class="card mt2">
+    <h2 class="sec">About OMR Checker</h2>
+    <p style="margin:6px 0 0">OMR Checker is a free tool that checks OMR answer sheets from ordinary phone photos. I built it for my own classes at Vidya Kunj, so that checking a stack of mock tests takes minutes instead of hours, and so every student gets a clear result: marks, rank and exactly which questions went wrong.</p>
+  </div>
+  <h2 class="sec mt2">What it does</h2>
+  <div class="feat">
+    <div><b>📷 Photo to marks</b><span class="hint">Scan one sheet or upload 50 at once. Works with different OMR designs.</span></div>
+    <div><b>🎯 Never guesses</b><span class="hint">Unclear bubbles are shown to you to check; bad photos are asked again.</span></div>
+    <div><b>📝 Exam rules</b><span class="hint">Answer all, or any 50 of 100. Negative marking and double-filled rules.</span></div>
+    <div><b>📊 Colour Excel</b><span class="hint">Rank list, every answer coloured, and question-wise analysis.</span></div>
+    <div><b>✍️ Names read for you</b><span class="hint">Optional: add a free Gemini key and student names are read from the sheet.</span></div>
+    <div><b>🔒 Private</b><span class="hint">Sheets are checked on your phone. Results stay on your phone.</span></div>
+  </div>
+  <div class="card mt2">
+    <h2 class="sec">Your data</h2>
+    <p class="hint" style="margin:6px 0 0">Answer keys, photos and results are stored only on this phone. Nothing is uploaded to any server. If you add a Gemini key, only the top part of each sheet (where the name is written) is sent to Google to read the name.</p>
+  </div>
+  <p class="hint mt2" style="text-align:center">Feedback or a sheet that doesn't read well? Write to <a href="mailto:ashraj77777@gmail.com">ashraj77777@gmail.com</a>.</p>
+</section>
+
 <!-- 3. RESULTS -->
 <section class="view" id="v-report">
   <h2 class="sec" id="rTitle">Results</h2>
   <div class="stats" id="rStats"></div>
-  <div class="row"><button class="btn pri" id="xlsxBtn">⬇ Download Excel (colour)</button><button class="btn" id="csvBtn">⬇ Download CSV</button><button class="btn" id="copyBtn">Copy for WhatsApp</button></div>
+  <div class="row"><button class="btn pri" id="xlsxBtn">⬇ Download Excel</button><button class="btn pri" id="pdfBtn">⬇ Download PDF</button></div>
+  <div class="mt"><div class="adslot" aria-label="Advertisement"><script>atOptions = {'key' : '865371c53dbb7342e543b65c035a470f','format' : 'iframe','height' : 50,'width' : 320,'params' : {}};</script><script data-cfasync="false" src="https://bicea.org/22/865371c53dbb7342e543b65c035a470f"></script></div></div>
   <p class="hint" id="rNote"></p>
   <p class="hint" style="margin:4px 0 0">Tap a student to open their sheet.</p>
   <div class="scroll mt"><table id="rTable"></table></div>
+  <div class="adslot big" aria-label="Advertisement"><script>atOptions = {'key' : '54ecf08b0637e882b0cf2a74d97aab6d','format' : 'iframe','height' : 250,'width' : 300,'params' : {}};</script><script data-cfasync="false" src="https://bicea.org/22/54ecf08b0637e882b0cf2a74d97aab6d"></script></div>
   <h3 class="mt2" style="font-size:19px">Questions most students got wrong</h3>
   <div class="bars mt" id="rBars"></div>
+  <h3 class="mt2" style="font-size:19px">Possible copying</h3>
+  <div class="mt" id="rCopy"></div>
   <div class="mt2"><button class="btn ghost" id="clearRes">Delete all results of this test</button></div>
 </section>
+<div class="mt2"><div class="adslot" aria-label="Advertisement"><script>atOptions = {'key' : '865371c53dbb7342e543b65c035a470f','format' : 'iframe','height' : 50,'width' : 320,'params' : {}};</script><script data-cfasync="false" src="https://bicea.org/22/865371c53dbb7342e543b65c035a470f"></script></div></div>
+<footer class="credit">Created by <b>Ashish Maurya</b> · Physics Teacher, Vidya Kunj</footer>
 </main>
 
 <nav class="tabs">
@@ -926,7 +1005,7 @@ textarea{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:10
     const k = Math.min(1, maxSide / Math.max(sw, sh));
     const w = sw * k, h = sh * k, a = deg * Math.PI / 180;
     const W = Math.round(Math.abs(w * Math.cos(a)) + Math.abs(h * Math.sin(a))), H = Math.round(Math.abs(w * Math.sin(a)) + Math.abs(h * Math.cos(a)));
-    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const c = typeof document !== 'undefined' ? document.createElement('canvas') : new OffscreenCanvas(W, H); c.width = W; c.height = H;
     const x = c.getContext('2d', { willReadFrequently: true });
     x.fillStyle = '#808080'; x.fillRect(0, 0, W, H);
     x.translate(W / 2, H / 2); x.rotate(a); x.drawImage(src, -w / 2, -h / 2, w, h);
@@ -981,10 +1060,13 @@ textarea{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:10
   root.OMR = { _comps, analyze, analyzeImage, decide, _debug };
 })(typeof window !== 'undefined' ? window : globalThis);
 
+const ENGINE_SRC = "// OMR engine: pure JS, works on ImageData-like {width,height,data}\n// Exposes OMR.analyze(img, opts) -> {ok, error, blocks, questions[], bubbles, gridBox, debug}\n(function (root) {\n  'use strict';\n\n  function median(a) { if (!a.length) return 0; const s = a.slice().sort((x, y) => x - y); const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; }\n  function modeOf(a, tol) { // value with the most neighbours within +-tol (relative)\n    const s = a.slice().sort((x, y) => x - y); let best = s[0], bc = -1, j0 = 0, j1 = 0;\n    for (let i = 0; i < s.length; i++) { const v = s[i]; while (s[j0] < v * (1 - tol)) j0++; while (j1 < s.length && s[j1] <= v * (1 + tol)) j1++; if (j1 - j0 > bc) { bc = j1 - j0; best = median(s.slice(j0, j1)); } }\n    return best;\n  }\n  function pct(a, p) { if (!a.length) return 0; const s = a.slice().sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.max(0, Math.round(p * (s.length - 1))))]; }\n\n  // ---------- image prep (low memory: only 2 byte-maps of the image are kept) ----------\n  // local \"paper white\" estimate on a coarse grid: block high-percentile, smoothed; read back bilinearly\n  function whiteBlocks(d, W, H, B) {\n    const bw = Math.ceil(W / B), bh = Math.ceil(H / B);\n    const blk = new Float32Array(bw * bh);\n    const buf = [];\n    for (let by = 0; by < bh; by++) for (let bx = 0; bx < bw; bx++) {\n      buf.length = 0;\n      const x0 = bx * B, y0 = by * B, x1 = Math.min(W, x0 + B), y1 = Math.min(H, y0 + B);\n      for (let y = y0; y < y1; y += 2) for (let x = x0; x < x1; x += 2) { const j = (y * W + x) * 4; buf.push(0.299 * d[j] + 0.587 * d[j + 1] + 0.114 * d[j + 2]); }\n      buf.sort((a, b) => a - b);\n      blk[by * bw + bx] = buf[Math.floor(buf.length * 0.9)] || 255;\n    }\n    const mx = new Float32Array(bw * bh), sm = new Float32Array(bw * bh);\n    for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) {\n      let m = 0;\n      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const yy = y + dy, xx = x + dx; if (yy < 0 || xx < 0 || yy >= bh || xx >= bw) continue; m = Math.max(m, blk[yy * bw + xx]); }\n      mx[y * bw + x] = m;\n    }\n    for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) {\n      let s = 0, c = 0;\n      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const yy = y + dy, xx = x + dx; if (yy < 0 || xx < 0 || yy >= bh || xx >= bw) continue; s += mx[yy * bw + xx]; c++; }\n      sm[y * bw + x] = Math.max(40, s / c);\n    }\n    return { bw, bh, sm, B };\n  }\n  function whiteAt(wb, x, y) {\n    const { bw, bh, sm, B } = wb;\n    const fy = Math.min(bh - 1, Math.max(0, (y + 0.5) / B - 0.5)), y0 = Math.floor(fy), y1 = Math.min(bh - 1, y0 + 1), ty = fy - y0;\n    const fx = Math.min(bw - 1, Math.max(0, (x + 0.5) / B - 0.5)), x0 = Math.floor(fx), x1 = Math.min(bw - 1, x0 + 1), tx = fx - x0;\n    const a = sm[y0 * bw + x0] * (1 - tx) + sm[y0 * bw + x1] * tx, b = sm[y1 * bw + x0] * (1 - tx) + sm[y1 * bw + x1] * tx;\n    return a * (1 - ty) + b * ty;\n  }\n  // bin: 1 where anything dark is printed/written; dr: darkness of pen ink only (sheet's red/pink print suppressed), 0..255\n  function prep(img) {\n    const W = img.width, H = img.height, d = img.data, N = W * H;\n    const B = Math.max(10, Math.round(Math.max(W, H) / 100));\n    const wb = whiteBlocks(d, W, H, B);\n    const rs = []; for (let k = 0; k < 400; k++) { const j = Math.floor((k + 0.5) / 400 * N) * 4; rs.push((d[j] - Math.max(d[j + 1], d[j + 2])) / 255); }\n    const paperRed = median(rs);\n    const dk = new Uint8Array(N), dr = new Uint8Array(N);\n    const { bw, bh, sm } = wb;\n    for (let y = 0; y < H; y++) {\n      const fy = Math.min(bh - 1, Math.max(0, (y + 0.5) / B - 0.5)), y0 = Math.floor(fy), y1 = Math.min(bh - 1, y0 + 1), ty = fy - y0;\n      for (let x = 0; x < W; x++) {\n        const fx = Math.min(bw - 1, Math.max(0, (x + 0.5) / B - 0.5)), x0 = Math.floor(fx), x1 = Math.min(bw - 1, x0 + 1), tx = fx - x0;\n        const wa = sm[y0 * bw + x0] * (1 - tx) + sm[y0 * bw + x1] * tx, wbb = sm[y1 * bw + x0] * (1 - tx) + sm[y1 * bw + x1] * tx;\n        const white = wa * (1 - ty) + wbb * ty;\n        const i = y * W + x, j = i * 4, r = d[j], g = d[j + 1], b = d[j + 2];\n        let v = 1 - (0.299 * r + 0.587 * g + 0.114 * b) / white; v = v < 0 ? 0 : v > 1 ? 1 : v;\n        dk[i] = Math.round(v * 255);\n        const red_ = (r - (g > b ? g : b)) / 255 - paperRed;\n        const sup = red_ < 0.07 ? 1 : red_ > 0.17 ? 0 : 1 - (red_ - 0.07) / 0.1;\n        dr[i] = Math.round(v * sup * 255);\n      }\n    }\n    const bin = new Uint8Array(N); for (let i = 0; i < N; i++) bin[i] = dk[i] > 51 ? 1 : 0;\n    return { W, H, wb, bin, dr, dk };\n  }\n\n  // remove long straight printed lines (box borders) so bubbles touching them become separate shapes\n  function removeLines(bin, W, H) {\n    const out = bin.slice();\n    const LV = Math.max(40, Math.round(Math.min(W, H) / 30)), LH = Math.max(120, Math.round(Math.min(W, H) / 7));\n    const on = (x, y) => x >= 0 && x < W && bin[y * W + x];\n    for (let x = 0; x < W; x++) { // vertical (tolerates a 1px drift)\n      let y0 = -1;\n      for (let y = 0; y <= H; y++) {\n        const v = y < H && (on(x, y) || (on(x - 1, y) && on(x + 1, y)));\n        if (v && y0 < 0) y0 = y;\n        if (!v && y0 >= 0) { if (y - y0 >= LV) for (let k = y0; k < y; k++) out[k * W + x] = 0; y0 = -1; }\n      }\n    }\n    for (let y = 0; y < H; y++) {\n      let x0 = -1; const row = y * W;\n      for (let x = 0; x <= W; x++) {\n        const v = x < W && (bin[row + x] || (y > 0 && y < H - 1 && bin[row - W + x] && bin[row + W + x]));\n        if (v && x0 < 0) x0 = x;\n        if (!v && x0 >= 0) { if (x - x0 >= LH) for (let k = x0; k < x; k++) out[row + k] = 0; x0 = -1; }\n      }\n    }\n    return out;\n  }\n\n  // ---------- connected components ----------\n  function components(bin, W, H) {\n    let ones = 0; for (let i = 0; i < W * H; i++) ones += bin[i];\n    const lab = new Uint8Array(W * H), comps = [];\n    const stack = new Int32Array(Math.max(16, ones));\n    let id = 0;\n    for (let i = 0; i < W * H; i++) {\n      if (!bin[i] || lab[i]) continue;\n      id++; let sp = 0; stack[sp++] = i; lab[i] = 1;\n      let minx = W, miny = H, maxx = 0, maxy = 0, area = 0;\n      while (sp) {\n        const p = stack[--sp], x = p % W, y = (p / W) | 0; area++;\n        if (x < minx) minx = x; if (x > maxx) maxx = x; if (y < miny) miny = y; if (y > maxy) maxy = y;\n        for (let dy = -1; dy <= 1; dy++) {\n          const yy = y + dy; if (yy < 0 || yy >= H) continue;\n          for (let dx = -1; dx <= 1; dx++) {\n            const xx = x + dx; if (xx < 0 || xx >= W) continue;\n            const q = yy * W + xx; if (bin[q] && !lab[q]) { lab[q] = 1; stack[sp++] = q; }\n          }\n        }\n      }\n      comps.push({ id, minx, miny, maxx, maxy, area, w: maxx - minx + 1, h: maxy - miny + 1 });\n    }\n    return comps;\n  }\n\n  // circle outline score: fraction of angles where a dark pixel lies on the circle band\n  function circleScore(bin, W, H, cx, cy, rx, ry) {\n    if (ry === undefined) ry = rx;\n    const n = 40; let hit = 0;\n    for (let k = 0; k < n; k++) {\n      const a = k * 2 * Math.PI / n, ca = Math.cos(a), sa = Math.sin(a);\n      let ok = false;\n      for (let f = 0.7; f <= 1.12 && !ok; f += 0.07) {\n        const x = Math.round(cx + ca * rx * f), y = Math.round(cy + sa * ry * f);\n        if (x >= 0 && y >= 0 && x < W && y < H && bin[y * W + x]) ok = true;\n      }\n      if (ok) hit++;\n    }\n    return hit / n;\n  }\n\n  // ---------- union find ----------\n  function UF(n) { const p = new Int32Array(n); for (let i = 0; i < n; i++) p[i] = i; const f = x => { while (p[x] !== x) { p[x] = p[p[x]]; x = p[x]; } return x; }; return { find: f, union: (a, b) => { a = f(a); b = f(b); if (a !== b) p[b] = a; } }; }\n\n  function fitLine(ts, vs) { // v = a + b t\n    const n = ts.length; if (n === 1) return { a: vs[0], b: 0 };\n    let st = 0, sv = 0, stt = 0, stv = 0;\n    for (let i = 0; i < n; i++) { st += ts[i]; sv += vs[i]; stt += ts[i] * ts[i]; stv += ts[i] * vs[i]; }\n    const den = n * stt - st * st; if (Math.abs(den) < 1e-9) return { a: sv / n, b: 0 };\n    const b = (n * stv - st * sv) / den; return { a: (sv - b * st) / n, b };\n  }\n  function fitQuad(ts, vs) { // v = a + b t + c t^2 (falls back to line)\n    const n = ts.length; if (n < 6) { const l = fitLine(ts, vs); return t => l.a + l.b * t; }\n    const t0 = median(ts);\n    let S = [0, 0, 0, 0, 0], T = [0, 0, 0];\n    for (let i = 0; i < n; i++) { const t = (ts[i] - t0) / 100; let p = 1; for (let k = 0; k < 5; k++) { S[k] += p; if (k < 3) T[k] += p * vs[i]; p *= t; } }\n    const M = [[S[0], S[1], S[2]], [S[1], S[2], S[3]], [S[2], S[3], S[4]]];\n    const det = m => m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]);\n    const D = det(M); if (Math.abs(D) < 1e-9) { const l = fitLine(ts, vs); return t => l.a + l.b * t; }\n    const sol = [0, 1, 2].map(c => { const m = M.map((row, r) => row.map((v, k) => k === c ? T[r] : v)); return det(m) / D; });\n    return t => { const u = (t - t0) / 100; return sol[0] + sol[1] * u + sol[2] * u * u; };\n  }\n\n  // ---------- main ----------\n  function analyze(img, opts) {\n    opts = Object.assign({ options: 4, markT: 0.45, emptyT: 0.2, lenientT: 0.28 }, opts || {});\n    const nOpt = opts.options;\n    const { W, H, wb, bin, dr, dk } = prep(img);\n\n    const minS = Math.max(5, Math.round(Math.min(W, H) / 170)), maxS = Math.round(Math.min(W, H) / 12);\n    const cands = [];\n    const extract = (bin) => {\n    const comps = components(removeLines(bin, W, H), W, H);\n    // a) isolated round/oval bubbles\n    for (const c of comps) {\n      if (c.w < minS || c.h < minS || c.w > maxS || c.h > maxS) continue;\n      const as = c.w / c.h; if (as < 0.6 || as > 1.7) continue;\n      const cx = (c.minx + c.maxx) / 2, cy = (c.miny + c.maxy) / 2;\n      const sc = circleScore(bin, W, H, cx, cy, c.w / 2, c.h / 2);\n      if (sc >= 0.8) cands.push({ x: cx, y: cy, rx: c.w / 2, ry: c.h / 2, sc });\n    }\n    // b) touching bubbles printed side by side merge into one wide strip: split them\n    const strips = comps.filter(c => c.h >= minS && c.h <= maxS && c.w / c.h >= 1.8 && c.w / c.h <= 10 && c.w <= maxS * 6);\n    { const left = strips.slice(); const fam = [];\n      for (let it = 0; it < 4 && left.length >= 8; it++) {\n        const hm = modeOf(left.map(c => c.h), 0.1);\n        const mem = left.filter(c => Math.abs(c.h - hm) <= hm * 0.15);\n        for (const m of mem) left.splice(left.indexOf(m), 1);\n        if (mem.length >= 8) fam.push({ hm, mem });\n      }\n      for (const { hm, mem } of fam) {\n        const wm = modeOf(mem.map(c => c.w), 0.05);\n        // bubble width: the unit whose integer multiples best explain the strip widths\n        let unit = 0, ue = 1e9;\n        for (let u = hm * 0.85; u <= hm * 1.75; u += 0.25) {\n          let e = 0; for (const c of mem) { const q = c.w / u, fr = q - Math.floor(q); e += Math.min(fr, 1 - fr) + (q < 1.5 ? 0.5 : 0); }\n          e = e / mem.length + 0.12 * Math.abs(u / hm - 1.2) - (Math.round(wm / u) === nOpt ? 0.08 : 0);\n          if (e < ue) { ue = e; unit = u; }\n        }\n        if (opts.dbg) (opts.dbg.fam = opts.dbg.fam || []).push({ hm, n: mem.length, wm, unit: Math.round(unit * 10) / 10 });\n        for (const c of strips) {\n          if (Math.abs(c.h - hm) > hm * 0.3) continue;\n          const us = unit * c.h / hm; // perspective: smaller rows have narrower bubbles\n          const k = Math.round(c.w / us); if (k < 2 || k > 8 || Math.abs(c.w / k / us - 1) > 0.12) continue;\n          const bw = c.w / k, cy = (c.miny + c.maxy) / 2;\n          for (let t = 0; t < k; t++) {\n            const cx = c.minx + (t + 0.5) * bw;\n            const sc = circleScore(bin, W, H, cx, cy, bw / 2, c.h / 2);\n            if (sc >= 0.78) cands.push({ x: cx, y: cy, rx: bw / 2, ry: c.h / 2, sc, split: true });\n          }\n        }\n      } }\n    };\n    extract(bin);\n    // a second, stricter pass separates bubbles that blur or low contrast glued together\n    { const b2 = new Uint8Array(W * H); for (let i = 0; i < W * H; i++) b2[i] = dk[i] > 84 ? 1 : 0; extract(b2); }\n    { // de-duplicate (same bubble found twice)\n      cands.sort((a, b) => b.sc - a.sc); const keep = [];\n      for (const c of cands) if (!keep.some(k => Math.abs(k.x - c.x) < Math.min(k.rx, c.rx) * 0.6 && Math.abs(k.y - c.y) < Math.min(k.ry, c.ry) * 0.6)) keep.push(c);\n      cands.length = 0; cands.push(...keep); }\n    if (opts.dbg) opts.dbg.cands = cands.map(c => [Math.round(c.x), Math.round(c.y), Math.round(c.rx * 10) / 10, Math.round(c.ry * 10) / 10, c.split ? 1 : 0]);\n    if (cands.length < nOpt * 5) return { ok: false, error: 'No bubbles found. Take a clear, straight photo.' };\n\n    // different bubble families can exist (roll-number grid, set code, answers): try each size family\n    const sizes = cands.map(c => c.rx + c.ry);\n    const peaks = [];\n    { const used = new Array(cands.length).fill(false);\n      for (let it = 0; it < 4; it++) {\n        const free = sizes.filter((_, k) => !used[k]); if (free.length < nOpt * 5) break;\n        const pk = modeOf(free, 0.1); let cnt = 0;\n        sizes.forEach((v, k) => { if (!used[k] && Math.abs(v - pk) <= pk * 0.22) { used[k] = true; cnt++; } });\n        if (cnt >= nOpt * 5) peaks.push(pk);\n      } }\n    let best = null;\n    for (const pk of peaks) {\n      const g = gridFrom(cands.filter(c => Math.abs(c.rx + c.ry - pk) <= pk * 0.25));\n      if (opts.dbg) (opts.dbg.peaks = opts.dbg.peaks || []).push({ pk, n: cands.filter(c => Math.abs(c.rx + c.ry - pk) <= pk * 0.25).length, tot: g && g.total, blocks: g && g.blocks.map(b => b.rows.length) });\n      if (g && opts.expect && g.blocks.map(b => b.rows.length).join('+') === opts.expect) { best = g; break; }\n      if (g && (!best || g.total > best.total)) best = g;\n    }\n    if (!best) return { ok: false, error: 'Answer columns not found. Fit the whole sheet in the frame.' };\n    const { px, py, RX, RY, angle } = best;\n    const R = RY;\n    if (Math.min(RX, RY) < 7) return { ok: false, tooSmall: true, error: 'Photo is too far away or too small. Move closer so the sheet fills the frame.' };\n    let good = best.blocks, synthCount = 0;\n    if (opts.expect && good.map(b => b.rows.length).join('+') !== opts.expect) {\n      const fixed = completeBlocks(good, opts.expect.split('+').map(Number));\n      if (fixed) { good = fixed; synthCount = fixed.filter(b => b.synth).length; }\n    }\n\n    // Rebuild answer blocks that were not detected, using the sheet layout learned earlier and the blocks that were found.\n    // Only accepted when the printed rings are clearly present at every predicted position.\n    function completeBlocks(found, E) {\n      if (found.length >= E.length || found.length < 1) return null;\n      const info = found.map(b => {\n        const r0 = b.rows[0].bubbles, step = Math.hypot(r0[r0.length - 1].x - r0[0].x, r0[r0.length - 1].y - r0[0].y) / (nOpt - 1);\n        return { b, n: b.rows.length, ax: median(b.rows.map(r => r.bubbles[0].x)), step };\n      }).sort((a, c) => a.ax - c.ax);\n      const step = median(info.map(i => i.step));\n      let unit = null; // distance between neighbouring blocks, in option steps\n      if (info.length >= 2) { const gs = []; for (let k = 1; k < info.length; k++) gs.push((info[k].ax - info[k - 1].ax) / step); const mn = Math.min(...gs); unit = median(gs.filter(g => g < mn * 1.35)); }\n      // slot index of every found block\n      const slotsOf = u => { const sl = [0]; for (let k = 1; k < info.length; k++) sl.push(sl[k - 1] + Math.max(1, Math.round((info[k].ax - info[k - 1].ax) / step / u))); return sl; };\n      const options = [];\n      const tryUnits = unit ? [unit] : [];\n      if (!unit) { return null; }\n      for (const u of tryUnits) {\n        const sl = slotsOf(u), span = sl[sl.length - 1] + 1, extra = E.length - span;\n        if (extra < 0) continue;\n        for (let lead = 0; lead <= extra; lead++) {\n          const ok = info.every((it, k) => E[sl[k] + lead] === it.n);\n          if (ok) options.push({ u, sl: sl.map(v => v + lead) });\n        }\n      }\n      if (!options.length) return null;\n      const build = (opt) => {\n        const bySlot = new Array(E.length).fill(null);\n        opt.sl.forEach((v, k) => { bySlot[v] = info[k].b; });\n        // fill missing slots one at a time, always next to a block we already have (found or rebuilt)\n        for (let guard = 0; guard < E.length; guard++) {\n          let slot = -1, refSlot = -1;\n          for (let k = 0; k < E.length && slot < 0; k++) if (!bySlot[k]) { if (k > 0 && bySlot[k - 1]) { slot = k; refSlot = k - 1; } else if (k + 1 < E.length && bySlot[k + 1]) { slot = k; refSlot = k + 1; } }\n          if (slot < 0) break;\n          const ref = bySlot[refSlot], d = (slot - refSlot) * opt.u, n = E[slot], nr = ref.rows.length;\n          const rows = []; let good = 0, tot = 0;\n          for (let j = 0; j < n; j++) {\n            const t = n === 1 ? 0 : j * (nr - 1) / (n - 1), i0 = Math.floor(t), i1 = Math.min(nr - 1, i0 + 1), f = t - i0;\n            const A = ref.rows[i0].bubbles, Bq = ref.rows[i1].bubbles;\n            const P = A.map((p, o) => ({ x: p.x * (1 - f) + Bq[o].x * f, y: p.y * (1 - f) + Bq[o].y * f }));\n            const ux = (P[nOpt - 1].x - P[0].x) / (nOpt - 1), uy = (P[nOpt - 1].y - P[0].y) / (nOpt - 1);\n            const bubbles = P.map(p => {\n              const x = p.x + ux * d, y = p.y + uy * d; let bs = 0, bx = x, by = y;\n              for (let oy = -0.45; oy <= 0.46; oy += 0.15) for (let ox = -0.45; ox <= 0.46; ox += 0.15) { const sc = circleScore(bin, W, H, x + ox * RX, y + oy * RY, RX, RY); if (sc > bs) { bs = sc; bx = x + ox * RX; by = y + oy * RY; } }\n              tot++; if (bs >= 0.7) good++;\n              return { x: bs >= 0.7 ? bx : x, y: bs >= 0.7 ? by : y, det: false, ev: bs };\n            });\n            // options are evenly spaced: straighten the row using the rings that were found\n            const okb = bubbles.map((b, o) => ({ b, o })).filter(z => z.b.ev >= 0.7);\n            if (okb.length >= 2) {\n              const lx = fitLine(okb.map(z => z.o), okb.map(z => z.b.x)), ly = fitLine(okb.map(z => z.o), okb.map(z => z.b.y));\n              bubbles.forEach((b, o) => { b.x = lx.a + lx.b * o; b.y = ly.a + ly.b * o; });\n            }\n            rows.push({ u: bubbles[0].y, bubbles, sup: okb.length });\n          }\n          if (opts.dbg) (opts.dbg.syn = opts.dbg.syn || []).push({ slot, refSlot, frac: Math.round(100 * good / tot), weakRows: rows.filter(r => r.sup < nOpt - 1).length, lead: opt.sl[0] });\n          if (good / tot < 0.85 || rows.some(r => r.sup < nOpt - 1)) return null;\n          for (let j = 1; j < rows.length; j++) if (rows[j].bubbles[0].y - rows[j - 1].bubbles[0].y <= 0) return null;\n          // the rebuilt block's own option spacing must match the sheet's\n          const sp = median(rows.map(r => Math.hypot(r.bubbles[nOpt - 1].x - r.bubbles[0].x, r.bubbles[nOpt - 1].y - r.bubbles[0].y) / (nOpt - 1)));\n          if (Math.abs(sp / step - 1) > 0.15) return null;\n          bySlot[slot] = { xm: median(rows.map(r => r.bubbles[0].x)), rows, consistent: true, synth: true };\n        }\n        return bySlot.every(Boolean) ? { blocks: bySlot } : null;\n      };\n      const built = options.map(build).filter(Boolean);\n      if (built.length !== 1) return null; // ambiguous or not found: let the sheet be rejected\n      return built[0].blocks;\n    }\n\n    function gridFrom(pts) {\n      if (pts.length < nOpt * 5) return null;\n      const RX = median(pts.map(p => p.rx)), RY = median(pts.map(p => p.ry));\n      const sx = RX * 2, sy = RY * 2;\n      const hd = [], vd = [];\n      for (const p of pts) {\n        let bh = 1e9, bv = 1e9;\n        for (const q of pts) {\n          if (q === p) continue;\n          const dx = q.x - p.x, dy = q.y - p.y;\n          if (dx > sx * 0.75 && Math.abs(dy) < sy * 0.5 && dx < bh) bh = dx;\n          if (dy > sy * 0.8 && Math.abs(dx) < sx * 0.5 && dy < bv) bv = dy;\n        }\n        if (bh < sx * 4) hd.push(bh); if (bv < sy * 4) vd.push(bv);\n      }\n      const px = median(hd), py = median(vd);\n      if (!px || !py) return null;\n      const angs = [];\n      for (const p of pts) for (const q of pts) { const dx = q.x - p.x, dy = q.y - p.y; if (dx > sx * 0.75 && dx < sx * 2.2 && Math.abs(dy) < dx * 0.45) angs.push(Math.atan2(dy, dx)); }\n      const angle = median(angs) * 180 / Math.PI;\n      // columns via vertical chaining\n      pts = pts.slice().sort((a, b) => a.y - b.y);\n      const n = pts.length, uf = UF(n);\n      for (let i = 0; i < n; i++) {\n        let bi = -1, bd = 1e9;\n        for (let j = i + 1; j < n; j++) {\n          const dy = pts[j].y - pts[i].y; if (dy > py * 2.6) break;\n          if (dy < py * 0.6) continue;\n          const dx = Math.abs(pts[j].x - pts[i].x);\n          if (dx > px * 0.3) continue;\n          const d = dx * 2 + dy; if (d < bd) { bd = d; bi = j; }\n        }\n        if (bi >= 0) uf.union(i, bi);\n      }\n      const groups = new Map();\n      for (let i = 0; i < n; i++) { const r = uf.find(i); if (!groups.has(r)) groups.set(r, []); groups.get(r).push(pts[i]); }\n      const mk = g => { g.sort((a, b) => a.y - b.y); return { pts: g, xm: median(g.map(p => p.x)), y0: g[0].y, y1: g[g.length - 1].y, fx: fitQuad(g.map(p => p.y), g.map(p => p.x)) }; };\n      let cols = [...groups.values()].filter(g => g.length >= 4).map(mk);\n      cols.sort((a, b) => a.xm - b.xm);\n      let merged = true;\n      while (merged) {\n        merged = false;\n        outer: for (let i = 0; i < cols.length; i++) for (let j = i + 1; j < cols.length; j++) {\n          const a = cols[i], b = cols[j];\n          const overlap = Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0);\n          if (overlap > py * 0.5) continue;\n          const ref = a.pts.length >= b.pts.length ? a : b, oth = ref === a ? b : a;\n          const lf = fitLine(ref.pts.map(p => p.y), ref.pts.map(p => p.x));\n          const err = median(oth.pts.map(p => Math.abs(lf.a + lf.b * p.y - p.x)));\n          if (err > px * 0.25) continue;\n          cols[i] = mk(a.pts.concat(b.pts)); cols.splice(j, 1); merged = true; break outer;\n        }\n      }\n      // drop off-column points (e.g. a wrongly split strip) and doubles on the same row\n      cols = cols.map(c => {\n        let p = c.pts.filter(q => Math.abs(q.x - c.fx(q.y)) <= px * 0.2);\n        const out = [];\n        for (const q of p) {\n          const last = out[out.length - 1];\n          if (last && q.y - last.y < py * 0.45) { if (Math.abs(q.x - c.fx(q.y)) < Math.abs(last.x - c.fx(last.y))) out[out.length - 1] = q; }\n          else out.push(q);\n        }\n        return out.length >= 4 ? mk(out) : null;\n      }).filter(Boolean);\n      cols = cols.filter(c => c.pts.length >= 5).sort((a, b) => a.xm - b.xm);\n      if (opts.dbg) (opts.dbg.cols = opts.dbg.cols || []).push(cols.map(c => [Math.round(c.xm), c.pts.length, Math.round(c.y0), Math.round(c.y1)]));\n      // runs of evenly spaced columns -> answer blocks of exactly nOpt options\n      const blocks = [];\n      let i = 0;\n      while (i < cols.length) {\n        const run = [cols[i]]; let j = i + 1;\n        while (j < cols.length) {\n          const prev = run[run.length - 1], c = cols[j];\n          const ym = (Math.max(prev.y0, c.y0) + Math.min(prev.y1, c.y1)) / 2;\n          const gap = c.fx(ym) - prev.fx(ym);\n          const overlap = Math.min(prev.y1, c.y1) - Math.max(prev.y0, c.y0);\n          if (gap > px * 0.7 && gap < px * 1.35 && overlap > py * 3) { run.push(c); j++; } else break;\n        }\n        if (run.length === nOpt) blocks.push(run);\n        else if (run.length === nOpt + 1) { // a stray column (e.g. printed question numbers) joined: drop it only if its spacing clearly differs\n          const gx = (p, c) => { const ym = (Math.max(p.y0, c.y0) + Math.min(p.y1, c.y1)) / 2; return c.fx(ym) - p.fx(ym); };\n          const gaps = []; for (let k = 1; k < run.length; k++) gaps.push(gx(run[k - 1], run[k]));\n          const gm = median(gaps.slice(1, -1)), dl = Math.abs(gaps[0] - gm) / gm, dr = Math.abs(gaps[gaps.length - 1] - gm) / gm;\n          if (dl > 0.15 && dr < 0.07) blocks.push(run.slice(1));\n          else if (dr > 0.15 && dl < 0.07) blocks.push(run.slice(0, nOpt));\n        }\n        i = j;\n      }\n      if (!blocks.length) return null;\n      // rotation from the column directions (works even when bubbles were split out of touching strips)\n      const sl = cols.filter(c => c.pts.length >= 6).map(c => fitLine(c.pts.map(p => p.y), c.pts.map(p => p.x)).b);\n      const angleC = sl.length >= 3 ? -Math.atan(median(sl)) * 180 / Math.PI : angle;\n      let info = blocks.map(cs => buildBlock(cs, px, py, RX, RY, bin, W, H)).filter(b => b.rows.length >= 3);\n      if (!info.length) return null;\n      // the answer area = blocks whose tops line up; pick the largest such group\n      info.forEach(b => { b.top = median(b.rows[0].bubbles.map(q => q.y)); });\n      let bestG = null;\n      for (const b0 of info) {\n        const grp = info.filter(b => Math.abs(b.top - b0.top) <= py * 3);\n        const tot = grp.reduce((t, b) => t + b.rows.length, 0);\n        if (!bestG || tot > bestG.tot) bestG = { grp, tot };\n      }\n      const blocksOut = bestG.grp.sort((a, b) => a.xm - b.xm);\n      return { blocks: blocksOut, total: bestG.tot, px, py, RX, RY, angle: angleC };\n    }\n\n    // fill measurement\n    const all = [];\n    for (const b of good) for (const row of b.rows) for (const bub of row.bubbles) { bub.v = fillValue(dr, W, H, bub.x, bub.y, RX, RY); bub.wl = whiteAt(wb, bub.x, bub.y); all.push(bub.v); }\n    const e = pct(all, 0.3);\n    // local empty baseline: per block & option column, from neighbouring rows' bubbles that are NOT the row's dominant mark\n    for (const b of good) {\n      const nr = b.rows.length;\n      for (const row of b.rows) for (const q of row.bubbles) {\n        const others = row.bubbles.filter(o => o !== q).map(o => o.v);\n        q.dom = q.v - median(others) > 0.22;\n      }\n      for (let ci = 0; ci < nOpt; ci++) for (let r = 0; r < nr; r++) {\n        const vals = [];\n        for (let k = Math.max(0, r - 6); k <= Math.min(nr - 1, r + 6); k++) if (k !== r && !b.rows[k].bubbles[ci].dom) vals.push(b.rows[k].bubbles[ci].v);\n        b.rows[r].bubbles[ci].base = vals.length >= 3 ? median(vals) : e;\n      }\n    }\n    const tops = [];\n    for (const b of good) for (const row of b.rows) tops.push(Math.max(...row.bubbles.map(q => q.v - q.base)));\n    const strong = tops.filter(t => t > 0.25);\n    const f = strong.length >= 3 ? pct(strong, 0.6) : 0.5;\n    const scale = Math.max(0.2, f);\n\n    const wlMed = median(good.flatMap(b => b.rows.flatMap(r => r.bubbles.map(q => q.wl))));\n    const questions = [];\n    let qn = opts.startNumber || 1;\n    for (const b of good) for (const row of b.rows) {\n      const s = row.bubbles.map(q => Math.max(0, (q.v - q.base) / scale));\n      row.bubbles.forEach((q, k) => q.s = s[k]);\n      row.dim = Math.min(...row.bubbles.map(q => q.wl)) < wlMed * 0.72;\n      questions.push(classify(qn++, s, opts, row));\n    }\n    let minx = W, miny = H, maxx = 0, maxy = 0;\n    for (const b of good) for (const row of b.rows) for (const q of row.bubbles) { minx = Math.min(minx, q.x - R); maxx = Math.max(maxx, q.x + R); miny = Math.min(miny, q.y - R); maxy = Math.max(maxy, q.y + R); }\n    const consistent = good.every(b => b.consistent);\n    // ink above vs below the grid: header (name etc.) should be above\n    const inkIn = (y0, y1) => { let s = 0, c = 0; for (let y = Math.max(0, Math.floor(y0)); y < Math.min(H, y1); y += 3) for (let x = Math.max(0, Math.floor(minx)); x < Math.min(W, maxx); x += 3) { s += bin[y * W + x]; c++; } return c ? s / c : 0; };\n    const gh = maxy - miny;\n    const headerAbove = inkIn(miny - gh * 0.25, miny - R) >= inkIn(maxy + R, maxy + gh * 0.25) * 0.8;\n    return { ok: true, synth: synthCount, W, H, R, RX, RY, px, py, angle, consistent, headerAbove, questions, gridBox: { x: minx, y: miny, w: maxx - minx, h: maxy - miny }, blocks: good.map(b => b.rows.length), bdbg: good.map(b => b.dbg), stats: { empty: e, full: f, cands: cands.length } };\n  }\n\n  function buildBlock(cs, px, pyG, RX, RY, bin, W, H) {\n    const nOpt = cs.length, R = RY;\n    // this block's own row pitch (blocks can have wider row spacing)\n    const stp = []; for (const c of cs) for (let k = 1; k < c.pts.length; k++) { const d = c.pts[k].y - c.pts[k - 1].y; if (d > pyG * 0.6 && d < pyG * 2.6) stp.push(d); }\n    const py0 = stp.length >= 4 ? median(stp) : pyG;\n    const py = py0;\n    const evidence = (x, y) => {\n      let best = { sc: 0, x, y };\n      for (let dy = -0.3; dy <= 0.31; dy += 0.15) for (let dx = -0.3; dx <= 0.31; dx += 0.15) {\n        const xx = x + dx * RX, yy = y + dy * RY;\n        const sc = circleScore(bin, W, H, xx, yy, RX, RY);\n        if (sc > best.sc + 1e-9) best = { sc, x: xx, y: yy };\n      }\n      return best;\n    };\n    // 1) each column -> ordered sequence with internal gaps filled and ends extended\n    const seqs = cs.map(c => {\n      const P = c.pts.map(p => ({ x: p.x, y: p.y, det: true }));\n      const steps = []; for (let k = 1; k < P.length; k++) { const d = P[k].y - P[k - 1].y; if (d < py * 1.4) steps.push(d); }\n      const lp = steps.length >= 3 ? median(steps) : py;\n      const out = [P[0]];\n      for (let k = 1; k < P.length; k++) {\n        const a = P[k - 1], b = P[k], m = Math.round((b.y - a.y) / lp);\n        for (let t = 1; t < m; t++) {\n          const xg = a.x + (b.x - a.x) * t / m, yg = a.y + (b.y - a.y) * t / m;\n          const ev = evidence(xg, yg);\n          out.push(ev.sc >= 0.7 ? { x: ev.x, y: ev.y, det: false, ev: ev.sc } : { x: xg, y: yg, det: false, ev: ev.sc });\n        }\n        out.push(b);\n      }\n      // extend ends following the column's own local direction\n      for (const dir of [-1, 1]) {\n        for (let guard = 0; guard < 8 && out.length >= 2; guard++) {\n          const e1 = dir < 0 ? out[0] : out[out.length - 1], e2 = dir < 0 ? out[1] : out[out.length - 2];\n          let dx = e1.x - e2.x, dy = e1.y - e2.y; const L = Math.hypot(dx, dy) || 1;\n          const st = Math.max(lp * 0.85, Math.min(lp * 1.15, L));\n          const ev = evidence(e1.x + dx / L * st, e1.y + dy / L * st);\n          if (ev.sc < 0.86) break;\n          const np = { x: ev.x, y: ev.y, det: false, ev: ev.sc };\n          if (dir < 0) out.unshift(np); else out.push(np);\n        }\n      }\n      return out;\n    });\n    // 2) align neighbouring columns with a monotonic sequence alignment (DP),\n    //    where the expected vertical offset (slant) between the two columns is a smooth function of y.\n    const align = (A, Bq, slantAt) => {\n      const n = A.length, m = Bq.length, NEG = -1e9;\n      const S = Array.from({ length: n + 1 }, () => new Float64Array(m + 1));\n      const T = Array.from({ length: n + 1 }, () => new Int8Array(m + 1));\n      for (let i = 1; i <= n; i++) for (let j = 1; j <= m; j++) {\n        let best = S[i - 1][j], t = 1;\n        if (S[i][j - 1] > best) { best = S[i][j - 1]; t = 2; }\n        const c = Math.abs(Bq[j - 1].y - A[i - 1].y - slantAt(A[i - 1].y)) / py;\n        if (c < 0.42) { const v = S[i - 1][j - 1] + (1 - c); if (v > best) { best = v; t = 3; } }\n        S[i][j] = best; T[i][j] = t;\n      }\n      const pairs = []; let i = n, j = m;\n      while (i > 0 && j > 0) { const t = T[i][j]; if (t === 3) { pairs.push([i - 1, j - 1]); i--; j--; } else if (t === 1) i--; else j--; }\n      return pairs.reverse();\n    };\n    const smoothSlant = (A, Bq, pairs) => {\n      if (pairs.length < 4) return () => 0;\n      const ys = pairs.map(([i]) => A[i].y), ds = pairs.map(([i, j]) => Bq[j].y - A[i].y);\n      // robust: running median then quadratic fit\n      const md = ds.map((_, k) => median(ds.slice(Math.max(0, k - 3), k + 4)));\n      return fitQuad(ys, md);\n    };\n    const links = []; // per column pair: map from index in col ci to index in col ci+1\n    const slants = [];\n    for (let ci = 0; ci + 1 < nOpt; ci++) {\n      const A = seqs[ci], Bq = seqs[ci + 1];\n      let sl = () => 0, pairs = align(A, Bq, sl);\n      for (let it = 0; it < 3; it++) { sl = smoothSlant(A, Bq, pairs); pairs = align(A, Bq, sl); }\n      const mp = new Map(pairs); links.push(mp); slants.push(sl);\n    }\n    // 3) rows = chains through the links; unmatched elements start/continue their own chain\n    const used = seqs.map(q => new Uint8Array(q.length));\n    const chains = [];\n    for (let ci = 0; ci < nOpt; ci++) for (let k = 0; k < seqs[ci].length; k++) {\n      if (used[ci][k]) continue;\n      const mem = new Array(nOpt).fill(null);\n      let c = ci, idx = k;\n      while (c < nOpt && idx !== undefined && !used[c][idx]) { used[c][idx] = 1; mem[c] = seqs[c][idx]; idx = c + 1 < nOpt ? links[c].get(idx) : undefined; c++; }\n      chains.push(mem);\n    }\n    // A-equivalent y of a chain: undo the cumulative slant to column 0\n    const toA = (c, y) => { let yy = y; for (let k = c - 1; k >= 0; k--) yy -= slants[k](yy); return yy; };\n    const fromA = (c, y) => { let yy = y; for (let k = 0; k < c; k++) yy += slants[k](yy); return yy; };\n    for (const ch of chains) { const v = []; ch.forEach((p, c) => p && v.push(toA(c, p.y))); ch.u = median(v); ch.n = v.length; }\n    chains.sort((p, q) => p.u - q.u);\n    // merge chains with disjoint columns that sit on the same row\n    const rowsRaw = [];\n    for (const ch of chains) {\n      const last = rowsRaw[rowsRaw.length - 1];\n      if (last && Math.abs(ch.u - last.u) < py * 0.4 && ch.every((p, c) => !p || !last[c])) {\n        ch.forEach((p, c) => { if (p) last[c] = p; }); const v = []; last.forEach((p, c) => p && v.push(toA(c, p.y))); last.u = median(v); last.n = v.length;\n      } else rowsRaw.push(ch);\n    }\n    let rows = [];\n    let consistent = true;\n    for (const rr of rowsRaw) {\n      if (rr.n < 2) { // lone element: accept only if it lands exactly on the row rhythm between neighbours later\n        rr.lone = true;\n      }\n      const bubbles = rr.map((p, ci) => {\n        if (p) return p;\n        // predict from present members using column x-fit and slant\n        const yA = rr.u, yg = fromA(ci, yA), xg = cs[ci].fx(yg);\n        const ev = evidence(xg, yg);\n        return ev.sc >= 0.7 ? { x: ev.x, y: ev.y, det: false, ev: ev.sc } : { x: xg, y: yg, det: false, ev: ev.sc, guess: true };\n      });\n      rows.push({ u: rr.u, bubbles, lone: rr.lone, sup: bubbles.filter(b => b.det || (b.ev || 0) >= 0.86).length });\n    }\n    // drop lone rows that break the rhythm (closer than 0.6 pitch to a neighbour)\n    rows = rows.filter((r, k) => !(r.lone && ((k > 0 && r.u - rows[k - 1].u < py * 0.6) || (k + 1 < rows.length && rows[k + 1].u - r.u < py * 0.6))));\n    while (rows.length && rows[0].sup < nOpt - 1) rows.shift();\n    while (rows.length && rows[rows.length - 1].sup < nOpt - 1) rows.pop();\n    // consistency: row spacing must follow the pitch; every row needs most columns supported\n    for (let k = 1; k < rows.length; k++) {\n      const g = rows[k].u - rows[k - 1].u;\n      if (g < py * 0.6 || g > py * 1.45) consistent = false;\n    }\n    for (const r of rows) if (r.sup < nOpt - 1) r.weak = true;\n    const x0 = median(cs.map(c => c.xm));\n    return { xm: x0, rows, consistent, dbg: { lens: seqs.map(q => q.length), ys: seqs.map(q => q.map(p => Math.round(p.y) + (p.det ? '' : '*'))) } };\n  }\n\n  function fillValue(dr, W, H, cx, cy, RX, RY) {\n    // mean darkness inside the inner ellipse (62% of the bubble), away from the printed ring\n    const ax = RX * 0.62, ay = RY * 0.62;\n    let s = 0, c = 0;\n    const x0 = Math.max(0, Math.floor(cx - ax)), x1 = Math.min(W - 1, Math.ceil(cx + ax));\n    const y0 = Math.max(0, Math.floor(cy - ay)), y1 = Math.min(H - 1, Math.ceil(cy + ay));\n    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {\n      const dx = (x - cx) / ax, dy = (y - cy) / ay; if (dx * dx + dy * dy > 1) continue;\n      s += dr[y * W + x]; c++;\n    }\n    return c ? s / c / 255 : 0;\n  }\n\n  // Decide one question from normalized fill scores s[] (0 = empty level, 1 = typical filled bubble)\n  // Decide one question from normalized fill scores s[] (0 = empty level, 1 = typical filled bubble)\n  function decide(s, opts, dim) {\n    opts = Object.assign({ markT: 0.45, emptyT: 0.2, lenientT: 0.28 }, opts || {});\n    const MARK = opts.markT, EMPTY = opts.emptyT, LEN = opts.lenientT;\n    const idx = s.map((v, k) => k).sort((a, b) => s[b] - s[a]);\n    const s1 = s[idx[0]], s2 = s[idx[1]];\n    const L = 'ABCDEFGH';\n    let status, answer = null, conf;\n    const strong = idx.filter(k => s[k] >= MARK);\n    if (strong.length >= 2 && s2 >= Math.max(MARK, s1 * 0.45)) {\n      status = 'multiple'; answer = strong.filter(k => s[k] >= Math.max(MARK, s1 * 0.45)).map(k => L[k]).sort().join(''); conf = 60;\n    } else if (s1 >= MARK && s2 < EMPTY) {\n      status = 'marked'; conf = 75 + 25 * Math.min(1, (s1 - MARK) / 0.4) * Math.min(1, (EMPTY - s2) / EMPTY);\n    } else if (s1 >= 0.7 && s2 < 0.25 && s1 >= 4 * s2) {\n      status = 'marked'; conf = 70;\n    } else if (s1 >= LEN && s2 < 0.12 && s1 >= 3 * s2 && !dim) {\n      status = 'marked'; conf = 55 + 20 * Math.min(1, (s1 - LEN) / (MARK - LEN + 1e-6));\n    } else if (s1 >= EMPTY) {\n      status = 'review'; conf = Math.round(30 * Math.max(0, s1 - s2));\n    } else {\n      status = 'blank'; conf = 70 + 30 * Math.min(1, (EMPTY - s1) / EMPTY);\n    }\n    if (status !== 'blank' && status !== 'multiple') answer = L[idx[0]];\n    if (dim && status === 'marked' && s1 < 0.7) { status = 'review'; conf = 40; }\n    return { status, answer, conf: Math.round(conf) };\n  }\n  function classify(qn, s, opts, row) {\n    const d = decide(s, opts, row.dim);\n    return { q: qn, status: d.status, answer: d.answer, conf: d.conf, dim: !!row.dim, scores: s.map(v => Math.round(v * 100) / 100), pos: row.bubbles.map(b => ({ x: Math.round(b.x), y: Math.round(b.y), det: !!b.det })) };\n  }\n\n  function _debug(img){ const { W, H, bin } = prep(img);\n    const minS = Math.max(8, Math.round(Math.min(W, H) / 110)), maxS = Math.round(Math.min(W, H) / 12);\n    const cands = components(bin, W, H).filter(c => c.w >= minS && c.h >= minS && c.w <= maxS && c.h <= maxS && c.w / c.h > 0.72 && c.w / c.h < 1.38).map(c=>{const cx=(c.minx+c.maxx)/2,cy=(c.miny+c.maxy)/2,r=(c.w+c.h)/4;return {x:cx,y:cy,r,sc:circleScore(bin,W,H,cx,cy,r)}});\n    return {bin,cands}; }\n  // Browser helper: take any image/canvas, normalise size, auto deskew and orientation, then analyze.\n  function drawRot(src, sw, sh, deg, maxSide) {\n    const k = Math.min(1, maxSide / Math.max(sw, sh));\n    const w = sw * k, h = sh * k, a = deg * Math.PI / 180;\n    const W = Math.round(Math.abs(w * Math.cos(a)) + Math.abs(h * Math.sin(a))), H = Math.round(Math.abs(w * Math.sin(a)) + Math.abs(h * Math.cos(a)));\n    const c = typeof document !== 'undefined' ? document.createElement('canvas') : new OffscreenCanvas(W, H); c.width = W; c.height = H;\n    const x = c.getContext('2d', { willReadFrequently: true });\n    x.fillStyle = '#808080'; x.fillRect(0, 0, W, H);\n    x.translate(W / 2, H / 2); x.rotate(a); x.drawImage(src, -w / 2, -h / 2, w, h);\n    return c;\n  }\n  function analyzeImage(src, opts) {\n    opts = opts || {};\n    const sw = src.naturalWidth || src.width, sh = src.naturalHeight || src.height;\n    const native = Math.max(sw, sh);\n    const drop = r => { if (r && r.canvas) { r.canvas.width = 0; r.canvas.height = 0; r.canvas = null; } };\n    const run = (deg, side) => {\n      const c = drawRot(src, sw, sh, deg, side);\n      let id = c.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, c.width, c.height);\n      const r = analyze(id, opts); id = null; r.canvas = c; r.rot = deg; r.side = side; return r;\n    };\n    const fits = r => r && r.ok && (!opts.expect || r.blocks.join('+') === opts.expect);\n    const attempt = side => {\n      let r = run(base, side);\n      if (r.ok && Math.abs(r.angle) > 0.5 && Math.abs(r.angle) < 25) {\n        const r2 = run(base - r.angle, side);\n        if (r2.ok && (fits(r2) || (!fits(r) && r2.questions.length >= r.questions.length))) { drop(r); r = r2; } else drop(r2);\n      }\n      return r;\n    };\n    const better = (a, b) => { // is b better than a?\n      if (!b || !b.ok) return false; if (!a || !a.ok) return true;\n      if (fits(b) !== fits(a)) return fits(b);\n      if (b.consistent !== a.consistent) return b.consistent;\n      if ((b.synth || 0) !== (a.synth || 0)) return (b.synth || 0) < (a.synth || 0);\n      if (Math.abs(b.R - a.R) > 1.5 && b.questions.length === a.questions.length) return b.R > a.R;\n      return b.questions.length > a.questions.length;\n    };\n    const base = opts.rotate || 0;\n    // normal sheets read well at 1600px; sheets with small bubbles need more pixels.\n    // When the sheet layout is already known and a photo doesn't match it, try other sizes before giving up.\n    const sides = [Math.min(native, opts.maxSide || 1600)];\n    for (const s2 of [2400, 2000, 1800]) { const v = Math.min(native, s2); if (sides.every(x => Math.abs(x - v) > 120)) sides.push(v); }\n    let best = null;\n    for (let k = 0; k < sides.length; k++) {\n      if (k > 0) {\n        const needMore = !best || !best.ok || (opts.expect ? !fits(best) : (best.R < 12 || !best.consistent));\n        if (!needMore) break;\n        if (!opts.expect && k > 1) break; // without a known layout: at most one retry (bigger size)\n      }\n      const r = attempt(sides[k]);\n      if (!best || better(best, r)) { drop(best); best = r; } else drop(r);\n      if (fits(best) && best.consistent && !best.synth && best.R >= 12) break;\n    }\n    return best;\n  }\n  function _comps(img){ const { W, H, bin } = prep(img); return components(bin, W, H).filter(c=>c.w>4&&c.h>4); }\n  root.OMR = { _comps, analyze, analyzeImage, decide, _debug };\n})(typeof window !== 'undefined' ? window : globalThis);\n";
 </script>
 <script>
 {
 const STANDALONE = true;
+const POP_SRC = /*POP*/'';           // popunder ad script (website/APK only)
+const POP_EVERY_MIN = 30;            // show the popunder at most once per this many minutes per phone
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const L = 'ABCDE';
@@ -999,6 +1081,11 @@ if (!S || !S.tests || !S.tests.length) S = { tests: [newTest(1)], active: null, 
 if (!S.active || !S.tests.find(t => t.id === S.active)) S.active = S.tests[0].id;
 S.res = S.res || {}; S.ai = S.ai || { key: '', model: 'gemini-flash-lite-latest' };
 for (const t of S.tests) { if (!t.rule) t.rule = 'all'; if (!t.attempt) t.attempt = Math.ceil(t.n / 2); }
+// Saved OMR designs (shared by all tests). Any sheet is matched against these automatically.
+if (!S.tpls) S.tpls = [{ id: 'old', name: 'Old design', blocks: [33, 33, 34], opts: 4 }, { id: 'vk', name: 'Vidya Kunj', blocks: [15, 15, 15, 15, 15, 15, 10], opts: 4 }];
+for (const t of S.tests) if (t.layout && !S.tpls.some(x => x.opts === t.opts && x.blocks.join('+') === t.layout.join('+'))) S.tpls.push({ id: uid(), name: 'Design ' + (S.tpls.length + 1), blocks: t.layout.slice(), opts: t.opts });
+const layTxt = b => { const out = []; for (let i = 0; i < b.length;) { let j = i; while (j < b.length && b[j] === b[i]) j++; out.push(j - i > 1 ? `${b[i]}×${j - i}` : `${b[i]}`); i = j; } return out.join(' + '); };
+const tplOf = (blocks, opts) => blocks ? S.tpls.find(x => x.blocks.join('+') === blocks.join('+') && (!opts || x.opts === opts)) : null;
 const imgs = {};            // sheet id -> {url, k, W, H, RX, RY, nameImg}  (also kept in IndexedDB)
 const thumbs = {};          // sheet id -> small preview (also kept in IndexedDB)
 // IndexedDB: photos waiting to be checked (so a reload can resume), previews and checked-sheet images
@@ -1037,25 +1124,49 @@ const limitOf = t => t.rule === 'any' ? Math.min(t.attempt, t.n) : t.n;
 // ---------- tabs ----------
 const show = () => {
   const t = (location.hash || '#key').slice(1);
-  const v = ['key', 'check', 'report'].includes(t) ? t : 'key';
+  const v = ['key', 'check', 'report', 'about'].includes(t) ? t : 'key';
   document.querySelectorAll('section.view').forEach(s => s.classList.toggle('on', s.id === 'v-' + v));
   document.querySelectorAll('nav.tabs a').forEach(a => a.classList.toggle('on', a.dataset.t === v));
-  if (v === 'report') renderReport();
+  if (v === 'report') { renderReport(); maybePop(); }
   if (v === 'check') { closeDetail(); renderSheets(); }
 };
 addEventListener('hashchange', () => { show(); scrollTo(0, 0); });
+const OWNER_PHOTO = "data:image/jpeg;base64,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";
+if (OWNER_PHOTO) { const im = new Image(); im.alt = 'Ashish Maurya'; im.onload = () => { const ph = $('#ownerPh'); ph.textContent = ''; ph.appendChild(im); }; im.src = OWNER_PHOTO; }
+// Popunder: only on the Results page, never while sheets are being checked, at most once every POP_EVERY_MIN minutes
+let popLoaded = false;
+function maybePop() {
+  if (!STANDALONE || !POP_SRC || popLoaded || busy || queue.length) return;
+  let last = 0; try { last = +localStorage.getItem('omr-pop-at') || 0; } catch (e) { }
+  if (Date.now() - last < POP_EVERY_MIN * 60000) return;
+  popLoaded = true;
+  try { localStorage.setItem('omr-pop-at', String(Date.now())); } catch (e) { }
+  const sc = document.createElement('script'); sc.src = POP_SRC; sc.setAttribute('data-cfasync', 'false'); document.body.appendChild(sc);
+}
 
 // ---------- set up ----------
 function renderTestSel() { $('#testSel').innerHTML = S.tests.map(t => `<option value="${esc(t.id)}"${t.id === S.active ? ' selected' : ''}>${esc(t.name)}</option>`).join(''); }
+function renderTpls() {
+  const t = T();
+  $('#tplList').innerHTML = S.tpls.map(x => {
+    const q = x.blocks.reduce((a, b) => a + b, 0), used = Object.values(S.res).some(l => l.some(sh => sh.tpl === x.id));
+    return `<div class="tpl${x.opts !== t.opts ? ' off' : ''}" data-id="${esc(x.id)}"><input class="tname" value="${esc(x.name)}" aria-label="Design name" maxlength="40"><button class="btn small ghost tdel" title="Delete this design">Delete</button><span class="hint">${layTxt(x.blocks)} = <b>${q}</b> questions · ${'ABCDEFGH'.slice(0, x.opts).split('').join(' ')}${used ? ' · in use' : ''}</span></div>`;
+  }).join('') || '<p class="hint">No designs yet. The first full sheet you scan is saved as a design.</p>';
+}
+$('#tplList').addEventListener('change', e => { if (!e.target.classList.contains('tname')) return; const x = S.tpls.find(y => y.id === e.target.closest('.tpl').dataset.id); if (x) { x.name = e.target.value.trim().slice(0, 40) || x.name; saveNow(); renderSheets(); } });
+$('#tplList').addEventListener('click', e => {
+  const b = e.target.closest('.tdel'); if (!b) return;
+  if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Sure?'; setTimeout(() => { b.dataset.sure = ''; b.textContent = 'Delete'; }, 3000); return; }
+  S.tpls = S.tpls.filter(y => y.id !== b.closest('.tpl').dataset.id); saveNow(); renderTpls();
+  toast('Design deleted. Sheets already checked keep their results.');
+});
 function renderSettings() {
   const t = T();
   $('#guide').style.display = S.seenGuide ? 'none' : '';
   $('#tName').value = t.name; $('#tN').value = t.n; $('#tOpts').value = t.opts; $('#tPlus').value = t.plus; $('#tMinus').value = t.minus; $('#tMulti').value = t.multi;
   document.querySelectorAll('#strict button').forEach(b => b.classList.toggle('on', b.dataset.v === t.strict));
   renderRule();
-  $('#layoutLine').innerHTML = t.layout
-    ? `Sheet layout learned: <b>${t.layout.join(' + ')} = ${t.layout.reduce((a, b) => a + b, 0)} questions</b>. Every sheet must match it, so question numbers can never shift. Using a different OMR design for this test? <button class="btn small ghost" id="resetLayout">Reset layout</button>`
-    : 'Sheet layout: learned automatically from the first sheet you scan. Later sheets are matched against it.';
+  renderTpls();
   renderKey();
 }
 function renderRule() {
@@ -1159,13 +1270,38 @@ function regradeAll(full) { clearTimeout(regT); regT = setTimeout(() => { render
 
 // ---------- processing ----------
 const queue = []; let busy = false, done = 0, total = 0;
-function addFiles(files) {
+// Picked photos are copied into the app's own storage one by one, straight away:
+// phones (Android gallery / Google Photos) only lend the page a picked file for a short time.
+let importing = Promise.resolve();
+function addFiles(files, inputEl) {
   const t = T();
-  if (!t.key.slice(0, t.n).some(Boolean)) { toast('Fill the answer key first (step 1).'); location.hash = '#key'; return; }
-  for (const f of files) { const sh = { id: uid(), file: f.name || 'photo', state: 'wait', name: '', at: Date.now() }; R().unshift(sh); queue.push({ f, sh, tid: t.id }); total++; DB.put('pending', sh.id, { tid: t.id, file: f, tries: 0 }); }
-  saveNow(); renderSheets(); pump();
+  if (!t.key.slice(0, t.n).some(Boolean)) { toast('Fill the answer key first (step 1).'); location.hash = '#key'; if (inputEl) inputEl.value = ''; return; }
+  const tid = t.id;
+  const items = [...files].map(f => { const sh = { id: uid(), file: f.name || 'photo', state: 'wait', name: '', at: Date.now() }; R().unshift(sh); return { f, sh }; });
+  if (!items.length) return;
+  saveNow(); renderSheets();
+  importing = importing.then(async () => {
+    let n = 0;
+    for (const it of items) {
+      n++;
+      if (!busy) { $('#batchBar').style.display = 'flex'; $('#batchTxt').textContent = `Saving photos ${n} of ${items.length}…`; }
+      let blob = null;
+      for (let a = 0; a < 3 && !blob; a++) {
+        try { const buf = await it.f.arrayBuffer(); if (buf.byteLength) blob = new Blob([buf], { type: it.f.type || 'image/jpeg' }); }
+        catch (e) { await new Promise(r => setTimeout(r, 400)); }
+      }
+      it.f = null;
+      if (!blob) { it.sh.state = 'error'; it.sh.error = 'This photo could not be read from the gallery. Pick it again. If it is only in Google Photos (cloud), download it to the phone first.'; renderSheets(); continue; }
+      const stored = (await DB.put('pending', it.sh.id, { tid, file: blob, tries: 0 })) !== undefined;
+      queue.push({ f: stored ? null : blob, sh: it.sh, tid }); total++;
+      blob = null;
+      pump();
+    }
+    if (inputEl) inputEl.value = '';
+    saveNow(); renderSheets();
+  });
 }
-for (const id of ['#camIn', '#galIn', '#plainIn']) $(id).addEventListener('change', e => { addFiles([...e.target.files]); e.target.value = ''; });
+for (const id of ['#camIn', '#galIn', '#plainIn']) $(id).addEventListener('change', e => addFiles(e.target.files, e.target));
 const MAX_SIDE = 2400;
 // Read width/height (and EXIF rotation) from the file header without decoding the photo
 async function readDims(file) {
@@ -1212,7 +1348,8 @@ async function pump() {
     await new Promise(r => setTimeout(r, 60));
     const pend = await DB.get('pending', job.sh.id);
     if (pend) { pend.tries = (pend.tries || 0) + 1; await DB.put('pending', job.sh.id, pend); }
-    try { await processOne(job); } catch (e) { job.sh.state = 'error'; job.sh.error = 'Could not open this photo. Try again or take a new photo.'; }
+    if (!job.f && pend) job.f = pend.file;
+    try { if (!job.f) throw new Error('photo missing'); const nb = await processOne(job); if (nb) readName(job.sh, nb); } catch (e) { job.sh.state = 'error'; job.sh.error = 'Could not open this photo. Try again or take a new photo.'; }
     job.f = null; await DB.del('pending', job.sh.id);
     if (window.gc) try { window.gc(); } catch (e) { }
     done++; saveNow(); renderSheets(); if (openId === job.sh.id) renderDetail();
@@ -1221,43 +1358,136 @@ async function pump() {
   busy = false; $('#batchBar').style.display = 'none';
   if (total > 1) toast(`${done} sheets checked`); done = 0; total = 0;
 }
+// The heavy reading runs in a background worker (keeps the camera and the page smooth).
+// If a phone can't run the worker, the same code runs on the page instead.
+// Both return plain data: { ok, error, consistent, blocks, R, RX, RY, questions, full, thumb, nameBlob }
+async function readSheet(c, r) {
+  // c = the analysed (straightened) canvas, or the photo itself when reading failed
+  const mk = (w, h) => (typeof document !== 'undefined' ? Object.assign(document.createElement('canvas'), { width: w, height: h }) : new OffscreenCanvas(w, h));
+  const toBlob = (cv, q) => cv.convertToBlob ? cv.convertToBlob({ type: 'image/jpeg', quality: q }) : new Promise(res => cv.toBlob(res, 'image/jpeg', q));
+  const toUrl = async (cv, q) => { if (cv.toDataURL) return cv.toDataURL('image/jpeg', q); const b = await toBlob(cv, q); return new FileReaderSync().readAsDataURL(b); };
+  const free = cv => { cv.width = 0; cv.height = 0; };
+  const cw = c.width, ch = c.height, out = {};
+  const tc = mk(Math.round(cw * 140 / Math.max(cw, ch)), Math.round(ch * 140 / Math.max(cw, ch)));
+  tc.getContext('2d').drawImage(c, 0, 0, tc.width, tc.height); out.thumb = await toUrl(tc, 0.7); free(tc);
+  // header = everything above the answer area (the name is written there); when reading failed, the top quarter
+  const y1 = r && r.ok ? Math.max(10, r.gridBox.y - (r.RY || r.R)) : Math.round(ch * 0.27);
+  let nameImg = null;
+  if (y1 > 30) {
+    const nk = Math.min(1, 1100 / cw);
+    const nc = mk(Math.round(cw * nk), Math.round(y1 * nk));
+    nc.getContext('2d').drawImage(c, 0, 0, cw, y1, 0, 0, nc.width, nc.height);
+    nameImg = await toUrl(nc, 0.72); out.nameBlob = await toBlob(nc, 0.85); free(nc);
+  }
+  if (!r || !r.ok) { out.ok = false; out.error = (r && r.error) || 'The answer bubbles could not be found in this photo.'; return out; }
+  const k = Math.min(1, 1400 / Math.max(cw, ch));
+  const cc = mk(Math.round(cw * k), Math.round(ch * k));
+  cc.getContext('2d').drawImage(c, 0, 0, cc.width, cc.height);
+  out.full = { url: await toUrl(cc, 0.8), k, W: cc.width, H: cc.height, RX: (r.RX || r.R) * k, RY: (r.RY || r.R) * k };
+  if (nameImg) out.full.nameImg = nameImg;
+  free(cc);
+  out.ok = true; out.consistent = r.consistent; out.blocks = r.blocks; out.synth = r.synth || 0;
+  out.questions = r.questions.map(q => ({ q: q.q, scores: q.scores, dim: q.dim, pos: q.pos.map(p => [Math.round(p.x * k), Math.round(p.y * k)]) }));
+  return out;
+}
+function workerMain() {
+  self.onmessage = async e => {
+    const { id, blob, opts } = e.data;
+    let bmp = null;
+    try {
+      const dim = await readDims(blob);
+      try {
+        if (dim) { const k = Math.min(1, MAX_SIDE / Math.max(dim.w, dim.h)); bmp = await createImageBitmap(blob, { imageOrientation: 'from-image', resizeWidth: Math.round(dim.w * k), resizeHeight: Math.round(dim.h * k), resizeQuality: 'high' }); }
+        else bmp = await createImageBitmap(blob, { imageOrientation: 'from-image' });
+      } catch (err) { postMessage({ id, fail: 'decode' }); return; }
+      if (Math.max(bmp.width, bmp.height) > MAX_SIDE * 1.2) { postMessage({ id, fail: 'decode' }); bmp.close(); return; }
+      const r = analyzeMulti(bmp, opts);
+      let src = r && r.canvas;
+      if (!src) { src = new OffscreenCanvas(bmp.width, bmp.height); src.getContext('2d').drawImage(bmp, 0, 0); }
+      const out = await readSheet(src, r);
+      src.width = 0; src.height = 0; bmp.close();
+      postMessage(Object.assign({ id }, out));
+    } catch (err) { if (bmp) try { bmp.close(); } catch (e2) { } postMessage({ id, fail: 'error', msg: String(err && err.message || err) }); }
+  };
+}
+let W8 = null, w8dead = false, w8n = 0; const w8cb = {};
+function getWorker() {
+  if (W8 || w8dead || typeof Worker === 'undefined' || typeof OffscreenCanvas === 'undefined') return W8;
+  try {
+    const src = ENGINE_SRC + '\n' + readDims.toString() + '\n' + readSheet.toString() + '\n' + analyzeMulti.toString() + '\nconst MAX_SIDE=' + MAX_SIDE + ';\n(' + workerMain.toString() + ')();';
+    W8 = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+    W8.onmessage = e => { const cb = w8cb[e.data.id]; delete w8cb[e.data.id]; if (cb) cb(e.data); };
+    W8.onerror = ev => { try { ev.preventDefault(); } catch (e) { } w8dead = true; const w = W8; W8 = null; try { w.terminate(); } catch (e) { } for (const k in w8cb) { const cb = w8cb[k]; delete w8cb[k]; cb({ fail: 'worker' }); } };
+  } catch (e) { w8dead = true; W8 = null; }
+  return W8;
+}
+// Read a sheet against every saved OMR design. A plain read that already matches a design is used as is;
+// otherwise each design is tried as the expected layout and the cleanest full match wins.
+function analyzeMulti(src, opts) {
+  const list = opts.expects || [];
+  const kill = r => { if (r && r.canvas) { r.canvas.width = 0; r.canvas.height = 0; r.canvas = null; } };
+  const lay = r => (r && r.ok ? r.blocks.join('+') : '');
+  const base = OMR.analyzeImage(src, Object.assign({}, opts, { expect: null }));
+  if (base && base.ok && base.consistent && !base.synth && list.includes(lay(base))) return base;
+  let best = null;
+  // designs with the same number of questions as the plain read first, then the rest
+  const tot = s => s.split('+').reduce((a, b) => a + +b, 0), bt = base && base.ok ? base.questions.length : 0;
+  const order = list.slice().sort((a, b) => Math.abs(tot(a) - bt) - Math.abs(tot(b) - bt));
+  for (const e of order) {
+    const r = OMR.analyzeImage(src, Object.assign({}, opts, { expect: e }));
+    if (r && r.ok && lay(r) === e && r.consistent && (!best || (r.synth || 0) < (best.synth || 0) || ((r.synth || 0) === (best.synth || 0) && r.R > best.R))) { kill(best); best = r; }
+    else kill(r);
+    if (best && !best.synth) break;
+  }
+  if (best) { kill(base); return best; }
+  return base;
+}
+async function analyzeLocal(f, opts) {
+  const src = await decode(f);
+  const r = analyzeMulti(src, opts);
+  let c = r && r.canvas;
+  if (!c) { c = document.createElement('canvas'); c.width = src.width; c.height = src.height; c.getContext('2d').drawImage(src, 0, 0); }
+  if (src.close) src.close(); else if (src.width) { src.width = 0; src.height = 0; }
+  const out = await readSheet(c, r);
+  c.width = 0; c.height = 0; if (r) r.canvas = null;
+  return out;
+}
+async function analyzeAny(f, opts) {
+  const w = getWorker();
+  if (w) {
+    const id = ++w8n;
+    const res = await new Promise(res => { w8cb[id] = res; w.postMessage({ id, blob: f, opts }); });
+    if (!res.fail) return res;
+    if (res.fail === 'error' && !w8dead) throw new Error(res.msg);
+  }
+  return analyzeLocal(f, opts);                                        // no worker, or the worker could not open this photo
+}
 async function processOne({ f, sh, tid }) {
   const t = S.tests.find(x => x.id === tid); if (!t) return;
-  const src = await decode(f);
-  const r = OMR.analyzeImage(src, Object.assign({ options: t.opts, expect: t.layout ? t.layout.join('+') : null }, STRICT[t.strict]));
-  if (src.close) src.close(); else if (src.width) { src.width = 0; src.height = 0; }
-  if (!r.ok) { sh.state = 'error'; sh.error = r.error; if (r.canvas) { r.canvas.width = 0; r.canvas.height = 0; } return; }
-  const c = r.canvas, k = Math.min(1, 1400 / Math.max(c.width, c.height));
-  const cc = document.createElement('canvas'); cc.width = Math.round(c.width * k); cc.height = Math.round(c.height * k);
-  cc.getContext('2d').drawImage(c, 0, 0, cc.width, cc.height);
-  const full = { url: cc.toDataURL('image/jpeg', 0.8), k, W: cc.width, H: cc.height, RX: (r.RX || r.R) * k, RY: (r.RY || r.R) * k };
-  cc.width = 0; cc.height = 0;
-  thumbs[sh.id] = (() => { const tc = document.createElement('canvas'); const tk = 140 / Math.max(c.width, c.height); tc.width = Math.round(c.width * tk); tc.height = Math.round(c.height * tk); tc.getContext('2d').drawImage(c, 0, 0, tc.width, tc.height); return tc.toDataURL('image/jpeg', 0.7); })();
-  // header = everything above the answer area (the name is written there)
-  const gb = r.gridBox, y1 = Math.max(10, gb.y - (r.RY || r.R));
-  let nameBlob = null;
-  if (y1 > 30) {
-    const nk = Math.min(1, 1100 / c.width);
-    const nc = document.createElement('canvas'); nc.width = Math.round(c.width * nk); nc.height = Math.round(y1 * nk);
-    nc.getContext('2d').drawImage(c, 0, 0, c.width, y1, 0, 0, nc.width, nc.height);
-    full.nameImg = nc.toDataURL('image/jpeg', 0.72);
-    nameBlob = await new Promise(res => nc.toBlob(res, 'image/jpeg', 0.85));
-    nc.width = 0; nc.height = 0;
-  }
-  DB.put('full', sh.id, full); DB.put('thumb', sh.id, thumbs[sh.id]);
-  if (openId === sh.id) imgs[sh.id] = full; // others are loaded from storage when opened
-  c.width = 0; c.height = 0; r.canvas = null;
-  const blocks = r.blocks, totalQ = blocks.reduce((a, b) => a + b, 0);
-  sh.blocks = blocks;
-  sh.qs = r.questions.map(q => ({ q: q.q, scores: q.scores, dim: q.dim, pos: q.pos.map(p => [Math.round(p.x * k), Math.round(p.y * k)]) }));
+  const tpls = S.tpls.filter(x => x.opts === t.opts);
+  const r = await analyzeAny(f, Object.assign({ options: t.opts, expects: tpls.map(x => x.blocks.join('+')) }, STRICT[t.strict]));
+  if (r.thumb) { thumbs[sh.id] = r.thumb; DB.put('thumb', sh.id, r.thumb); }
+  if (!r.ok) { sh.state = 'error'; sh.error = r.error; return r.nameBlob; }
+  DB.put('full', sh.id, r.full);
+  if (openId === sh.id) imgs[sh.id] = r.full; // others are loaded from storage when opened
+  const blocks = r.blocks, totalQ = blocks.reduce((a, b) => a + b, 0), lay = blocks.join('+');
+  sh.blocks = blocks; sh.qs = r.questions;
+  let tp = tpls.find(x => x.blocks.join('+') === lay);
+  // a read that is only a piece of a saved design (a column cut off or not found) is never taken as a new design
+  const partOf = x => { const a = x.blocks.join(','), b = blocks.join(','); return blocks.length < x.blocks.length && (',' + a + ',').includes(',' + b + ','); };
+  const names = tpls.map(x => `${x.name} (${layTxt(x.blocks)})`).join(', ');
   if (!r.consistent) { sh.state = 'error'; sh.error = 'Some rows could not be read clearly (the sheet looks bent or tilted). Lay the sheet flat and take the photo again.'; }
-  else if (t.layout && t.layout.join('+') !== blocks.join('+')) { sh.state = 'error'; sh.error = `This photo shows ${blocks.join(' + ')} rows, but this test's sheets have ${t.layout.join(' + ')}. Stopped so question numbers can't shift. Take the photo again with the whole sheet visible. If this test uses a different OMR design, reset the layout in step 1.`; }
-  else if (totalQ < t.n) { sh.state = 'error'; sh.error = `Only ${totalQ} questions were found on this sheet, but the test has ${t.n}. Make sure the whole sheet is in the photo, or correct "Total questions" in step 1.`; }
+  else if (!tp && (r.synth || tpls.some(partOf) || totalQ < t.n)) { sh.state = 'error'; sh.error = `This photo shows ${layTxt(blocks)} rows, which doesn't match any saved OMR design${names ? ': ' + names : ''}. Stopped so question numbers can't shift. Take the photo again with the whole sheet visible.`; }
+  else if (totalQ < t.n) { sh.state = 'error'; sh.error = `This sheet (${tp.name}) has ${totalQ} questions, but the test has ${t.n}. Use a bigger OMR sheet, or correct "Total questions" in step 1.`; }
   else {
-    sh.state = 'ok'; sh.error = '';
-    if (!t.layout) { t.layout = blocks.slice(); if (t.id === S.active) renderSettings(); toast(`Sheet layout learned: ${blocks.join(' + ')} = ${totalQ} questions`, 4000); }
+    if (!tp) {
+      tp = { id: uid(), name: 'Design ' + (S.tpls.length + 1), blocks: blocks.slice(), opts: t.opts }; S.tpls.push(tp);
+      if (t.id === S.active) renderSettings();
+      toast(`New OMR design saved: ${layTxt(blocks)} = ${totalQ} questions. You can rename it in step 1.`, 5000);
+    }
+    sh.state = 'ok'; sh.error = ''; sh.tpl = tp.id;
   }
-  if (nameBlob) readName(sh, nameBlob);
+  return r.nameBlob;
 }
 
 // ---------- automatic names ----------
@@ -1272,15 +1502,51 @@ let sampleFn = null, nameQ = Promise.resolve(), lastAi = 0;
   } catch (e) { }
 })();
 const blobB64 = b => new Promise(res => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.readAsDataURL(b); });
-async function gemini(blob) {
-  const key = S.ai.key, model = (S.ai.model || 'gemini-flash-lite-latest').trim();
+// Gemini keys (up to 2): used in turn; a key that hits its limit or fails is skipped and the other carries on
+S.ai.keys = Array.isArray(S.ai.keys) ? S.ai.keys : [S.ai.key || '', '']; delete S.ai.key;
+S.ai.ok = Array.isArray(S.ai.ok) ? S.ai.ok : [!!S.ai.ok, false];
+S.ai.use = S.ai.use || {}; S.ai.out = S.ai.out || {}; S.ai.next = S.ai.next || 0;
+const quotaDay = () => { try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles' }).format(new Date()); } catch (e) { return new Date(Date.now() - 8 * 3600e3).toISOString().slice(0, 10); } }; // Google resets free limits at midnight Pacific time
+{ const d = quotaDay(); for (const o of [S.ai.use, S.ai.out]) for (const k in o) if (!k.startsWith(d)) delete o[k]; }
+const keyAt = i => (S.ai.keys[i] || '').trim();
+const lastAiK = [0, 0], coolUntil = [0, 0];
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function gemini(blob, key) {
+  const model = (S.ai.model || 'gemini-flash-lite-latest').trim();
   const body = { contents: [{ parts: [{ text: NAME_PROMPT }, { inline_data: { mime_type: 'image/jpeg', data: await blobB64(blob) } }] }], generationConfig: { temperature: 0, responseMimeType: 'application/json' } };
   const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   const j = await res.json().catch(() => ({}));
   if (!res.ok) { const e = new Error((j.error && j.error.message) || ('HTTP ' + res.status)); e.status = res.status; throw e; }
   return ((j.candidates || [])[0]?.content?.parts || []).map(p => p.text || '').join('');
 }
-const aiReady = () => (STANDALONE && S.ai.key) || (!STANDALONE && sampleFn);
+async function geminiAny(blob) {
+  let lastErr = null;
+  for (let round = 0; round < 6; round++) {
+    const day = quotaDay();
+    const usable = [0, 1].map(d => (S.ai.next + d) % 2).filter(i => keyAt(i) && !S.ai.out[day + '_' + i]);
+    if (!usable.length) break;
+    const ready = usable.filter(i => coolUntil[i] <= Date.now());
+    if (!ready.length) { await sleep(Math.min(...usable.map(i => coolUntil[i])) - Date.now() + 200); continue; }
+    const i = ready[0];
+    const wait = lastAiK[i] + 4500 - Date.now(); if (wait > 0) await sleep(wait); // stay under ~13 requests per minute per key
+    lastAiK[i] = Date.now();
+    try {
+      const t = await gemini(blob, keyAt(i));
+      S.ai.next = (i + 1) % 2; S.ai.use[day + '_' + i] = (S.ai.use[day + '_' + i] || 0) + 1; renderKeyStats();
+      return t;
+    } catch (e) {
+      lastErr = e;
+      const other = keyAt(1 - i) ? ` → using Key ${2 - i}` : '';
+      if (e.status === 429 && /day/i.test(e.message || '')) { S.ai.out[day + '_' + i] = 'limit'; toast(`Key ${i + 1} reached today's limit${other}`, 4000); }
+      else if (e.status === 429) coolUntil[i] = Date.now() + 60000;            // per-minute limit: rest this key for a minute
+      else if (e.status === 400 || e.status === 401 || e.status === 403) { S.ai.out[day + '_' + i] = 'invalid'; toast(`Key ${i + 1} is not working${other}`, 4000); }
+      else coolUntil[i] = Date.now() + 15000;                                 // network or server hiccup
+      save(); renderKeyStats();
+    }
+  }
+  throw lastErr || Object.assign(new Error('No working key'), { status: 429 });
+}
+const aiReady = () => (STANDALONE && (keyAt(0) || keyAt(1))) || (!STANDALONE && sampleFn);
 function readName(sh, blob) {
   if (!aiReady()) return;
   sh.nameBusy = true;
@@ -1289,44 +1555,56 @@ function readName(sh, blob) {
     renderSheets();
     let text = '';
     try {
-      if (STANDALONE) {
-        for (let attempt = 0; attempt < 2; attempt++) {
-          const wait = lastAi + 4500 - Date.now(); if (wait > 0) await new Promise(r => setTimeout(r, wait));
-          lastAi = Date.now();
-          try { text = await gemini(blob); break; }
-          catch (e) { if (e.status === 429 && attempt === 0) { await new Promise(r => setTimeout(r, 30000)); continue; } throw e; }
-        }
-      } else if (sampleFn) {
-        const res = await sampleFn(NAME_PROMPT, { images: [blob], modelTier: 'quick' }); text = (res && res.text) || '';
-      }
+      if (STANDALONE) text = await geminiAny(blob);
+      else if (sampleFn) { const res = await sampleFn(NAME_PROMPT, { images: [blob], modelTier: 'quick' }); text = (res && res.text) || ''; }
       const m = text.match(/\{[\s\S]*\}/);
       if (m) { const j = JSON.parse(m[0]); if (!sh.name && j.name) { sh.name = String(j.name).slice(0, 60); sh.nameAuto = true; } }
       if (!sh.name) sh.nameNote = 'The name could not be read clearly. Please type it.';
     } catch (e) {
-      sh.nameNote = e && e.status === 429 ? 'Daily/minute limit of the free Gemini key reached. Please type the name.' : 'Automatic name reading failed. Please type the name.';
+      sh.nameNote = e && e.status === 429 ? 'Today\'s limit of your Gemini key(s) is used up. Please type the name.' : 'Automatic name reading failed. Please type the name.';
       if (e && (e.code === 'not_granted' || e.code === 'unavailable')) sampleFn = null;
     }
     sh.nameBusy = false; save(); renderSheets(); if (openId === sh.id) renderDetail();
   });
 }
+function renderKeyStats() {
+  if (!STANDALONE) return;
+  const day = quotaDay();
+  for (const i of [0, 1]) {
+    const el = $('#aiStat' + i); if (!el) continue;
+    if (!keyAt(i)) { el.textContent = i ? 'Not added.' : 'No key: you will type student names yourself.'; el.style.color = ''; continue; }
+    const used = S.ai.use[day + '_' + i] || 0, out = S.ai.out[day + '_' + i];
+    el.textContent = (out === 'invalid' ? '✗ Not working (check the key). ' : out === 'limit' ? '⏸ Today\'s limit reached. ' : S.ai.ok[i] ? '✓ Working. ' : 'Saved. ') + `Used today: ${used} sheet${used === 1 ? '' : 's'}.`;
+    el.style.color = out ? 'var(--warn)' : S.ai.ok[i] ? 'var(--ok)' : '';
+  }
+}
 function renderAi() {
   if (!STANDALONE) return;
   $('#aiCard').style.display = '';
-  $('#aiKey').value = S.ai.key || ''; $('#aiModel').value = S.ai.model || 'gemini-flash-lite-latest';
-  $('#aiStatus').textContent = S.ai.key ? (S.ai.ok ? '✓ Key saved and working. Names will be read automatically.' : 'Key saved.') : 'No key: you will type student names yourself.';
+  $('#aiKey0').value = keyAt(0); $('#aiKey1').value = keyAt(1); $('#aiModel').value = S.ai.model || 'gemini-flash-lite-latest';
+  $('#aiStatus').textContent = (keyAt(0) || keyAt(1)) ? 'The daily count restarts at about 1:30 PM India time (when Google resets its limits).' : '';
+  renderKeyStats();
 }
 if (STANDALONE) {
   $('#aiSave').addEventListener('click', async () => {
-    S.ai.key = $('#aiKey').value.trim(); S.ai.model = $('#aiModel').value.trim() || 'gemini-flash-lite-latest'; S.ai.ok = false; saveNow();
-    if (!S.ai.key) { renderAi(); return; }
-    $('#aiStatus').textContent = 'Testing the key…';
-    try {
-      const c = document.createElement('canvas'); c.width = 320; c.height = 60; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 320, 60); x.fillStyle = '#000'; x.font = '24px sans-serif'; x.fillText('Name: Test Student', 10, 38);
-      const b = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.9)); lastAi = Date.now();
-      await gemini(b); S.ai.ok = true; saveNow(); renderAi();
-    } catch (e) { $('#aiStatus').textContent = '✗ The key did not work: ' + (e.message || 'unknown error') + '. Check the key and the model name.'; }
+    S.ai.keys = [$('#aiKey0').value.trim(), $('#aiKey1').value.trim()]; S.ai.model = $('#aiModel').value.trim() || 'gemini-flash-lite-latest'; S.ai.ok = [false, false];
+    const day = quotaDay(); for (const i of [0, 1]) delete S.ai.out[day + '_' + i];
+    saveNow(); renderAi();
+    if (!keyAt(0) && !keyAt(1)) return;
+    $('#aiStatus').textContent = 'Testing…';
+    const c = document.createElement('canvas'); c.width = 320; c.height = 60; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 320, 60); x.fillStyle = '#000'; x.font = '24px sans-serif'; x.fillText('Name: Test Student', 10, 38);
+    const b = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.9));
+    const errs = {};
+    for (const i of [0, 1]) {
+      if (!keyAt(i)) continue;
+      try { lastAiK[i] = Date.now(); await gemini(b, keyAt(i)); S.ai.ok[i] = true; }
+      catch (e) { S.ai.ok[i] = false; errs[i] = e.message || 'unknown error'; }
+    }
+    saveNow(); renderAi();
+    for (const i in errs) { const el = $('#aiStat' + i); el.textContent = '✗ Did not work: ' + errs[i]; el.style.color = 'var(--bad)'; }
+    if (S.ai.ok.some(Boolean)) toast('Saved. Names will be read automatically.');
   });
-  $('#aiDel').addEventListener('click', () => { S.ai.key = ''; S.ai.ok = false; saveNow(); renderAi(); });
+  document.addEventListener('click', e => { const b = e.target.closest('[data-delkey]'); if (!b) return; const i = +b.dataset.delkey; S.ai.keys[i] = ''; S.ai.ok[i] = false; saveNow(); renderAi(); });
 }
 
 // ---------- sheet list ----------
@@ -1344,15 +1622,16 @@ function keyBanner() {
   $('#scanTitle').textContent = `Scan sheets for "${t.name}"`;
 }
 function renderSheets() {
-  const t = T(), list = R(); keyBanner();
+  const t = T(), list = R(); keyBanner(); rows();
   $('#sheets').innerHTML = list.map(sh => {
     const tb = thumbs[sh.id] || sh.thumb; const im = tb ? `<img src="${esc(tb)}" alt="">` : `<span class="ph"></span>`;
     let mid, right = '';
     if (sh.state === 'wait' || sh.state === 'proc') { mid = `<div class="nm">${esc(sh.file)}</div><div class="hint">${sh.state === 'proc' ? 'Checking…' : 'Waiting in line'}</div>`; right = sh.state === 'proc' ? '<span class="spin"></span>' : ''; }
-    else if (sh.state === 'error') { mid = `<div class="nm">${esc(sh.name || sh.file)}</div><div class="err">${esc(sh.error)}</div>`; right = '<span class="chip c-bad">Add again</span>'; }
+    else if (sh.state === 'error') { mid = `<div class="nm">${sh.name ? esc(sh.name) : (sh.nameBusy ? '<span class="hint">Reading name…</span>' : esc(sh.file))}</div><div class="err">${esc(sh.error)}</div>`; right = '<span class="chip c-bad">Add again</span>'; }
     else {
       const g = grade(t, sh);
-      mid = `<div class="nm">${sh.name ? esc(sh.name) : (sh.nameBusy ? '<span class="hint">Reading name…</span>' : '<span class="hint" style="color:var(--print)">+ Add student name</span>')}</div><div class="chips">${chipsFor(g, t)}</div>`;
+      const tp = tplOf(sh.blocks); mid = `<div class="nm">${sh.name ? esc(sh.name) : (sh.nameBusy ? '<span class="hint">Reading name…</span>' : '<span class="hint" style="color:var(--print)">+ Add student name</span>')}</div><div class="chips">${chipsFor(g, t)}${tp ? `<span class="chip c-tpl">${esc(tp.name)}</span>` : ''}</div>`;
+      if (lastDup.has(sh.id)) mid += `<div class="chips"><span class="chip c-ign">Duplicate scan: counted once in results</span></div>`;
       right = `<div><div class="sc">${g.score}<small>/${g.max}</small></div><span class="go">${g.review.length ? 'Check now ›' : 'Open ›'}</span></div>`;
     }
     return `<button class="sheet" data-id="${esc(sh.id)}">${im}<div>${mid}</div>${right}</button>`;
@@ -1461,9 +1740,32 @@ $('#detail').addEventListener('click', e => {
 $('#detail').addEventListener('input', e => { if (e.target.id === 'nameIn') { const sh = R().find(s => s.id === openId); if (sh) { sh.name = e.target.value; sh.nameAuto = false; save(); } } });
 
 // ---------- results ----------
+// The same sheet scanned twice must count once. Two scans are the same student only if the names match
+// AND no question has two different clear answers (an unclear "to check" mark on one side doesn't count as a difference).
+// Two students with the same name will always differ somewhere, so both are kept.
+const normName = n => String(n || '').toLowerCase().replace(/\s+/g, ' ').trim();
+function answersOf(t, sh) { return sh.qs.slice(0, t.n).map(q => { const f = q._f || finalOf(t, q); return f.st === 'review' ? '?' : f.st === 'blank' ? '-' : f.st === 'multiple' ? 'M' : f.ans; }); }
+function dedupe(t, list) {
+  const keep = [], dupOf = new Map();
+  for (const r of list) {
+    const a = answersOf(t, r.s), nm = normName(r.s.name);
+    const twin = keep.find(k => normName(k.s.name) === nm && k._a.length === a.length && k._a.every((x, i) => x === a[i] || x === '?' || a[i] === '?'));
+    if (!twin) { r._a = a; keep.push(r); continue; }
+    // keep the clearer scan (fewer questions left to check); on a tie keep the newer scan
+    const better = (r.g.review.length < twin.g.review.length || (r.g.review.length === twin.g.review.length && (r.s.at || 0) > (twin.s.at || 0))) ? r : twin;
+    const worse = better === r ? twin : r;
+    if (better === r) { r._a = a; keep[keep.indexOf(twin)] = r; }
+    dupOf.set(worse.s.id, better.s.id);
+    for (const [k, v] of dupOf) if (v === worse.s.id) dupOf.set(k, better.s.id);
+  }
+  return { keep, dupOf };
+}
+let lastDup = new Map();
 function rows() {
   const t = T();
-  return R().filter(s => s.state === 'ok').map(s => ({ s, g: grade(t, s) })).sort((a, b) => b.g.score - a.g.score || (a.s.name || '').localeCompare(b.s.name || ''));
+  const all = R().filter(s => s.state === 'ok').map(s => ({ s, g: grade(t, s) }));
+  const { keep, dupOf } = dedupe(t, all); lastDup = dupOf;
+  return keep.sort((a, b) => b.g.score - a.g.score || (a.s.name || '').localeCompare(b.s.name || ''));
 }
 const ranked = rs => { let rank = 0, prev = null; return rs.map((r, i) => { if (r.g.score !== prev) { rank = i + 1; prev = r.g.score; } return rank; }); };
 function renderReport() {
@@ -1472,15 +1774,81 @@ function renderReport() {
   const sc = rs.map(r => r.g.score), avg = sc.length ? sc.reduce((a, b) => a + b, 0) / sc.length : 0;
   const pend = rs.reduce((a, r) => a + r.g.review.length, 0), errs = R().filter(s => s.state === 'error').length;
   $('#rStats').innerHTML = `<div class="stat"><b>${rs.length}</b><span>Sheets checked</span></div><div class="stat"><b>${sc.length ? Math.max(...sc) : '–'}</b><span>Highest marks</span></div><div class="stat"><b>${sc.length ? Math.round(avg * 10) / 10 : '–'}</b><span>Average marks</span></div><div class="stat"><b style="color:${pend ? 'var(--warn)' : 'var(--ok)'}">${pend}</b><span>Questions left to check</span></div>`;
-  $('#rNote').textContent = (errs ? `${errs} sheet(s) need a new photo (see step 2). ` : '') + (pend ? 'Unchecked questions count as 0 for now; marks update when you check them.' : '');
-  if (!rs.length) { $('#rTable').innerHTML = `<tbody><tr><td class="hint">No sheets checked yet. <a href="#check">Scan sheets →</a></td></tr></tbody>`; $('#rBars').innerHTML = ''; return; }
+  $('#rNote').textContent = (lastDup.size ? `${lastDup.size} duplicate scan(s) hidden: same name and same answers as another sheet, so each student appears once. ` : '') + (errs ? `${errs} sheet(s) need a new photo (see step 2). ` : '') + (pend ? 'Unchecked questions count as 0 for now; marks update when you check them.' : '');
+  if (!rs.length) { $('#rTable').innerHTML = `<tbody><tr><td class="hint">No sheets checked yet. <a href="#check">Scan sheets →</a></td></tr></tbody>`; $('#rBars').innerHTML = ''; $('#rCopy').innerHTML = ''; return; }
   $('#rTable').innerHTML = `<thead><tr><th class="num">Rank</th><th>Name</th><th class="num">Marks</th><th class="num">✓</th><th class="num">✗</th><th class="num">Blank</th>${any ? '<th class="num">Ignored</th>' : ''}<th class="num">Check</th></tr></thead><tbody>` +
     rs.map((r, i) => `<tr class="main" data-id="${esc(r.s.id)}"><td class="num">${rk[i]}</td><td><b>${esc(r.s.name || '(no name)')}</b></td><td class="num"><b>${r.g.score}</b>/${r.g.max}</td><td class="num">${r.g.ok.length}</td><td class="num">${r.g.bad.length}</td><td class="num">${r.g.blank.length}</td>${any ? `<td class="num">${r.g.ign.length}</td>` : ''}<td class="num" style="color:${r.g.review.length ? 'var(--warn)' : ''}">${r.g.review.length}</td></tr><tr class="sub" data-id="${esc(r.s.id)}"><td></td><td colspan="${any ? 7 : 6}">Wrong: ${r.g.bad.join(', ') || '–'}${any ? ` · Answered ${r.g.attempted}, counted ${r.g.counted}` : ''}</td></tr>`).join('') + `</tbody>`;
   const qs = [];
   for (let i = 0; i < t.n; i++) { if (!t.key[i]) continue; let w = 0; for (const r of rs) if (r.s.qs[i] && (r.s.qs[i]._g === 'bad')) w++; qs.push({ i, w, p: w / rs.length }); }
   qs.sort((a, b) => b.w - a.w);
   $('#rBars').innerHTML = qs.slice(0, 10).filter(x => x.w).map(x => `<div class="bar"><b>Q ${x.i + 1}</b><span class="t"><i style="width:${Math.round(x.p * 100)}%"></i></span><span class="num">${x.w}/${rs.length}</span></div>`).join('') || '<p class="hint">No wrong answers yet.</p>';
+  renderCopy(t, rs);
 }
+// ---------- possible copying ----------
+// Two students matching on right answers proves nothing; matching on the same WRONG option is the signal.
+// For each pair: questions both got wrong (counted ones only), how many of those have the same wrong option,
+// and how likely that many matches are by chance given how popular each wrong option was in the class.
+function copyPairs(t, rs) {
+  if (rs.length < 10) return null;
+  const n = t.n, L = 'ABCDEFGH'.slice(0, t.opts);
+  // each student's wrong answers: question index -> option chosen
+  const W = rs.map(r => { const m = new Map(); for (const qn of r.g.bad) { const q = r.s.qs[qn - 1]; const f = q && finalOf(t, q); if (f && f.st === 'marked' && f.ans) m.set(qn - 1, f.ans); } return m; });
+  // how often each wrong option was chosen in the class
+  const cnt = Array.from({ length: n }, () => ({})), tot = new Array(n).fill(0);
+  W.forEach(m => m.forEach((a, i) => { cnt[i][a] = (cnt[i][a] || 0) + 1; tot[i]++; }));
+  const pSame = new Array(n).fill(0);
+  for (let i = 0; i < n; i++) {
+    const k = Math.max(1, L.length - 1), T0 = tot[i] + 0.5 * k; let p = 0;
+    for (const a of L) { const c = (cnt[i][a] || 0) + 0.5; if ((t.key[i] || '').includes(a)) continue; p += (c / T0) ** 2; }
+    pSame[i] = Math.min(0.95, p);
+  }
+  const out = [];
+  for (let a = 0; a < rs.length; a++) for (let b = a + 1; b < rs.length; b++) {
+    const A = W[a], B = W[b]; if (A.size < 5 || B.size < 5) continue;
+    const common = [], same = [];
+    A.forEach((x, i) => { if (B.has(i)) { common.push(i); if (B.get(i) === x) same.push(i); } });
+    if (same.length < 5) continue;
+    // chance of at least this many same wrong options (exact, question by question)
+    let dp = new Float64Array(common.length + 1); dp[0] = 1;
+    common.forEach((i, j) => { const p = pSame[i]; for (let k = j + 1; k > 0; k--) dp[k] = dp[k] * (1 - p) + dp[k - 1] * p; dp[0] *= 1 - p; });
+    let P = 0; for (let k = same.length; k <= common.length; k++) P += dp[k];
+    if (P >= 0.001) continue;
+    // longest run of same wrong answers in consecutive questions
+    let run = [0, 0, 0], cur = 0, st = 0; const set = new Set(same);
+    for (let i = 0; i < n; i++) { if (set.has(i)) { if (!cur) st = i; cur++; if (cur > run[0]) run = [cur, st, i]; } else if (!(A.get(i) === undefined && B.get(i) === undefined && rs[a].s.qs[i] && rs[b].s.qs[i] && finalOf(t, rs[a].s.qs[i]).ans === finalOf(t, rs[b].s.qs[i]).ans)) cur = 0; }
+    out.push({ a: rs[a], b: rs[b], same: same.map(i => i + 1), common: common.length, P, run, level: P < 1e-5 ? 'high' : 'mid' });
+  }
+  return out.sort((x, y) => x.P - y.P);
+}
+const chanceTxt = P => P < 1e-6 ? 'less than 1 in a million' : 'about 1 in ' + Math.round(1 / P).toLocaleString('en-IN');
+function renderCopy(t, rs) {
+  const box = $('#rCopy');
+  if (S.copyOff) { box.innerHTML = `<p class="hint">Copy check is off. <button class="btn small ghost" id="copyOn">Turn on</button></p>`; return; }
+  const pairs = copyPairs(t, rs);
+  if (!pairs) { box.innerHTML = `<p class="hint">Needs at least 10 students to work reliably.</p>`; return; }
+  if (!pairs.length) { box.innerHTML = `<p class="hint">✓ No pair of students has an unusual number of the same wrong answers.</p>`; return; }
+  box.innerHTML = `<p class="hint" style="margin-top:0">Same <b>wrong</b> answers far beyond chance. This is a reason to look closer, not proof: students who studied from the same notes can share a mistake.</p>` +
+    pairs.slice(0, 15).map((p, k) => `<div class="cp ${p.level}" data-k="${k}"><div class="cph"><b>${p.level === 'high' ? '🔴' : '🟠'} ${esc(p.a.s.name || '(no name)')} ↔ ${esc(p.b.s.name || '(no name)')}</b><span>${p.same.length} of ${p.common} common wrong answers are the same (${Math.round(100 * p.same.length / p.common)}%)</span>${p.run[0] >= 3 ? `<span>Identical answers all through Q${p.run[1] + 1}–Q${p.run[2] + 1}</span>` : ''}<span>Chance by luck: ${chanceTxt(p.P)}</span><span class="hint">Tap to compare answers ›</span></div><div class="cpd"></div></div>`).join('') +
+    `<p class="hint mt"><button class="btn small ghost" id="copyOffBtn">Turn off copy check</button></p>`;
+  box._pairs = pairs;
+}
+$('#rCopy').addEventListener('click', e => {
+  if (e.target.id === 'copyOffBtn') { S.copyOff = true; saveNow(); return renderReport(); }
+  if (e.target.id === 'copyOn') { S.copyOff = false; saveNow(); return renderReport(); }
+  const card = e.target.closest('.cp'); if (!card) return;
+  const d = card.querySelector('.cpd'); if (d.innerHTML) { d.innerHTML = ''; return; }
+  const t = T(), p = $('#rCopy')._pairs[+card.dataset.k], same = new Set(p.same);
+  const ans = (r, i) => { const q = r.s.qs[i]; if (!q) return ''; const f = finalOf(t, q); return f.st === 'marked' ? f.ans : f.st === 'multiple' ? '2×' : f.st === 'blank' ? '–' : '?'; };
+  const rowsH = [];
+  for (let i = 0; i < t.n; i++) {
+    const x = ans(p.a, i), y = ans(p.b, i), k = t.key[i] || '';
+    const wa = x && x !== '–' && !k.includes(x), wb = y && y !== '–' && !k.includes(y);
+    if (!wa && !wb) continue;
+    const s2 = same.has(i + 1);
+    rowsH.push(`<tr class="${s2 ? 'sw' : ''}"><td class="num">${i + 1}</td><td class="num">${esc(k)}</td><td class="num">${esc(x)}</td><td class="num">${esc(y)}</td><td>${s2 ? 'Same wrong' : ''}</td></tr>`);
+  }
+  d.innerHTML = `<div class="scroll mt"><table><thead><tr><th class="num">Q</th><th class="num">Key</th><th class="num">${esc((p.a.s.name || 'A').split(' ')[0])}</th><th class="num">${esc((p.b.s.name || 'B').split(' ')[0])}</th><th></th></tr></thead><tbody>${rowsH.join('')}</tbody></table></div><p class="hint">Only questions where at least one of them is wrong are shown.</p>`;
+});
 $('#rTable').addEventListener('click', e => { const tr = e.target.closest('tr[data-id]'); if (tr) { location.hash = '#check'; setTimeout(() => openDetail(tr.dataset.id), 0); } });
 
 // ---------- exports ----------
@@ -1496,91 +1864,268 @@ function summaryRows() {
   const t = T(), rs = rows(), rk = ranked(rs);
   return rs.map((r, i) => ({ rank: rk[i], name: r.s.name || '', score: r.g.score, max: r.g.max, pct: r.g.max ? Math.round(1000 * r.g.score / r.g.max) / 10 : 0, ok: r.g.ok.length, bad: r.g.bad.length, blank: r.g.blank.length, multi: r.g.multi.length, review: r.g.review.length, att: r.g.attempted, cnt: r.g.counted, ign: r.g.ign.length, last: r.g.lastQ, wrongQs: r.g.bad.join(' '), s: r.s, g: r.g }));
 }
-$('#csvBtn').addEventListener('click', () => {
-  const rs = summaryRows(); if (!rs.length) return toast('Scan some sheets first');
-  const head = ['Rank', 'Name', 'Marks', 'Out of', 'Percent', 'Correct', 'Wrong', 'Blank', 'Double', 'To check', 'Answered', 'Counted', 'Ignored', 'Last counted Q', 'Wrong questions'];
-  const q = v => { const s = String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
-  saveFile(fname('csv'), '﻿' + [head].concat(rs.map(r => [r.rank, r.name, r.score, r.max, r.pct, r.ok, r.bad, r.blank, r.multi, r.review, r.att, r.cnt, r.ign, r.last, r.wrongQs])).map(r => r.map(q).join(',')).join('\n'));
-});
 async function loadXlsx() {
   if (window.XLSX && window.XLSX.__styled) return true;
   await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js'; s.onload = res; s.onerror = rej; document.head.appendChild(s); }).catch(() => null);
   if (window.XLSX) { window.XLSX.__styled = true; return true; }
   return false;
 }
+// ---------- PDF (rank list: Rank, Student name, Marks, Out of, %, Correct, Wrong) ----------
+// Pages are drawn on a canvas with the phone's own fonts (so Hindi names print correctly), then put into a PDF.
+async function loadPdf() {
+  if (window.jspdf) return true;
+  await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js'; s.onload = res; s.onerror = rej; document.head.appendChild(s); }).catch(() => null);
+  return !!window.jspdf;
+}
+$('#pdfBtn').addEventListener('click', async () => {
+  const t = T(), rs = summaryRows(); if (!rs.length) return toast('Scan some sheets first');
+  if (!window.jspdf) toast('Preparing PDF…');
+  if (!(await loadPdf())) return toast('Could not load the PDF maker. Check the internet and try again.');
+  const W = 1240, H = 1754, M = 70, F = '"Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", Arial, sans-serif';
+  const cols = [['Rank', 90, 'c'], ['Student name', 0, 'l'], ['Marks', 120, 'c'], ['Out of', 120, 'c'], ['%', 120, 'c'], ['Correct', 130, 'c'], ['Wrong', 130, 'c']];
+  cols[1][1] = W - 2 * M - cols.reduce((a, c) => a + c[1], 0);
+  const RH = 46, HH = 56, TOP1 = 230, TOP = 110, BOT = 110;
+  const per1 = Math.floor((H - TOP1 - HH - BOT - 150) / RH), per = Math.floor((H - TOP - HH - BOT) / RH);
+  const pages = []; let i = 0; pages.push(rs.slice(0, per1)); i = per1; while (i < rs.length) { pages.push(rs.slice(i, i + per)); i += per; }
+  const sc = rs.map(r => r.score), avg = sc.reduce((a, b) => a + b, 0) / sc.length;
+  const pctCol = p => p >= 75 ? ['#C6EFCE', '#006100'] : p >= 40 ? ['#FFEB9C', '#9C5700'] : ['#FFC7CE', '#9C0006'];
+  const medal = ['#FFE699', '#E7E6E6', '#F8CBAD'];
+  const { jsPDF } = window.jspdf;
+  const pdf = new jsPDF({ unit: 'pt', format: 'a4', orientation: 'portrait', compress: true });
+  const pw = pdf.internal.pageSize.getWidth(), ph = pdf.internal.pageSize.getHeight();
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+  const fit = (s, w) => { if (x.measureText(s).width <= w) return s; while (s.length > 1 && x.measureText(s + '…').width > w) s = s.slice(0, -1); return s + '…'; };
+  pages.forEach((list, p) => {
+    x.fillStyle = '#fff'; x.fillRect(0, 0, W, H);
+    let y;
+    if (p === 0) {
+      x.fillStyle = '#9b1d43'; x.fillRect(0, 0, W, 16);
+      x.fillStyle = '#9b1d43'; x.font = `bold 46px ${F}`; x.textBaseline = 'alphabetic'; x.textAlign = 'left';
+      x.fillText(fit(`${t.name} Result`, W - 2 * M), M, 100);
+      x.fillStyle = '#555'; x.font = `24px ${F}`;
+      x.fillText(`${rs.length} student${rs.length === 1 ? "" : "s"}  ·  ${t.rule === 'any' ? `Answer any ${t.attempt} of ${t.n}` : `${t.n} questions`}  ·  ${new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}`, M, 146);
+      // summary chips
+      const chips = [['Highest', Math.max(...sc)], ['Average', Math.round(avg * 10) / 10], ['Lowest', Math.min(...sc)], ['Out of', rs[0].max]];
+      const cw = (W - 2 * M - 3 * 20) / 4;
+      chips.forEach(([l, v], k) => {
+        const cx = M + k * (cw + 20), cy = 180;
+        x.fillStyle = '#f7eef1'; roundRect(x, cx, cy, cw, 110, 16); x.fill();
+        x.fillStyle = '#9b1d43'; x.font = `bold 44px ${F}`; x.textAlign = 'center'; x.fillText(String(v), cx + cw / 2, cy + 58);
+        x.fillStyle = '#666'; x.font = `22px ${F}`; x.fillText(l, cx + cw / 2, cy + 92);
+      });
+      x.textAlign = 'left'; y = TOP1 + 150;
+    } else {
+      x.fillStyle = '#9b1d43'; x.font = `bold 28px ${F}`; x.textAlign = 'left'; x.fillText(fit(`${t.name} Result (continued)`, W - 2 * M), M, 70); y = TOP;
+    }
+    // header
+    let cx = M; x.fillStyle = '#9b1d43'; x.fillRect(M, y, W - 2 * M, HH);
+    x.font = `bold 24px ${F}`; x.fillStyle = '#fff'; x.textBaseline = 'middle';
+    cols.forEach(([h, w, a]) => { x.textAlign = a === 'l' ? 'left' : 'center'; x.fillText(h, a === 'l' ? cx + 16 : cx + w / 2, y + HH / 2); cx += w; });
+    y += HH;
+    list.forEach((r, k) => {
+      const zebra = k % 2 ? '#FBF7F5' : '#FFFFFF', top = r.rank <= 3 ? medal[r.rank - 1] : null, pc = pctCol(r.pct);
+      const cells = [[String(r.rank), top || zebra, '#1d1b1c', false], [r.name || '(no name)', top || zebra, '#1d1b1c', true], [String(r.score), pc[0], pc[1], true], [String(r.max), zebra, '#1d1b1c', false], [r.pct.toFixed(1) + '%', pc[0], pc[1], true], [String(r.ok), '#C6EFCE', '#006100', false], [String(r.bad), '#FFC7CE', '#9C0006', false]];
+      cx = M;
+      cells.forEach(([v, bg, fg, b], j) => {
+        const [, w, a] = cols[j];
+        x.fillStyle = bg; x.fillRect(cx, y, w, RH);
+        x.strokeStyle = '#D9C7CC'; x.lineWidth = 1.5; x.strokeRect(cx, y, w, RH);
+        x.fillStyle = fg; x.font = `${b ? 'bold ' : ''}23px ${F}`; x.textAlign = a === 'l' ? 'left' : 'center';
+        x.fillText(a === 'l' ? fit(v, w - 28) : v, a === 'l' ? cx + 16 : cx + w / 2, y + RH / 2 + 1);
+        cx += w;
+      });
+      y += RH;
+    });
+    // footer
+    x.textBaseline = 'alphabetic'; x.fillStyle = '#9b1d43'; x.fillRect(M, H - 86, W - 2 * M, 2);
+    x.font = `20px ${F}`; x.fillStyle = '#666'; x.textAlign = 'left';
+    x.fillText('Made with OMR Checker · Created by Ashish Maurya, Physics Teacher, Vidya Kunj', M, H - 50);
+    x.textAlign = 'right'; x.fillText(`Page ${p + 1} of ${pages.length}`, W - M, H - 50);
+    if (p) pdf.addPage();
+    pdf.addImage(c.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, pw, ph, undefined, 'FAST');
+  });
+  c.width = 0; c.height = 0;
+  const blob = pdf.output('blob');
+  await saveFile(fname('pdf').replace(' - results.pdf', ' Result.pdf'), blob);
+});
+function roundRect(x, X, Y, w, h, r) { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); }
 $('#xlsxBtn').addEventListener('click', async () => {
   const t = T(), rs = summaryRows(); if (!rs.length) return toast('Scan some sheets first');
   if (!window.XLSX) toast('Preparing Excel…');
-  if (!(await loadXlsx())) return toast('Could not load the Excel maker (check internet). Download CSV instead.');
-  const X = window.XLSX, any = t.rule === 'any';
+  if (!(await loadXlsx())) return toast('Could not load the Excel maker. Check the internet and try again.');
+  const X = window.XLSX;
   const bd = { top: { style: 'thin', color: { rgb: 'D9C7CC' } }, bottom: { style: 'thin', color: { rgb: 'D9C7CC' } }, left: { style: 'thin', color: { rgb: 'D9C7CC' } }, right: { style: 'thin', color: { rgb: 'D9C7CC' } } };
-  const st = (fill, color, bold, extra) => Object.assign({ font: { name: 'Calibri', sz: 11, bold: !!bold, color: { rgb: color || '1D1B1C' } }, alignment: { vertical: 'center', horizontal: 'center', wrapText: false }, border: bd }, fill ? { fill: { patternType: 'solid', fgColor: { rgb: fill } } } : {}, extra || {});
-  const HEAD = st('9B1D43', 'FFFFFF', true, { alignment: { vertical: 'center', horizontal: 'center', wrapText: true } });
-  const TITLE = { font: { name: 'Calibri', sz: 16, bold: true, color: { rgb: '9B1D43' } } };
-  const SUB = { font: { name: 'Calibri', sz: 11, italic: true, color: { rgb: '6D6466' } } };
+  const font = o => Object.assign({ name: 'Arial', sz: 10, color: { rgb: '1D1B1C' } }, o || {});
+  const st = (fill, color, bold, align, extra) => Object.assign({ font: font({ bold: !!bold, color: { rgb: color || '1D1B1C' } }), alignment: { vertical: 'center', horizontal: align || 'center' }, border: bd }, fill ? { fill: { patternType: 'solid', fgColor: { rgb: fill } } } : {}, extra || {});
+  const HEAD = { font: font({ bold: true, color: { rgb: 'FFFFFF' } }), fill: { patternType: 'solid', fgColor: { rgb: '9B1D43' } }, alignment: { vertical: 'center', horizontal: 'center', wrapText: true }, border: bd };
   const C = { ok: ['C6EFCE', '006100'], bad: ['FFC7CE', '9C0006'], blank: ['F2F2F2', '808080'], review: ['FFEB9C', '9C5700'], multi: ['E4D7F5', '5B2A99'], ign: ['E7E6E6', 'A6A6A6'], nokey: ['FFFFFF', '1D1B1C'] };
   const pctFill = p => p >= 75 ? C.ok : p >= 40 ? C.review : C.bad;
   const medal = ['FFE699', 'E7E6E6', 'F8CBAD'];
-  const sheet = (aoa, styles, widths, merges) => { const ws = X.utils.aoa_to_sheet(aoa); for (const [ref, s] of styles) if (ws[ref]) ws[ref].s = s; ws['!cols'] = widths.map(w => ({ wch: w })); if (merges) ws['!merges'] = merges; return ws; };
   const ref = (r, c) => X.utils.encode_cell({ r, c });
-  // 1) Result
-  const rule = any ? `Rule: answer any ${limitOf(t)} of ${t.n} (first ${limitOf(t)} answered are counted)` : `Rule: answer all ${t.n} questions`;
-  const head = ['Rank', 'Student name', 'Marks', 'Out of', '%', 'Correct', 'Wrong', 'Blank', 'Double filled', 'To check'].concat(any ? ['Answered', 'Counted', 'Ignored', 'Last counted Q'] : []).concat(['Wrong questions']);
-  const aoa = [[`${t.name} — Results`], [`${rule} · Correct +${t.plus}, wrong −${t.minus} · ${rs.length} students`], [], head];
-  const S1 = [[ref(0, 0), TITLE], [ref(1, 0), SUB]]; head.forEach((_, c) => S1.push([ref(3, c), HEAD]));
-  rs.forEach((r, i) => {
-    const row = [r.rank, r.name || '(no name)', r.score, r.max, r.pct, r.ok, r.bad, r.blank, r.multi, r.review].concat(any ? [r.att, r.cnt, r.ign, r.last || ''] : []).concat([r.wrongQs]);
-    aoa.push(row); const R0 = 4 + i, zebra = i % 2 ? 'FBF7F5' : 'FFFFFF';
-    row.forEach((_, c) => S1.push([ref(R0, c), st(zebra)]));
-    if (r.rank <= 3) { S1.push([ref(R0, 0), st(medal[r.rank - 1], '1D1B1C', true)]); S1.push([ref(R0, 1), st(medal[r.rank - 1], '1D1B1C', true, { alignment: { horizontal: 'left', vertical: 'center' } })]); }
-    else S1.push([ref(R0, 1), st(zebra, '1D1B1C', true, { alignment: { horizontal: 'left', vertical: 'center' } })]);
-    const pf = pctFill(r.pct); S1.push([ref(R0, 2), st(pf[0], pf[1], true)]); S1.push([ref(R0, 4), st(pf[0], pf[1], true)]);
-    S1.push([ref(R0, 5), st(r.ok ? C.ok[0] : zebra, C.ok[1])]); S1.push([ref(R0, 6), st(r.bad ? C.bad[0] : zebra, C.bad[1])]);
-    if (r.review) S1.push([ref(R0, 9), st(C.review[0], C.review[1], true)]);
-    S1.push([ref(R0, row.length - 1), st(zebra, '9C0006', false, { alignment: { horizontal: 'left', vertical: 'center' } })]);
-  });
   const wb = X.utils.book_new();
-  const ws1 = sheet(aoa, S1, [6, 26, 8, 8, 7, 8, 8, 8, 9, 9].concat(any ? [10, 9, 9, 11] : []).concat([40]), [{ s: { r: 0, c: 0 }, e: { r: 0, c: head.length - 1 } }, { s: { r: 1, c: 0 }, e: { r: 1, c: head.length - 1 } }]);
-  ws1['!rows'] = [{ hpt: 26 }, { hpt: 18 }, { hpt: 6 }, { hpt: 30 }];
-  X.utils.book_append_sheet(wb, ws1, 'Result');
-  // 2) Answers (colour per question)
+  // 1) Result: title, blank row, header on row 3, students from row 4 (teacher's layout)
+  const head = ['Rank', 'Student name', 'Marks', 'Out of', '%', 'Correct', 'Wrong', 'Blank', 'Double filled', 'To check', 'Answered', 'Counted', 'Ignored', 'Last counted Q', 'Wrong questions'];
+  const ws = {}; const N = rs.length, first = 4, last = first + N - 1;
+  ws[ref(0, 0)] = { t: 's', v: `${t.name} Result`, s: { font: font({ sz: 16, bold: true, color: { rgb: '9B1D43' } }), alignment: { vertical: 'center' } } };
+  head.forEach((h, c) => { ws[ref(2, c)] = { t: 's', v: h, s: HEAD }; });
+  rs.forEach((r, i) => {
+    const R0 = 3 + i, xr = R0 + 1, zebra = i % 2 ? 'FBF7F5' : 'FFFFFF', pf = pctFill(r.pct), top = r.rank <= 3 ? medal[r.rank - 1] : null;
+    const cells = [
+      { t: 'n', v: r.rank, f: `RANK(C${xr},$C$${first}:$C$${last},0)`, s: st(top || zebra) },
+      { t: 's', v: r.name || '(no name)', s: st(top || zebra, '1D1B1C', true, 'left') },
+      { t: 'n', v: r.score, s: st(pf[0], pf[1], true) },
+      { t: 'n', v: r.max, s: st(zebra) },
+      { t: 'n', v: r.max ? r.score / r.max : 0, f: `IF(D${xr}=0,0,C${xr}/D${xr})`, z: '0.0%', s: st(pf[0], pf[1], true, 'center', { numFmt: '0.0%' }) },
+      { t: 'n', v: r.ok, s: st(C.ok[0], C.ok[1]) },
+      { t: 'n', v: r.bad, s: st(C.bad[0], C.bad[1]) },
+      { t: 'n', v: r.blank, s: st(zebra) },
+      { t: 'n', v: r.multi, s: st(r.multi ? C.multi[0] : zebra, r.multi ? C.multi[1] : '1D1B1C') },
+      { t: 'n', v: r.review, s: st(r.review ? C.review[0] : zebra, r.review ? C.review[1] : '1D1B1C', !!r.review) },
+      { t: 'n', v: r.att, s: st(zebra) },
+      { t: 'n', v: r.cnt, s: st(zebra) },
+      { t: 'n', v: r.ign, s: st(zebra) },
+      r.last ? { t: 'n', v: r.last, s: st(zebra) } : { t: 's', v: '', s: st(zebra) },
+      { t: 's', v: r.wrongQs, s: st(zebra, '9C0006', false, 'left') }
+    ];
+    cells.forEach((cl, c) => { ws[ref(R0, c)] = cl; });
+  });
+  const sr = last + 1;
+  [['Students', `COUNTA(B${first}:B${last})`, N], ['Highest marks', `MAX(C${first}:C${last})`, Math.max(...rs.map(r => r.score))], ['Average marks', `AVERAGE(C${first}:C${last})`, rs.reduce((a, r) => a + r.score, 0) / N], ['Lowest marks', `MIN(C${first}:C${last})`, Math.min(...rs.map(r => r.score))]].forEach(([l, f, v], j) => {
+    ws[ref(sr + j, 1)] = { t: 's', v: l, s: { font: font({ bold: true }) } };
+    const c = { t: 'n', v, f, s: { font: font({ bold: true }), alignment: { horizontal: 'center' } } };
+    if (j === 2) { c.z = '0.0'; c.s.numFmt = '0.0'; }
+    ws[ref(sr + j, 2)] = c;
+  });
+  ws['!ref'] = X.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: sr + 3, c: head.length - 1 } });
+  ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: head.length - 1 } }];
+  ws['!cols'] = [6, 26, 8, 8, 8, 8, 8, 8, 9, 9, 10, 9, 9, 11, 46].map(w => ({ wch: w }));
+  ws['!rows'] = [{ hpt: 26 }, { hpt: 8 }, { hpt: 32 }];
+  X.utils.book_append_sheet(wb, ws, 'Result');
+  // 2) Answers
   const ah = ['Student name', 'Marks'].concat(Array.from({ length: t.n }, (_, i) => 'Q' + (i + 1)));
   const a2 = [ah, ['Answer key', ''].concat(Array.from({ length: t.n }, (_, i) => t.key[i] || ''))];
-  const S2 = []; ah.forEach((_, c) => S2.push([ref(0, c), HEAD])); a2[1].forEach((_, c) => S2.push([ref(1, c), st('DDEBF7', '1F3A7A', true)]));
+  const S2 = []; ah.forEach((_, c) => S2.push([ref(0, c), HEAD])); a2[1].forEach((_, c) => S2.push([ref(1, c), st('DDEBF7', '1F3A7A', true, c ? 'center' : 'left')]));
   rs.forEach((r, i) => {
     const R0 = 2 + i, cells = [r.name || '(no name)', r.score];
-    r.s.qs.slice(0, t.n).forEach((q) => { const f = q._f; cells.push(f.st === 'multiple' ? '2×' : f.st === 'review' ? (f.ans ? f.ans + '?' : '?') : (f.ans || '–')); });
+    r.s.qs.slice(0, t.n).forEach(q => { const f = q._f; cells.push(f.st === 'multiple' ? '2×' : f.st === 'review' ? (f.ans ? f.ans + '?' : '?') : (f.ans || '–')); });
     a2.push(cells);
-    S2.push([ref(R0, 0), st(null, '1D1B1C', true, { alignment: { horizontal: 'left', vertical: 'center' } })]); const pf = pctFill(r.pct); S2.push([ref(R0, 1), st(pf[0], pf[1], true)]);
-    r.s.qs.slice(0, t.n).forEach((q, k) => { const c = C[q._g] || C.blank; S2.push([ref(R0, 2 + k), st(c[0], c[1], q._g === 'ok' || q._g === 'bad', q._g === 'ign' ? { font: { name: 'Calibri', sz: 11, italic: true, color: { rgb: c[1] } } } : null)]); });
+    S2.push([ref(R0, 0), st(null, '1D1B1C', true, 'left')]); const pf = pctFill(r.pct); S2.push([ref(R0, 1), st(pf[0], pf[1], true)]);
+    r.s.qs.slice(0, t.n).forEach((q, k) => { const c = C[q._g] || C.blank; S2.push([ref(R0, 2 + k), st(c[0], c[1], q._g === 'ok' || q._g === 'bad', 'center', q._g === 'ign' ? { font: font({ italic: true, color: { rgb: c[1] } }) } : null)]); });
   });
-  a2.push([]); a2.push(['Colour guide']); S2.push([ref(a2.length - 1, 0), st(null, '9B1D43', true, { alignment: { horizontal: 'left' } })]);
-  [['ok', 'Correct'], ['bad', 'Wrong'], ['blank', 'Blank (not answered)'], ['multi', 'Two bubbles filled'], ['review', 'To check (unclear mark, shown with ?)'], ['ign', 'Ignored (answered after the limit)']].forEach(([k, label]) => { a2.push([label]); S2.push([ref(a2.length - 1, 0), st(C[k][0], C[k][1], true, { alignment: { horizontal: 'left' } })]); });
-  const ws2 = sheet(a2, S2, [34, 8].concat(Array(t.n).fill(5)));
-  ws2['!freeze'] = { xSplit: 2, ySplit: 1 };
+  a2.push([]); a2.push(['Colour guide']); S2.push([ref(a2.length - 1, 0), { font: font({ bold: true, color: { rgb: '9B1D43' } }) }]);
+  [['ok', 'Correct'], ['bad', 'Wrong'], ['blank', 'Blank (not answered)'], ['multi', 'Two bubbles filled'], ['review', 'To check (unclear mark, shown with ?)'], ['ign', 'Ignored (answered after the limit)']].forEach(([k, label]) => { a2.push([label]); S2.push([ref(a2.length - 1, 0), st(C[k][0], C[k][1], true, 'left')]); });
+  const ws2 = X.utils.aoa_to_sheet(a2); for (const [rf, sty] of S2) if (ws2[rf]) ws2[rf].s = sty;
+  ws2['!cols'] = [{ wch: 30 }, { wch: 8 }].concat(Array(t.n).fill({ wch: 5 }));
   X.utils.book_append_sheet(wb, ws2, 'Answers');
   // 3) Question analysis
-  const a3 = [['Question', 'Key', 'Correct', 'Wrong', 'Blank', 'Double', 'Ignored', '% correct']];
-  const S3 = []; a3[0].forEach((_, c) => S3.push([ref(0, c), HEAD]));
+  const qh = ['Question', 'Key', 'Correct', 'Wrong', 'Blank', 'Double', 'Ignored', 'To check', '% correct'];
+  const ws3 = {}; qh.forEach((h, c) => { ws3[ref(0, c)] = { t: 's', v: h, s: HEAD }; });
   for (let i = 0; i < t.n; i++) {
-    const cnt = { ok: 0, bad: 0, blank: 0, multi: 0, ign: 0 };
+    const cnt = { ok: 0, bad: 0, blank: 0, multi: 0, ign: 0, review: 0 };
     for (const r of rs) { const g0 = r.s.qs[i] && r.s.qs[i]._g; if (cnt[g0] !== undefined) cnt[g0]++; }
-    const p = rs.length ? Math.round(100 * cnt.ok / rs.length) : 0;
-    a3.push(['Q' + (i + 1), t.key[i] || '', cnt.ok, cnt.bad, cnt.blank, cnt.multi, cnt.ign, p]);
-    const R0 = a3.length - 1, pf = pctFill(p);
-    for (let c = 0; c < 7; c++) S3.push([ref(R0, c), st(R0 % 2 ? 'FFFFFF' : 'FBF7F5')]);
-    S3.push([ref(R0, 7), st(pf[0], pf[1], true)]);
+    const R0 = i + 1, xr = R0 + 1, zebra = i % 2 ? 'FBF7F5' : 'FFFFFF', tot = cnt.ok + cnt.bad + cnt.blank + cnt.multi + cnt.ign + cnt.review, p = tot ? cnt.ok / tot : 0, pf = pctFill(p * 100);
+    const vals = ['Q' + (i + 1), t.key[i] || '', cnt.ok, cnt.bad, cnt.blank, cnt.multi, cnt.ign, cnt.review];
+    vals.forEach((v, c) => { ws3[ref(R0, c)] = { t: typeof v === 'number' ? 'n' : 's', v, s: st(zebra) }; });
+    ws3[ref(R0, 8)] = { t: 'n', v: p, f: `IF(SUM(C${xr}:H${xr})=0,0,C${xr}/SUM(C${xr}:H${xr}))`, z: '0%', s: st(pf[0], pf[1], true, 'center', { numFmt: '0%' }) };
   }
-  X.utils.book_append_sheet(wb, sheet(a3, S3, [10, 6, 9, 9, 9, 9, 9, 11]), 'Question analysis');
-  const out = X.write(wb, { type: 'array', bookType: 'xlsx' });
+  ws3['!ref'] = X.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: t.n, c: 8 } });
+  ws3['!cols'] = [10, 6, 9, 9, 9, 9, 9, 9, 11].map(w => ({ wch: w }));
+  X.utils.book_append_sheet(wb, ws3, 'Question analysis');
+  // Copy check (only when some pair stands out)
+  const cps = !S.copyOff && copyPairs(t, rows());
+  if (cps && cps.length) {
+    const ch = ['Student 1', 'Student 2', 'Same wrong answers', 'Both wrong', '% same', 'Chance by luck', 'Identical stretch', 'Questions with the same wrong answer'];
+    const w5 = {};
+    w5[ref(0, 0)] = { t: 's', v: 'Possible copying: same WRONG answers far beyond chance. A reason to look closer, not proof.', s: { font: font({ sz: 12, bold: true, color: { rgb: '9B1D43' } }) } };
+    ch.forEach((h, c) => { w5[ref(2, c)] = { t: 's', v: h, s: HEAD }; });
+    cps.forEach((p, i) => {
+      const R0 = 3 + i, hi = p.level === 'high', bg = hi ? 'FFC7CE' : 'FFEB9C', fg = hi ? '9C0006' : '9C5700';
+      [{ t: 's', v: p.a.s.name || '(no name)', s: st(null, '1D1B1C', true, 'left') }, { t: 's', v: p.b.s.name || '(no name)', s: st(null, '1D1B1C', true, 'left') },
+       { t: 'n', v: p.same.length, s: st(bg, fg, true) }, { t: 'n', v: p.common, s: st() }, { t: 'n', v: p.same.length / p.common, z: '0%', s: st(bg, fg, true, 'center', { numFmt: '0%' }) },
+       { t: 's', v: chanceTxt(p.P), s: st(bg, fg) }, { t: 's', v: p.run[0] >= 3 ? `Q${p.run[1] + 1}–Q${p.run[2] + 1}` : '', s: st() }, { t: 's', v: p.same.join(' '), s: st(null, '9C0006', false, 'left') }]
+        .forEach((cl, c) => { w5[ref(R0, c)] = cl; });
+    });
+    w5['!ref'] = X.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: 2 + cps.length, c: ch.length - 1 } });
+    w5['!cols'] = [22, 22, 10, 9, 8, 24, 12, 50].map(w => ({ wch: w })); w5['!rows'] = [{ hpt: 24 }, { hpt: 6 }, { hpt: 32 }];
+    X.utils.book_append_sheet(wb, w5, 'Copy check');
+  }
+  // 4) Credits: a profile card with the creator's photo, then details of this report
+  const NAVY = '152D57', MAROON = '9B1D43', SOFT = 'F7EEF1';
+  const ws4 = {}; const M4 = [];
+  const fill = c => ({ patternType: 'solid', fgColor: { rgb: c } });
+  const put = (r, c, v, sty, link) => { const cell = { t: typeof v === 'number' ? 'n' : 's', v, s: sty }; if (link) cell.l = { Target: link }; ws4[ref(r, c)] = cell; };
+  const paint = (r, c1, c2, color) => { for (let c = c1; c <= c2; c++) if (!ws4[ref(r, c)]) put(r, c, '', { fill: fill(color) }); };
+  const merge = (r, c1, c2) => M4.push({ s: { r, c: c1 }, e: { r, c: c2 } });
+  // title bar
+  put(1, 1, '  OMR Checker', { font: font({ sz: 20, bold: true, color: { rgb: 'FFFFFF' } }), fill: fill(MAROON), alignment: { vertical: 'center' } });
+  paint(1, 2, 3, MAROON); merge(1, 1, 3);
+  put(2, 1, '  Marks, ranks and question analysis from photos of OMR sheets', { font: font({ sz: 10, italic: true, color: { rgb: 'FFFFFF' } }), fill: fill('B8436A'), alignment: { vertical: 'center' } });
+  paint(2, 2, 3, 'B8436A'); merge(2, 1, 3);
+  // profile card (rows 4–11): photo in column B, details in C:D
+  for (let r = 4; r <= 11; r++) paint(r, 1, 3, SOFT);
+  const card = (r, v, sty, link) => { put(r, 2, v, Object.assign({ fill: fill(SOFT), alignment: { vertical: 'center', horizontal: 'left', indent: 1 } }, sty), link); paint(r, 3, 3, SOFT); merge(r, 2, 3); };
+  card(4, 'CREATED BY', { font: font({ sz: 9, bold: true, color: { rgb: 'B8436A' } }) });
+  card(5, 'Ashish Maurya', { font: font({ sz: 24, bold: true, color: { rgb: NAVY } }) });
+  card(6, 'Physics Teacher  ·  Vidya Kunj', { font: font({ sz: 13, bold: true, color: { rgb: MAROON } }) });
+  card(7, 'B.S. in Data Science & Programming, IIT Madras', { font: font({ sz: 10, color: { rgb: '6D6466' } }) });
+  const linkRow = (r, label, text, link) => {
+    put(r, 2, label, { font: font({ sz: 10, bold: true, color: { rgb: '6D6466' } }), fill: fill(SOFT), alignment: { vertical: 'center', indent: 1 } });
+    put(r, 3, text, { font: font({ sz: 10, bold: true, color: { rgb: '1F4E9E' }, underline: true }), fill: fill(SOFT), alignment: { vertical: 'center' } }, link);
+  };
+  linkRow(9, '✉  Email', 'ashraj77777@gmail.com', 'mailto:ashraj77777@gmail.com');
+  linkRow(10, '🌐  Also built', 'MauryaHub.in', 'https://mauryahub.in');
+  // about this report
+  put(13, 1, '  About this report', { font: font({ sz: 12, bold: true, color: { rgb: 'FFFFFF' } }), fill: fill(NAVY), alignment: { vertical: 'center' } });
+  paint(13, 2, 3, NAVY); merge(13, 1, 3);
+  const ruleTxt = t.rule === 'any' ? `Answer any ${limitOf(t)} of ${t.n} questions (first ${limitOf(t)} answered are counted)` : `Answer all ${t.n} questions`;
+  const bl = { bottom: { style: 'thin', color: { rgb: 'E6DDE0' } } };
+  [['Test', t.name], ['Students', N], ['Exam rule', ruleTxt], ['Marking', `+${t.plus} for correct, −${t.minus} for wrong`], ['Report made on', new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })]].forEach(([l, v], j) => {
+    const r = 14 + j, z = j % 2 ? 'FFFFFF' : 'FBF7F5';
+    put(r, 1, l, { font: font({ sz: 11, bold: true, color: { rgb: '6D6466' } }), fill: fill(z), alignment: { vertical: 'center', indent: 1 }, border: bl });
+    put(r, 2, v, { font: font({ sz: 11, bold: j === 0, color: { rgb: '1D1B1C' } }), fill: fill(z), alignment: { vertical: 'center', horizontal: 'left', indent: 1, wrapText: true }, border: bl });
+    paint(r, 3, 3, z); ws4[ref(r, 3)].s.border = bl; merge(r, 2, 3);
+  });
+  put(20, 1, 'Made with OMR Checker. Questions or feedback: ashraj77777@gmail.com', { font: font({ sz: 9, italic: true, color: { rgb: '8A8285' } }), alignment: { horizontal: 'center' } });
+  merge(20, 1, 3);
+  ws4['!ref'] = 'A1:D21'; ws4['!merges'] = M4; ws4['!cols'] = [{ wch: 2 }, { wch: 24 }, { wch: 16 }, { wch: 40 }];
+  ws4['!rows'] = [{ hpt: 8 }, { hpt: 40 }, { hpt: 22 }, { hpt: 10 }, { hpt: 22 }, { hpt: 36 }, { hpt: 24 }, { hpt: 20 }, { hpt: 10 }, { hpt: 22 }, { hpt: 22 }, { hpt: 22 }, { hpt: 14 }, { hpt: 26 }, { hpt: 24 }, { hpt: 24 }, { hpt: 34 }, { hpt: 24 }, { hpt: 24 }, { hpt: 10 }, { hpt: 20 }];
+  X.utils.book_append_sheet(wb, ws4, 'Credits');
+  let out = X.write(wb, { type: 'array', bookType: 'xlsx' });
+  try { out = await addCreditPhoto(out, wb.SheetNames.indexOf('Credits') + 1); } catch (e) { }
   saveFile(fname('xlsx'), new Blob([out]));
 });
-$('#copyBtn').addEventListener('click', async () => {
-  const t = T(), rs = summaryRows(); if (!rs.length) return toast('Scan some sheets first');
-  const txt = `*${t.name} — Results*\n` + rs.map(r => `${r.rank}. ${r.name || '(no name)'} — ${r.score}/${r.max} (✓${r.ok} ✗${r.bad} blank ${r.blank})`).join('\n');
-  try { await navigator.clipboard.writeText(txt); toast('Copied. Paste it in WhatsApp.'); }
-  catch (e) { const a = $('#copyArea'); a.value = txt; a.select(); try { document.execCommand('copy'); toast('Copied.'); } catch (e2) { toast('Could not copy'); } }
-});
+// The photo goes into the Credits sheet as a picture (round, with a maroon ring).
+async function ownerPhotoPng() {
+  if (!OWNER_PHOTO) return null;
+  const im = new Image(); im.src = OWNER_PHOTO; await im.decode();
+  const S2 = 300, c = document.createElement('canvas'); c.width = S2; c.height = S2; const x = c.getContext('2d');
+  x.fillStyle = '#F7EEF1'; x.fillRect(0, 0, S2, S2);
+  x.fillStyle = '#9B1D43'; x.beginPath(); x.arc(S2 / 2, S2 / 2, S2 / 2 - 4, 0, Math.PI * 2); x.fill();
+  x.save(); x.beginPath(); x.arc(S2 / 2, S2 / 2, S2 / 2 - 16, 0, Math.PI * 2); x.clip(); x.drawImage(im, 16, 16, S2 - 32, S2 - 32); x.restore();
+  const b = await new Promise(res => c.toBlob(res, 'image/png')); c.width = 0;
+  return new Uint8Array(await b.arrayBuffer());
+}
+async function addCreditPhoto(buf, sheetNo) {
+  const png = await ownerPhotoPng(); if (!png || sheetNo < 1) return buf;
+  if (!window.JSZip) await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js'; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+  const z = await JSZip.loadAsync(buf);
+  const sp = `xl/worksheets/sheet${sheetNo}.xml`, rp = `xl/worksheets/_rels/sheet${sheetNo}.xml.rels`;
+  let sx = await z.file(sp).async('string');
+  z.file('xl/media/owner.png', png);
+  const px = 160, emu = px * 9525;                                     // picture size; sits in column B beside the name
+  z.file('xl/drawings/drawing1.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><xdr:oneCellAnchor><xdr:from><xdr:col>1</xdr:col><xdr:colOff>57150</xdr:colOff><xdr:row>5</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from><xdr:ext cx="${emu}" cy="${emu}"/><xdr:pic><xdr:nvPicPr><xdr:cNvPr id="2" name="Ashish Maurya" descr="Ashish Maurya"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr><xdr:blipFill><a:blip r:embed="rId1"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill><xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${emu}" cy="${emu}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor></xdr:wsDr>`);
+  z.file('xl/drawings/_rels/drawing1.xml.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/owner.png"/></Relationships>`);
+  const relXml = z.file(rp) ? await z.file(rp).async('string') : `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"></Relationships>`;
+  z.file(rp, relXml.replace('</Relationships>', '<Relationship Id="rIdOwnerPic" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing1.xml"/></Relationships>'));
+  if (!/xmlns:r=/.test(sx.slice(0, 600))) sx = sx.replace('<worksheet ', '<worksheet xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" ');
+  sx = sx.replace('</worksheet>', '<drawing r:id="rIdOwnerPic"/></worksheet>');
+  z.file(sp, sx);
+  let ct = await z.file('[Content_Types].xml').async('string');
+  if (!/Extension="png"/i.test(ct)) ct = ct.replace('<Default ', '<Default Extension="png" ContentType="image/png"/><Default ');
+  ct = ct.replace('</Types>', '<Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/></Types>');
+  z.file('[Content_Types].xml', ct);
+  return await z.generateAsync({ type: 'uint8array', compression: 'DEFLATE' });
+}
 $('#clearRes').addEventListener('click', e => {
   const b = e.currentTarget; if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Sure? Tap again to delete all'; setTimeout(() => { b.dataset.sure = ''; b.textContent = 'Delete all results of this test'; }, 3000); return; }
   for (const sh of R()) forgetSheet(sh.id); S.res[S.active] = []; saveNow(); renderReport(); renderSheets(); b.dataset.sure = ''; b.textContent = 'Delete all results of this test';
@@ -1610,5 +2155,7 @@ renderTestSel(); renderSettings(); renderAi(); show();
 })();
 }
 </script>
+<script data-cfasync="false" src="https://bicea.org/14/d737f1e805c6903b553ee964b4d51506"></script>
+<script>if ('serviceWorker' in navigator && location.protocol === 'https:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));</script>
 </body>
 </html>
