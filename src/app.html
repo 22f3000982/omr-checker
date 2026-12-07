@@ -242,7 +242,8 @@ footer.credit a{color:var(--mute)}
     <h2 class="sec" style="margin-top:0">My tests</h2>
     <p class="hint" style="margin-top:0"><span id="storeUse"></span> Photos take most of the space. Removing them keeps marks, names, Excel and PDF. Tap a test to open it.</p>
     <div id="testList"></div>
-    <p class="mt" style="margin-bottom:0"><button class="btn small ghost" id="oldPhotos">Remove photos of tests older than 30 days</button></p>
+    <label class="hint mt" for="keepSel" style="display:block">Sheet photos are kept as proof until you remove them. Remove them automatically:</label>
+    <select id="keepSel" class="namein" style="margin-top:6px"><option value="0">Never (keep photos)</option><option value="1">After 1 day</option><option value="3">After 3 days</option><option value="7">After 7 days</option><option value="30">After 30 days</option></select>
     <h2 class="sec mt2" style="margin-top:22px">Backup</h2>
     <p class="hint" style="margin-top:0">Save all tests (keys, marks, names) in one small file. Keep it on WhatsApp or Google Drive, and restore it on any phone or laptop. Photos are not included.</p>
     <div class="row" style="gap:10px;flex-wrap:wrap"><button class="btn small" id="backupBtn">⬇ Download backup</button><label class="btn small ghost" style="cursor:pointer">⬆ Restore from backup<input type="file" id="restoreIn" accept=".json,application/json" hidden></label></div>
@@ -424,6 +425,7 @@ const DB = (() => {
   return {
     put: (st, k, v) => safe(run(st, 'readwrite', s => s.put(v, k))),
     get: (st, k) => safe(run(st, 'readonly', s => s.get(k))),
+    getR: (st, k) => run(st, 'readonly', s => s.get(k)).then(v => ({ ok: true, v }), () => ({ ok: false })),
     del: (st, k) => safe(run(st, 'readwrite', s => s.delete(k))),
     ok: () => open().then(() => true, () => false),
     entries: st => safe(open().then(d => new Promise((res, rej) => { const out = []; const t = d.transaction(st, 'readonly'); const c = t.objectStore(st).openCursor(); c.onsuccess = () => { const cur = c.result; if (cur) { out.push([cur.key, cur.value]); cur.continue(); } }; t.oncomplete = () => res(out); t.onerror = () => rej(t.error); }))).then(v => v || [])
@@ -538,13 +540,20 @@ $('#testList').addEventListener('click', async e => {
     saveNow(); renderTestSel(); renderSettings(); renderSheets(); toast(`"${t.name}" deleted`);
   } else if (!b && t.id !== S.active) { S.active = t.id; saveNow(); renderTestSel(); renderSettings(); renderSheets(); toast(`Opened "${t.name}"`); }
 });
-$('#oldPhotos').addEventListener('click', async e => {
-  const b = e.currentTarget, cut = Date.now() - 30 * 864e5;
-  const old = S.tests.filter(t => { const i = testInfo(t); return i.ph && i.last && i.last < cut; });
-  if (!old.length) return toast('No test older than 30 days has photos.');
-  if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = `Sure? ${old.length} test(s)`; setTimeout(() => { b.dataset.sure = ''; b.textContent = 'Remove photos of tests older than 30 days'; }, 3500); return; }
-  for (const t of old) await removePhotos(t.id);
-  b.dataset.sure = ''; b.textContent = 'Remove photos of tests older than 30 days'; renderTests(); toast(`Photos removed from ${old.length} old test(s). Marks are kept.`);
+// Photos older than the chosen number of days are removed by themselves (marks, names, Excel and PDF stay)
+async function autoRemovePhotos() {
+  const days = +S.keepDays || 0; if (!days) return;
+  const cut = Date.now() - days * 864e5; let n = 0;
+  for (const tid in S.res) for (const sh of S.res[tid]) {
+    if (sh.noPhoto || !sh.at || sh.at > cut || sh.state === 'wait' || sh.state === 'proc' || openId === sh.id) continue;
+    delete imgs[sh.id]; delete thumbs[sh.id]; await DB.del('thumb', sh.id); await DB.del('full', sh.id); sh.noPhoto = true; dirty.add(tid); n++;
+  }
+  if (n) { saveNow(); renderSheets(); renderTests(); }
+}
+$('#keepSel').addEventListener('change', e => {
+  S.keepDays = +e.target.value; saveNow();
+  toast(S.keepDays ? `Sheet photos older than ${S.keepDays} day${S.keepDays > 1 ? 's' : ''} will be removed automatically. Marks stay.` : 'Sheet photos will be kept until you remove them.', 4500);
+  autoRemovePhotos();
 });
 // Backup: every test with its key, settings, marks and names in one small file (no photos)
 $('#backupBtn').addEventListener('click', async () => {
@@ -576,7 +585,7 @@ function renderSettings() {
   $('#tName').value = t.name; $('#tN').value = t.n; $('#tOpts').value = t.opts; $('#tPlus').value = t.plus; $('#tMinus').value = t.minus; $('#tMulti').value = t.multi;
   document.querySelectorAll('#strict button').forEach(b => b.classList.toggle('on', b.dataset.v === t.strict));
   renderRule();
-  renderTpls(); renderTests();
+  renderTpls(); renderTests(); $('#keepSel').value = String(S.keepDays || 0);
   $('#stOn').checked = !!t.useStreams; $('#stBox').style.display = t.useStreams ? '' : 'none'; $('#stList').value = (t.streams || ['Science', 'Arts', 'Commerce']).join(', ');
   renderKey();
 }
@@ -805,7 +814,7 @@ async function pump() {
     done++; dirty.add(job.tid); saveNow(); curJob = null; renderSheets(); if (openId === job.sh.id) renderDetail();
     await new Promise(r => setTimeout(r, 60));
   }
-  busy = false; $('#batchBar').style.display = 'none';
+  busy = false; $('#batchBar').style.display = 'none'; setTimeout(autoRemovePhotos, 2000);
   if (total > 1) toast(`${done} sheets checked`); done = 0; total = 0;
 }
 // The heavy reading runs in a background worker (keeps the camera and the page smooth).
@@ -860,6 +869,7 @@ function workerMain() {
     } catch (err) { if (bmp) try { bmp.close(); } catch (e2) { } postMessage({ id, fail: 'error', msg: String(err && err.message || err) }); }
   };
 }
+let photoWarned = false;
 let W8 = null, w8dead = false, w8n = 0, w8uses = 0, w8crash = 0; const w8cb = {};
 function restartWorker() { if (W8) { try { W8.terminate(); } catch (e) { } } W8 = null; w8uses = 0; for (const k in w8cb) { const cb = w8cb[k]; delete w8cb[k]; cb({ fail: 'worker' }); } }
 function getWorker() {
@@ -927,7 +937,7 @@ async function processOne({ f, sh, tid }) {
   if (!fits(r) && W8) { restartWorker(); const r2 = await analyzeAny(f, opts); if (fits(r2) || (!r.ok && r2.ok)) r = r2; }
   if (r.thumb) { thumbs[sh.id] = r.thumb; DB.put('thumb', sh.id, r.thumb); }
   if (!r.ok) { sh.state = 'error'; sh.error = r.error; if (r.nameImg) DB.put('full', sh.id, { nameImg: r.nameImg }); return r.nameBlob; }
-  DB.put('full', sh.id, r.full);
+  if ((await DB.put('full', sh.id, r.full)) === undefined) { await sleep(800); if ((await DB.put('full', sh.id, r.full)) === undefined) { sh.photoFail = true; if (!photoWarned) { photoWarned = true; toast('Phone storage is full, so sheet photos can\'t be saved. Marks are still saved. Free space: Setup → My tests → Remove photos.', 7000); } } }
   if (openId === sh.id) imgs[sh.id] = r.full; // others are loaded from storage when opened
   const blocks = r.blocks, totalQ = blocks.reduce((a, b) => a + b, 0), lay = blocks.join('+');
   sh.blocks = blocks; sh.qs = r.questions;
@@ -1106,13 +1116,23 @@ $('#sheets').addEventListener('click', e => { const b = e.target.closest('.sheet
 // ---------- sheet detail ----------
 let openId = null;
 function openDetail(id) { openId = id; $('#checkList').style.display = 'none'; $('#detail').classList.add('on'); renderDetail(); scrollTo(0, 0); }
-function closeDetail() { if (openId) delete imgs[openId]; openId = null; $('#detail').classList.remove('on'); $('#checkList').style.display = ''; }
+function closeDetail() { if (openId) { delete imgs[openId]; const o = R().find(x => x.id === openId); if (o) { delete o._imgErr; o._loading = false; } } openId = null; $('#detail').classList.remove('on'); $('#checkList').style.display = ''; }
 const gCol = { ok: 'var(--ok)', bad: 'var(--bad)', review: 'var(--warn)', multi: 'var(--multi)', blank: 'var(--mute)', ign: 'var(--ign)', nokey: 'var(--pen)' };
 const gCls = { ok: 'c-ok', bad: 'c-bad', review: 'c-warn', multi: 'c-multi', blank: 'c-blank', ign: 'c-ign', nokey: 'c-blank' };
+// Open a checked sheet's photo. While a big batch is being saved the phone's storage can be busy for a moment,
+// so a failed read is tried again a few times instead of saying the photo is gone.
+async function loadFull(sh) {
+  for (let a = 0; a < 5; a++) {
+    const r = await DB.getR('full', sh.id);
+    if (r.ok) { sh._loading = false; if (r.v && r.v.url) imgs[sh.id] = r.v; else sh._noimg = true; if (openId === sh.id) renderDetail(); return; }
+    await sleep(400 * (a + 1));
+  }
+  sh._loading = false; sh._imgErr = true; if (openId === sh.id) renderDetail();
+}
 function renderDetail() {
   const t = T(), sh = R().find(s => s.id === openId); if (!sh) { closeDetail(); return; }
   const im = imgs[sh.id];
-  if (!im && !sh._loading && sh.state !== 'wait' && sh.state !== 'proc') { sh._loading = true; DB.get('full', sh.id).then(v => { if (v) { imgs[sh.id] = v; if (openId === sh.id) renderDetail(); } else sh._noimg = true; }); }
+  if (!im && !sh._loading && !sh._noimg && sh.state !== 'wait' && sh.state !== 'proc') { sh._loading = true; loadFull(sh); }
   const nameImg = (im && im.nameImg) || sh.nameImg;
   const g = sh.state === 'ok' ? grade(t, sh) : null;
   let h = `<div class="row" style="justify-content:space-between;margin-bottom:12px"><button class="btn" id="back">← Back to all sheets</button><button class="btn ghost small" id="delSheet">Delete this sheet</button></div>`;
@@ -1165,7 +1185,8 @@ function renderDetail() {
       h += `<text x="${p0[0] - rx * 1.4}" y="${p0[1] + ry * 0.4}" text-anchor="end" font-size="${Math.max(ry * 1.05, 9)}" font-weight="700" fill="#1c2f7a" paint-order="stroke" stroke="#fff" stroke-width="${ry * 0.3}">${q.q}</text>`;
     });
     h += `</svg></div>`;
-  } else if (sh.state !== 'wait' && sh.state !== 'proc' && !im && sh._noimg) h += `<p class="hint mt">The photo of this sheet is no longer stored on this phone. The marks are still saved.</p>`;
+  } else if (sh.state !== 'wait' && sh.state !== 'proc' && !im && (sh._noimg || sh._imgErr)) h += `<p class="hint mt">${sh._imgErr ? 'The photo could not be opened just now (the phone is busy). Go back and open this sheet again.' : sh.photoFail ? 'The photo of this sheet could not be saved because the phone storage was full. The marks are saved.' : sh.noPhoto ? 'The photo of this sheet was removed to free space. The marks are still saved.' : 'The photo of this sheet is no longer stored on this phone. The marks are still saved.'}</p>`;
+  else if (!im && sh._loading && sh.qs) h += `<p class="hint mt"><span class="spin"></span> Opening the photo…</p>`;
   if (sh.state === 'wait' || sh.state === 'proc') h += `<p class="mt"><span class="spin"></span> Checking…</p>`;
   $('#detail').innerHTML = h;
   drawCrops(sh);
@@ -1639,6 +1660,8 @@ $('#clearRes').addEventListener('click', e => {
   }
   saveNow(moved);
   renderTestSel(); renderSettings(); renderAi(); show();
+  try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) { }
+  setTimeout(autoRemovePhotos, 4000);
   for (const [id, v] of await DB.entries('thumb')) thumbs[id] = v;
   const pend = new Map(await DB.entries('pending'));
   let resumed = 0;

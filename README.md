@@ -37,6 +37,7 @@ Everything runs inside the browser. Photos and results stay on the teacher's pho
 - Leave the app mid-batch (WhatsApp etc.) and come back: checking continues from where it stopped, even if the phone closed the tab.
 
 **My tests and backup**
+- Sheet photos (with the green/red marking) are kept as proof until you remove them. Optionally remove them automatically after 1, 3, 7 or 30 days.
 - Delete old tests, or remove only their photos (marks, names, Excel and PDF stay).
 - Download a backup file of all tests and restore it on another phone or laptop.
 
