@@ -32,6 +32,17 @@ Everything runs inside the browser. Photos and results stay on the teacher's pho
 - Names can always be typed or corrected by hand.
 - Duplicates are removed: the same name with the same answers counts once. The same name with different answers is kept as two students.
 
+**Long batches**
+- 150–200 sheets in one go. Checked sheets are stored in the phone's IndexedDB (not the 5 MB localStorage), photos waiting in line are shrunk to the size the reader uses, and the reader restarts every 15 sheets to keep memory low.
+- Leave the app mid-batch (WhatsApp etc.) and come back: checking continues from where it stopped, even if the phone closed the tab.
+
+**My tests and backup**
+- Delete old tests, or remove only their photos (marks, names, Excel and PDF stay).
+- Download a backup file of all tests and restore it on another phone or laptop.
+
+**Streams (optional)**
+- For a test given to several streams (e.g. Science, Arts, Commerce): the stream written on the sheet is read together with the name, Results can be filtered by stream, Excel gets one Result sheet per stream, and the PDF follows the chosen stream.
+
 **Results**
 - Rank list with marks, %, correct, wrong, blank, double filled and questions to check.
 - *Questions most students got wrong.*

@@ -78,7 +78,7 @@ label.f input,label.f select,.inl{height:44px;border:1.5px solid var(--line);bor
 .step{display:flex;gap:10px;align-items:flex-start}
 .step b.k{flex:none;width:30px;height:30px;border-radius:50%;background:var(--print);color:#fff;display:grid;place-items:center}
 .sheets{display:grid;gap:10px;margin-top:16px}
-.sheet{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:10px;text-align:left;width:100%}
+.sheet{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:10px;text-align:left;width:100%;content-visibility:auto;contain-intrinsic-size:auto 92px}
 .sheet img,.sheet .ph{width:64px;height:84px;object-fit:cover;border-radius:8px;background:var(--printSoft)}
 .sheet .nm{font-weight:700;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sheet .sc{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
@@ -162,6 +162,11 @@ footer.credit a{color:var(--mute)}
 .cp.high{border-color:light-dark(#e3a0a8,#7a2b36);background:light-dark(#fff5f6,#2a1a1d)}.cp.mid{border-color:light-dark(#f1c98f,#6b4a1c)}
 .cph{display:flex;flex-direction:column;gap:3px}.cph span{font-size:15px}
 .cpd tr.sw td{background:light-dark(#ffc7ce,#5a1f28);color:light-dark(#9c0006,#ffd0d6);font-weight:700}
+.tst{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:10px 0;border-top:1px solid var(--line);cursor:pointer}
+.tst:first-child{border-top:0}.tsti{flex:1 1 180px;display:flex;flex-direction:column;gap:2px;min-width:0}.tsti .hint{margin:0}
+.tstb{display:flex;gap:8px}
+.chip.c-st{background:light-dark(#e6f4ea,#173222);color:light-dark(#11663a,#9fe0b5)}
+#rFilter button{flex:1 1 auto;min-height:40px;font-size:14px}
 </style>
 </head>
 <body>
@@ -223,10 +228,24 @@ footer.credit a{color:var(--mute)}
       </div>
     </div>
   </div>
+  <div class="card mt" id="stCard">
+    <h2 class="sec" style="margin-top:0">Streams</h2>
+    <label class="row" style="gap:10px;align-items:flex-start;cursor:pointer"><input type="checkbox" id="stOn" style="width:22px;height:22px;margin-top:2px"><span>Students of this test are from different streams (e.g. Science, Arts, Commerce)<br><span class="hint">Ask students to write their stream next to their name on the OMR. It is read together with the name, and you get a separate result for each stream.</span></span></label>
+    <div id="stBox" class="mt" style="display:none"><label class="hint" for="stList">Stream names, separated by commas</label><input id="stList" class="namein" style="margin-top:6px" value="Science, Arts, Commerce"></div>
+  </div>
   <div class="card mt" id="tplCard">
     <h2 class="sec" style="margin-top:0">OMR designs</h2>
     <p class="hint" style="margin-top:0">Every sheet is matched with these automatically, so you can mix designs in one test. A new design is saved by itself when a full sheet of it is scanned.</p>
     <div id="tplList"></div>
+  </div>
+  <div class="card mt" id="testsCard">
+    <h2 class="sec" style="margin-top:0">My tests</h2>
+    <p class="hint" style="margin-top:0"><span id="storeUse"></span> Photos take most of the space. Removing them keeps marks, names, Excel and PDF. Tap a test to open it.</p>
+    <div id="testList"></div>
+    <p class="mt" style="margin-bottom:0"><button class="btn small ghost" id="oldPhotos">Remove photos of tests older than 30 days</button></p>
+    <h2 class="sec mt2" style="margin-top:22px">Backup</h2>
+    <p class="hint" style="margin-top:0">Save all tests (keys, marks, names) in one small file. Keep it on WhatsApp or Google Drive, and restore it on any phone or laptop. Photos are not included.</p>
+    <div class="row" style="gap:10px;flex-wrap:wrap"><button class="btn small" id="backupBtn">⬇ Download backup</button><label class="btn small ghost" style="cursor:pointer">⬆ Restore from backup<input type="file" id="restoreIn" accept=".json,application/json" hidden></label></div>
   </div>
 
   <div class="sticky">
@@ -285,6 +304,7 @@ footer.credit a{color:var(--mute)}
       </ul>
     </details>
     <details><summary>Buttons not opening? Use this</summary><input type="file" id="plainIn" accept="image/*" multiple style="margin-top:8px;font-size:16px;max-width:100%"></details>
+    <div class="card mt" id="saveBar" style="display:none;align-items:center;gap:10px;border-color:var(--print)"><span class="spin"></span><span id="saveTxt"></span></div>
     <div class="card mt" id="batchBar" style="display:none;align-items:center;gap:10px"><span class="spin"></span><span id="batchTxt"></span></div>
     <div class="sheets" id="sheets"></div>
   </div>
@@ -329,6 +349,7 @@ footer.credit a{color:var(--mute)}
 <!-- 3. RESULTS -->
 <section class="view" id="v-report">
   <h2 class="sec" id="rTitle">Results</h2>
+  <div class="seg mt" id="rFilter" style="display:none;flex-wrap:wrap"></div>
   <div class="stats" id="rStats"></div>
   <div class="row"><button class="btn pri" id="xlsxBtn">⬇ Download Excel</button><button class="btn pri" id="pdfBtn">⬇ Download PDF</button><!--SPONSOR--></div>
   <div class="mt"><!--AD--></div>
@@ -371,7 +392,7 @@ const STRICT = { lenient: { markT: 0.45, lenientT: 0.28, emptyT: 0.2 }, normal: 
 
 // ---------- state ----------
 let S;
-const newTest = n => ({ id: uid(), name: 'Test ' + n, n: 50, opts: 4, key: [], plus: 1, minus: 0, multi: 'zero', strict: 'lenient', layout: null, rule: 'all', attempt: 25 });
+const newTest = n => ({ id: uid(), created: Date.now(), name: 'Test ' + n, n: 50, opts: 4, key: [], plus: 1, minus: 0, multi: 'zero', strict: 'lenient', layout: null, rule: 'all', attempt: 25 });
 try { S = JSON.parse(localStorage.getItem('omr-v1') || 'null'); } catch (e) { S = null; }
 if (!S || !S.tests || !S.tests.length) S = { tests: [newTest(1)], active: null, res: {} };
 if (!S.active || !S.tests.find(t => t.id === S.active)) S.active = S.tests[0].id;
@@ -388,10 +409,10 @@ const thumbs = {};          // sheet id -> small preview (also kept in IndexedDB
 const DB = (() => {
   let p = null;
   const open = () => p || (p = new Promise((res, rej) => {
-    setTimeout(() => rej(new Error('storage timeout')), 4000);
+    setTimeout(() => rej(new Error('storage timeout')), 8000);
     try {
-      const r = indexedDB.open('omr-checker', 1);
-      r.onupgradeneeded = () => { const d = r.result; for (const n of ['pending', 'thumb', 'full']) if (!d.objectStoreNames.contains(n)) d.createObjectStore(n); };
+      const r = indexedDB.open('omr-checker', 2);
+      r.onupgradeneeded = () => { const d = r.result; for (const n of ['pending', 'thumb', 'full', 'res']) if (!d.objectStoreNames.contains(n)) d.createObjectStore(n); };
       r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
     } catch (e) { rej(e); }
   }));
@@ -404,17 +425,45 @@ const DB = (() => {
     put: (st, k, v) => safe(run(st, 'readwrite', s => s.put(v, k))),
     get: (st, k) => safe(run(st, 'readonly', s => s.get(k))),
     del: (st, k) => safe(run(st, 'readwrite', s => s.delete(k))),
+    ok: () => open().then(() => true, () => false),
     entries: st => safe(open().then(d => new Promise((res, rej) => { const out = []; const t = d.transaction(st, 'readonly'); const c = t.objectStore(st).openCursor(); c.onsuccess = () => { const cur = c.result; if (cur) { out.push([cur.key, cur.value]); cur.continue(); } }; t.oncomplete = () => res(out); t.onerror = () => rej(t.error); }))).then(v => v || [])
   };
 })();
 const forgetSheet = id => { delete imgs[id]; delete thumbs[id]; DB.del('thumb', id); DB.del('full', id); DB.del('pending', id); };
-let saveT, storeOk = true;
-const saveNow = () => { clearTimeout(saveT); try { localStorage.setItem('omr-v1', JSON.stringify(S)); storeOk = true; } catch (e) { storeOk = false; } };
-const save = () => { clearTimeout(saveT); saveT = setTimeout(saveNow, 120); };
-addEventListener('pagehide', saveNow); document.addEventListener('visibilitychange', () => { if (document.hidden) saveNow(); });
+// Saving: settings and keys in localStorage (small); checked sheets in IndexedDB, one record per test
+// (localStorage holds only ~5 MB, which a few 100-sheet tests used to fill up).
+let saveT, storeOk = true, resReady = false, curJob = null, lsMode = false;
+const dirty = new Set();
+const touch = sh => { for (const k in S.res) if (S.res[k].includes(sh)) { dirty.add(k); return; } };
+const saveNow = all => {
+  clearTimeout(saveT);
+  if (!resReady) return;                                         // still starting up
+  try { const m = Object.assign({}, S); if (!lsMode) delete m.res; localStorage.setItem('omr-v1', JSON.stringify(m)); storeOk = true; } catch (e) { storeOk = false; }
+  if (lsMode) return;                                         // never overwrite saved sheets before they are loaded
+  dirty.add(S.active); for (const j of queue) dirty.add(j.tid); if (curJob) dirty.add(curJob.tid);
+  if (all === true) for (const k in S.res) dirty.add(k);
+  for (const tid of dirty) {
+    if (S.res[tid] && S.tests.some(t => t.id === tid)) DB.put('res', tid, S.res[tid]).then(k => { if (k === undefined) { storeOk = false; keyBanner(); } });
+    else DB.del('res', tid);
+  }
+  dirty.clear();
+};
+const save = () => { clearTimeout(saveT); saveT = setTimeout(saveNow, 150); };
+addEventListener('pagehide', () => saveNow(true)); document.addEventListener('visibilitychange', () => { if (document.hidden) saveNow(true); });
 const T = () => S.tests.find(t => t.id === S.active);
 const R = () => (S.res[S.active] = S.res[S.active] || []);
 const toast = (m, ms = 2800) => { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), ms); };
+const streamsOn = t => !!(t && t.useStreams && t.streams && t.streams.length);
+const streamOf = (t, sh) => (streamsOn(t) && sh.stream && t.streams.includes(sh.stream) ? sh.stream : '');
+let rFilter = 'all';
+// match what the AI read ("Sci", "विज्ञान", "COMM.") to one of the test's streams
+const HI = { 'विज्ञान': 'science', 'कला': 'arts', 'वाणिज्य': 'commerce', 'साइंस': 'science', 'आर्ट्स': 'arts', 'कॉमर्स': 'commerce' };
+function pickStream(t, raw) {
+  let x = String(raw || '').trim(); if (!x) return '';
+  for (const h in HI) if (x.includes(h)) x = HI[h];
+  const v = x.toLowerCase().replace(/[^a-z]/g, ''); if (v.length < 2) return '';
+  return t.streams.find(sname => { const sv = sname.toLowerCase().replace(/[^a-z]/g, ''); return sv === v || sv.startsWith(v) || v.startsWith(sv) || (v.length >= 3 && sv.startsWith(v.slice(0, 3))); }) || '';
+}
 const limitOf = t => t.rule === 'any' ? Math.min(t.attempt, t.n) : t.n;
 
 // ---------- tabs ----------
@@ -425,6 +474,7 @@ const show = () => {
   document.querySelectorAll('nav.tabs a').forEach(a => a.classList.toggle('on', a.dataset.t === v));
   if (v === 'report') { renderReport(); maybePop(); }
   if (v === 'check') { closeDetail(); renderSheets(); }
+  if (v === 'key') renderTests();
 };
 addEventListener('hashchange', () => { show(); scrollTo(0, 0); });
 const OWNER_PHOTO = /*PHOTO*/'';
@@ -456,13 +506,78 @@ $('#tplList').addEventListener('click', e => {
   S.tpls = S.tpls.filter(y => y.id !== b.closest('.tpl').dataset.id); saveNow(); renderTpls();
   toast('Design deleted. Sheets already checked keep their results.');
 });
+// ---------- My tests: delete a test, remove photos, backup / restore ----------
+const testInfo = t => { const l = S.res[t.id] || []; const ph = l.filter(sh => !sh.noPhoto && (sh.state === 'ok' || sh.state === 'error')).length; const last = l.reduce((a, sh) => Math.max(a, sh.at || 0), t.created || 0); return { n: l.length, ph, last }; };
+const fmtDate = ms => ms ? new Date(ms).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+function renderTests() {
+  const box = $('#testList'); if (!box) return;
+  box.innerHTML = S.tests.map(t => {
+    const i = testInfo(t);
+    return `<div class="tst${t.id === S.active ? ' cur' : ''}" data-id="${esc(t.id)}"><div class="tsti"><span><b>${esc(t.name)}</b>${t.id === S.active ? ' <span class="chip c-tpl">Open now</span>' : ''}</span><span class="hint">${i.n} sheet${i.n === 1 ? '' : 's'}${i.ph ? ` · photos ≈ ${Math.max(1, Math.round(i.ph * 0.2))} MB` : ''}${i.last > 1.6e12 ? ' · ' + fmtDate(i.last) : ''}</span></div><div class="tstb">${i.ph ? '<button class="btn small ghost tph">Remove photos</button>' : ''}<button class="btn small ghost tdelT">Delete</button></div></div>`;
+  }).join('');
+  if (navigator.storage && navigator.storage.estimate) navigator.storage.estimate().then(e => { const el = $('#storeUse'); if (el) el.textContent = `This app uses about ${Math.max(1, Math.round((e.usage || 0) / 1e6))} MB on this phone.`; }).catch(() => { });
+}
+async function removePhotos(tid) {
+  for (const sh of S.res[tid] || []) { if (sh.state === 'wait' || sh.state === 'proc') continue; delete imgs[sh.id]; delete thumbs[sh.id]; await DB.del('thumb', sh.id); await DB.del('full', sh.id); sh.noPhoto = true; }
+  dirty.add(tid); saveNow();
+}
+$('#testList').addEventListener('click', async e => {
+  const row = e.target.closest('.tst'); if (!row) return;
+  const t = S.tests.find(x => x.id === row.dataset.id); if (!t) return;
+  const b = e.target.closest('button');
+  if (b && b.classList.contains('tph')) {
+    if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Sure? Marks stay'; setTimeout(() => { b.dataset.sure = ''; b.textContent = 'Remove photos'; }, 3500); return; }
+    await removePhotos(t.id); renderTests(); renderSheets(); toast(`Photos of "${t.name}" removed. Marks, names and Excel are kept.`);
+  } else if (b && b.classList.contains('tdelT')) {
+    if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Sure? Delete forever'; toast('Download its Excel first if you need the results.', 3500); setTimeout(() => { b.dataset.sure = ''; b.textContent = 'Delete'; }, 3500); return; }
+    if (queue.some(j => j.tid === t.id) || (curJob && curJob.tid === t.id)) return toast('Sheets of this test are still being checked. Try again when they are done.');
+    for (const sh of S.res[t.id] || []) forgetSheet(sh.id);
+    delete S.res[t.id]; S.tests = S.tests.filter(x => x.id !== t.id); DB.del('res', t.id);
+    if (!S.tests.length) S.tests.push(newTest(1));
+    if (!S.tests.some(x => x.id === S.active)) S.active = S.tests[0].id;
+    saveNow(); renderTestSel(); renderSettings(); renderSheets(); toast(`"${t.name}" deleted`);
+  } else if (!b && t.id !== S.active) { S.active = t.id; saveNow(); renderTestSel(); renderSettings(); renderSheets(); toast(`Opened "${t.name}"`); }
+});
+$('#oldPhotos').addEventListener('click', async e => {
+  const b = e.currentTarget, cut = Date.now() - 30 * 864e5;
+  const old = S.tests.filter(t => { const i = testInfo(t); return i.ph && i.last && i.last < cut; });
+  if (!old.length) return toast('No test older than 30 days has photos.');
+  if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = `Sure? ${old.length} test(s)`; setTimeout(() => { b.dataset.sure = ''; b.textContent = 'Remove photos of tests older than 30 days'; }, 3500); return; }
+  for (const t of old) await removePhotos(t.id);
+  b.dataset.sure = ''; b.textContent = 'Remove photos of tests older than 30 days'; renderTests(); toast(`Photos removed from ${old.length} old test(s). Marks are kept.`);
+});
+// Backup: every test with its key, settings, marks and names in one small file (no photos)
+$('#backupBtn').addEventListener('click', async () => {
+  saveNow(true);
+  const data = { app: 'OMR Checker', kind: 'backup', version: 2, made: new Date().toISOString(), tests: S.tests, tpls: S.tpls, res: {} };
+  for (const t of S.tests) data.res[t.id] = (S.res[t.id] || []).filter(sh => sh.state === 'ok' || sh.state === 'error').map(sh => { const c = Object.assign({}, sh); delete c.nameBusy; delete c._loading; delete c._noimg; delete c.nameTodo; return c; });
+  const d = new Date(), nm = `OMR Checker backup ${d.getDate()} ${d.toLocaleString('en', { month: 'short' })} ${d.getFullYear()}.json`;
+  await saveFile(nm, new Blob([JSON.stringify(data)], { type: 'application/json' }));
+  S.lastBackup = Date.now(); saveNow();
+});
+$('#restoreIn').addEventListener('change', async e => {
+  const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
+  let data; try { data = JSON.parse(await f.text()); } catch (err) { return toast('This is not an OMR Checker backup file.'); }
+  if (!data || data.kind !== 'backup' || !Array.isArray(data.tests)) return toast('This is not an OMR Checker backup file.');
+  let added = 0, skipped = 0;
+  for (const t of data.tests) {
+    if (S.tests.some(x => x.id === t.id)) { skipped++; continue; }
+    S.tests.push(t); S.res[t.id] = (data.res && data.res[t.id] || []).map(sh => Object.assign(sh, { noPhoto: true })); dirty.add(t.id); added++;
+  }
+  for (const x of data.tpls || []) if (!S.tpls.some(y => y.blocks.join('+') === x.blocks.join('+') && y.opts === x.opts)) S.tpls.push(x);
+  saveNow(); renderTestSel(); renderSettings(); renderSheets();
+  toast(added ? `${added} test(s) restored${skipped ? `, ${skipped} already here` : ''}. Photos are not part of a backup.` : 'All tests in this backup are already on this phone.', 5000);
+});
+$('#stOn').addEventListener('change', e => { const t = T(); t.useStreams = e.target.checked; if (!t.streams) t.streams = ['Science', 'Arts', 'Commerce']; rFilter = 'all'; saveNow(); renderSettings(); renderSheets(); });
+$('#stList').addEventListener('change', e => { const t = T(); const l = e.target.value.split(',').map(x => x.trim().slice(0, 24)).filter(Boolean); t.streams = [...new Set(l)].slice(0, 8); if (!t.streams.length) t.streams = ['Science', 'Arts', 'Commerce']; rFilter = 'all'; saveNow(); renderSettings(); renderSheets(); });
 function renderSettings() {
   const t = T();
   $('#guide').style.display = S.seenGuide ? 'none' : '';
   $('#tName').value = t.name; $('#tN').value = t.n; $('#tOpts').value = t.opts; $('#tPlus').value = t.plus; $('#tMinus').value = t.minus; $('#tMulti').value = t.multi;
   document.querySelectorAll('#strict button').forEach(b => b.classList.toggle('on', b.dataset.v === t.strict));
   renderRule();
-  renderTpls();
+  renderTpls(); renderTests();
+  $('#stOn').checked = !!t.useStreams; $('#stBox').style.display = t.useStreams ? '' : 'none'; $('#stList').value = (t.streams || ['Science', 'Arts', 'Commerce']).join(', ');
   renderKey();
 }
 function renderRule() {
@@ -576,11 +691,14 @@ function addFiles(files, inputEl) {
   const items = [...files].map(f => { const sh = { id: uid(), file: f.name || 'photo', state: 'wait', name: '', at: Date.now() }; R().unshift(sh); return { f, sh }; });
   if (!items.length) return;
   saveNow(); renderSheets();
+  // ask the phone to keep our saved photos even when storage gets low
+  try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) { }
+  checkSpace(items.reduce((a, it) => a + (it.f.size || 3e6), 0));
   importing = importing.then(async () => {
     let n = 0;
     for (const it of items) {
       n++;
-      if (!busy) { $('#batchBar').style.display = 'flex'; $('#batchTxt').textContent = `Saving photos ${n} of ${items.length}…`; }
+      $('#saveBar').style.display = 'flex'; $('#saveTxt').textContent = `Saving photos ${n} of ${items.length}… Stay in the app until this is done.`;
       let blob = null;
       for (let a = 0; a < 3 && !blob; a++) {
         try { const buf = await it.f.arrayBuffer(); if (buf.byteLength) blob = new Blob([buf], { type: it.f.type || 'image/jpeg' }); }
@@ -594,8 +712,44 @@ function addFiles(files, inputEl) {
       pump();
     }
     if (inputEl) inputEl.value = '';
+    $('#saveBar').style.display = 'none';
     saveNow(); renderSheets();
+    if (items.length > 1) toast(`All ${items.length} photos saved. You can switch apps now; checking continues when you come back.`, 5000);
+    shrinkPending();
   });
+}
+// Free space check before a big upload
+async function checkSpace(bytes) {
+  try {
+    const e = await navigator.storage.estimate(); const free = (e.quota || 0) - (e.usage || 0);
+    if (e.quota && free < bytes * 1.2) toast(`Phone storage is almost full (${Math.round(free / 1e6)} MB free). Remove photos of old tests in step 1 (My tests) first.`, 7000);
+  } catch (e) { }
+}
+// Photos waiting in line are shrunk to the size the reader uses anyway (longest side 2400 px):
+// 200 phone photos then need ~150 MB instead of ~800 MB. Reading accuracy is unchanged.
+let shrinking = false;
+async function shrinkPending() {
+  if (shrinking || typeof OffscreenCanvas === 'undefined') return; shrinking = true;
+  try {
+    for (const job of queue.slice()) {
+      if (!queue.includes(job)) continue;
+      const p = await DB.get('pending', job.sh.id);
+      if (!p || !p.file || p.small || p.file.size < 1.4e6) continue;
+      let small = null;
+      try {
+        const dim = await readDims(p.file); if (!dim) continue;
+        const k = Math.min(1, MAX_SIDE / Math.max(dim.w, dim.h)); if (k >= 1 && p.file.size < 2.5e6) continue;
+        const bmp = await createImageBitmap(p.file, { imageOrientation: 'from-image', resizeWidth: Math.round(dim.w * k), resizeHeight: Math.round(dim.h * k), resizeQuality: 'high' });
+        const c = new OffscreenCanvas(bmp.width, bmp.height); c.getContext('2d').drawImage(bmp, 0, 0); bmp.close();
+        small = await c.convertToBlob({ type: 'image/jpeg', quality: 0.93 }); c.width = 0; c.height = 0;
+      } catch (e) { continue; }
+      if (small && small.size < p.file.size && queue.includes(job)) {
+        await DB.put('pending', job.sh.id, { tid: p.tid, file: small, tries: p.tries || 0, small: true });
+        if (!queue.includes(job)) DB.del('pending', job.sh.id);       // it was checked meanwhile
+      }
+      await new Promise(r => setTimeout(r, 30));
+    }
+  } finally { shrinking = false; }
 }
 for (const id of ['#camIn', '#galIn', '#plainIn']) $(id).addEventListener('change', e => addFiles(e.target.files, e.target));
 const MAX_SIDE = 2400;
@@ -638,8 +792,8 @@ async function decode(file) {
 async function pump() {
   if (busy) return; busy = true;
   while (queue.length) {
-    const job = queue.shift();
-    $('#batchBar').style.display = 'flex'; $('#batchTxt').textContent = `Checking sheet ${done + 1} of ${total}… Keep this page open.`;
+    const job = queue.shift(); curJob = job;
+    $('#batchBar').style.display = 'flex'; $('#batchTxt').textContent = `Checking sheet ${done + 1} of ${total}… You can switch apps; it continues when you come back.`;
     job.sh.state = 'proc'; renderSheets();
     await new Promise(r => setTimeout(r, 60));
     const pend = await DB.get('pending', job.sh.id);
@@ -648,7 +802,7 @@ async function pump() {
     try { if (!job.f) throw new Error('photo missing'); const nb = await processOne(job); if (nb) readName(job.sh, nb); } catch (e) { job.sh.state = 'error'; job.sh.error = 'Could not open this photo. Try again or take a new photo.'; }
     job.f = null; await DB.del('pending', job.sh.id);
     if (window.gc) try { window.gc(); } catch (e) { }
-    done++; saveNow(); renderSheets(); if (openId === job.sh.id) renderDetail();
+    done++; dirty.add(job.tid); saveNow(); curJob = null; renderSheets(); if (openId === job.sh.id) renderDetail();
     await new Promise(r => setTimeout(r, 60));
   }
   busy = false; $('#batchBar').style.display = 'none';
@@ -675,7 +829,7 @@ async function readSheet(c, r) {
     nc.getContext('2d').drawImage(c, 0, 0, cw, y1, 0, 0, nc.width, nc.height);
     nameImg = await toUrl(nc, 0.72); out.nameBlob = await toBlob(nc, 0.85); free(nc);
   }
-  if (!r || !r.ok) { out.ok = false; out.error = (r && r.error) || 'The answer bubbles could not be found in this photo.'; return out; }
+  if (!r || !r.ok) { out.ok = false; out.error = (r && r.error) || 'The answer bubbles could not be found in this photo.'; out.nameImg = nameImg; return out; }
   const k = Math.min(1, 1400 / Math.max(cw, ch));
   const cc = mk(Math.round(cw * k), Math.round(ch * k));
   cc.getContext('2d').drawImage(c, 0, 0, cc.width, cc.height);
@@ -706,14 +860,15 @@ function workerMain() {
     } catch (err) { if (bmp) try { bmp.close(); } catch (e2) { } postMessage({ id, fail: 'error', msg: String(err && err.message || err) }); }
   };
 }
-let W8 = null, w8dead = false, w8n = 0; const w8cb = {};
+let W8 = null, w8dead = false, w8n = 0, w8uses = 0, w8crash = 0; const w8cb = {};
+function restartWorker() { if (W8) { try { W8.terminate(); } catch (e) { } } W8 = null; w8uses = 0; for (const k in w8cb) { const cb = w8cb[k]; delete w8cb[k]; cb({ fail: 'worker' }); } }
 function getWorker() {
   if (W8 || w8dead || typeof Worker === 'undefined' || typeof OffscreenCanvas === 'undefined') return W8;
   try {
     const src = ENGINE_SRC + '\n' + readDims.toString() + '\n' + readSheet.toString() + '\n' + analyzeMulti.toString() + '\nconst MAX_SIDE=' + MAX_SIDE + ';\n(' + workerMain.toString() + ')();';
     W8 = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
     W8.onmessage = e => { const cb = w8cb[e.data.id]; delete w8cb[e.data.id]; if (cb) cb(e.data); };
-    W8.onerror = ev => { try { ev.preventDefault(); } catch (e) { } w8dead = true; const w = W8; W8 = null; try { w.terminate(); } catch (e) { } for (const k in w8cb) { const cb = w8cb[k]; delete w8cb[k]; cb({ fail: 'worker' }); } };
+    W8.onerror = ev => { try { ev.preventDefault(); } catch (e) { } if (++w8crash >= 3) w8dead = true; const w = W8; W8 = null; try { w.terminate(); } catch (e) { } for (const k in w8cb) { const cb = w8cb[k]; delete w8cb[k]; cb({ fail: 'worker' }); } };
   } catch (e) { w8dead = true; W8 = null; }
   return W8;
 }
@@ -749,21 +904,29 @@ async function analyzeLocal(f, opts) {
   return out;
 }
 async function analyzeAny(f, opts) {
-  const w = getWorker();
-  if (w) {
-    const id = ++w8n;
+  // a fresh worker every 15 sheets keeps memory low on long batches (150–200 sheets)
+  if (W8 && w8uses >= 15 && !Object.keys(w8cb).length) restartWorker();
+  for (let a = 0; a < 2; a++) {
+    const w = getWorker(); if (!w) break;
+    const id = ++w8n; w8uses++;
     const res = await new Promise(res => { w8cb[id] = res; w.postMessage({ id, blob: f, opts }); });
     if (!res.fail) return res;
-    if (res.fail === 'error' && !w8dead) throw new Error(res.msg);
+    if (res.fail === 'decode') break;                                  // the worker can't open this photo: use the page
+    restartWorker();                                                   // out of memory or crashed: fresh worker, one more try
   }
-  return analyzeLocal(f, opts);                                        // no worker, or the worker could not open this photo
+  return analyzeLocal(f, opts);
 }
 async function processOne({ f, sh, tid }) {
   const t = S.tests.find(x => x.id === tid); if (!t) return;
   const tpls = S.tpls.filter(x => x.opts === t.opts);
-  const r = await analyzeAny(f, Object.assign({ options: t.opts, expects: tpls.map(x => x.blocks.join('+')) }, STRICT[t.strict]));
+  const opts = Object.assign({ options: t.opts, expects: tpls.map(x => x.blocks.join('+')) }, STRICT[t.strict]);
+  let r = await analyzeAny(f, opts);
+  // A sheet that doesn't fit any design is read once more with a fresh worker: on a long batch a phone
+  // low on memory can miss a column, and a clean second read fixes that.
+  const fits = x => x.ok && x.consistent && tpls.some(y => y.blocks.join('+') === x.blocks.join('+'));
+  if (!fits(r) && W8) { restartWorker(); const r2 = await analyzeAny(f, opts); if (fits(r2) || (!r.ok && r2.ok)) r = r2; }
   if (r.thumb) { thumbs[sh.id] = r.thumb; DB.put('thumb', sh.id, r.thumb); }
-  if (!r.ok) { sh.state = 'error'; sh.error = r.error; return r.nameBlob; }
+  if (!r.ok) { sh.state = 'error'; sh.error = r.error; if (r.nameImg) DB.put('full', sh.id, { nameImg: r.nameImg }); return r.nameBlob; }
   DB.put('full', sh.id, r.full);
   if (openId === sh.id) imgs[sh.id] = r.full; // others are loaded from storage when opened
   const blocks = r.blocks, totalQ = blocks.reduce((a, b) => a + b, 0), lay = blocks.join('+');
@@ -788,6 +951,7 @@ async function processOne({ f, sh, tid }) {
 
 // ---------- automatic names ----------
 const NAME_PROMPT = 'This image is the top part of a student OMR answer sheet from an Indian school or coaching centre. Read the handwritten student name written in the "Name" / "Examinee\'s name" field. It may be in English or Hindi; give it in English letters as written. Reply with ONLY JSON: {"name":"..."}. Use "" if no name is clearly written. Do not guess.';
+const streamPrompt = t => `This image is the top part of a student OMR answer sheet from an Indian school or coaching centre. Read (1) the handwritten student name in the "Name" field, in English letters as written (it may be in English or Hindi), and (2) the student's stream if it is written anywhere on this part (it may be written like "Sci", "Arts", "Comm", or in Hindi like विज्ञान, कला, वाणिज्य). The stream must be one of: ${t.streams.map(x => '"' + x + '"').join(', ')}. Reply with ONLY JSON: {"name":"...","stream":"..."}. Use "" for anything not clearly written. Do not guess.`;
 let sampleFn = null, nameQ = Promise.resolve(), lastAi = 0;
 (async () => {
   try {
@@ -807,15 +971,15 @@ const quotaDay = () => { try { return new Intl.DateTimeFormat('en-CA', { timeZon
 const keyAt = i => (S.ai.keys[i] || '').trim();
 const lastAiK = [0, 0], coolUntil = [0, 0];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-async function gemini(blob, key) {
+async function gemini(blob, key, prompt) {
   const model = (S.ai.model || 'gemini-flash-lite-latest').trim();
-  const body = { contents: [{ parts: [{ text: NAME_PROMPT }, { inline_data: { mime_type: 'image/jpeg', data: await blobB64(blob) } }] }], generationConfig: { temperature: 0, responseMimeType: 'application/json' } };
+  const body = { contents: [{ parts: [{ text: prompt || NAME_PROMPT }, { inline_data: { mime_type: 'image/jpeg', data: await blobB64(blob) } }] }], generationConfig: { temperature: 0, responseMimeType: 'application/json' } };
   const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   const j = await res.json().catch(() => ({}));
   if (!res.ok) { const e = new Error((j.error && j.error.message) || ('HTTP ' + res.status)); e.status = res.status; throw e; }
   return ((j.candidates || [])[0]?.content?.parts || []).map(p => p.text || '').join('');
 }
-async function geminiAny(blob) {
+async function geminiAny(blob, prompt) {
   let lastErr = null;
   for (let round = 0; round < 6; round++) {
     const day = quotaDay();
@@ -827,7 +991,7 @@ async function geminiAny(blob) {
     const wait = lastAiK[i] + 4500 - Date.now(); if (wait > 0) await sleep(wait); // stay under ~13 requests per minute per key
     lastAiK[i] = Date.now();
     try {
-      const t = await gemini(blob, keyAt(i));
+      const t = await gemini(blob, keyAt(i), prompt);
       S.ai.next = (i + 1) % 2; S.ai.use[day + '_' + i] = (S.ai.use[day + '_' + i] || 0) + 1; renderKeyStats();
       return t;
     } catch (e) {
@@ -843,24 +1007,28 @@ async function geminiAny(blob) {
   throw lastErr || Object.assign(new Error('No working key'), { status: 429 });
 }
 const aiReady = () => (STANDALONE && (keyAt(0) || keyAt(1))) || (!STANDALONE && sampleFn);
+const testOfSheet = sh => { for (const k in S.res) if (S.res[k].includes(sh)) return S.tests.find(t => t.id === k); return null; };
 function readName(sh, blob) {
   if (!aiReady()) return;
-  sh.nameBusy = true;
+  const tt = testOfSheet(sh), wantSt = streamsOn(tt);
+  if (sh.name && (!wantSt || sh.stream)) return;
+  sh.nameBusy = true; sh.nameTodo = true;
   nameQ = nameQ.then(async () => {
-    if (sh.name) { sh.nameBusy = false; return; }
+    if ((sh.name && (!wantSt || sh.stream)) || sh.dropped) { sh.nameBusy = false; delete sh.nameTodo; return; }
+    const prompt = wantSt ? streamPrompt(tt) : NAME_PROMPT;
     renderSheets();
     let text = '';
     try {
-      if (STANDALONE) text = await geminiAny(blob);
-      else if (sampleFn) { const res = await sampleFn(NAME_PROMPT, { images: [blob], modelTier: 'quick' }); text = (res && res.text) || ''; }
+      if (STANDALONE) text = await geminiAny(blob, prompt);
+      else if (sampleFn) { const res = await sampleFn(prompt, { images: [blob], modelTier: 'quick' }); text = (res && res.text) || ''; }
       const m = text.match(/\{[\s\S]*\}/);
-      if (m) { const j = JSON.parse(m[0]); if (!sh.name && j.name) { sh.name = String(j.name).slice(0, 60); sh.nameAuto = true; } }
+      if (m) { const j = JSON.parse(m[0]); if (!sh.name && j.name) { sh.name = String(j.name).slice(0, 60); sh.nameAuto = true; } if (wantSt && !sh.stream && j.stream) { const st0 = pickStream(tt, j.stream); if (st0) { sh.stream = st0; sh.streamAuto = true; } } }
       if (!sh.name) sh.nameNote = 'The name could not be read clearly. Please type it.';
     } catch (e) {
       sh.nameNote = e && e.status === 429 ? 'Today\'s limit of your Gemini key(s) is used up. Please type the name.' : 'Automatic name reading failed. Please type the name.';
       if (e && (e.code === 'not_granted' || e.code === 'unavailable')) sampleFn = null;
     }
-    sh.nameBusy = false; save(); renderSheets(); if (openId === sh.id) renderDetail();
+    sh.nameBusy = false; delete sh.nameTodo; touch(sh); save(); renderSheets(); if (openId === sh.id) renderDetail();
   });
 }
 function renderKeyStats() {
@@ -913,20 +1081,20 @@ function keyBanner() {
   const t = T(), set = t.key.slice(0, t.n).filter(Boolean).length, w = $('#keyWarn');
   let m = '';
   if (set < t.n) m = `The answer key has only <b>${set} of ${t.n}</b> answers. Questions without a key answer get no marks. <a href="#key">Complete the key in step 1 →</a>`;
-  if (!storeOk) m += (m ? '<br>' : '') + 'This browser could not save your data. If the page reloads, the key may be lost.';
+  if (!storeOk) m += (m ? '<br>' : '') + '⚠ Phone storage is full, so results could not be saved. Free some space: remove photos of old tests in step 1 (My tests), or delete old tests.';
   w.innerHTML = m; w.style.display = m ? '' : 'none';
   $('#scanTitle').textContent = `Scan sheets for "${t.name}"`;
 }
 function renderSheets() {
   const t = T(), list = R(); keyBanner(); rows();
   $('#sheets').innerHTML = list.map(sh => {
-    const tb = thumbs[sh.id] || sh.thumb; const im = tb ? `<img src="${esc(tb)}" alt="">` : `<span class="ph"></span>`;
+    const tb = thumbs[sh.id] || sh.thumb; const im = tb ? `<img src="${esc(tb)}" alt="" loading="lazy" decoding="async">` : `<span class="ph"></span>`;
     let mid, right = '';
     if (sh.state === 'wait' || sh.state === 'proc') { mid = `<div class="nm">${esc(sh.file)}</div><div class="hint">${sh.state === 'proc' ? 'Checking…' : 'Waiting in line'}</div>`; right = sh.state === 'proc' ? '<span class="spin"></span>' : ''; }
     else if (sh.state === 'error') { mid = `<div class="nm">${sh.name ? esc(sh.name) : (sh.nameBusy ? '<span class="hint">Reading name…</span>' : esc(sh.file))}</div><div class="err">${esc(sh.error)}</div>`; right = '<span class="chip c-bad">Add again</span>'; }
     else {
       const g = grade(t, sh);
-      const tp = tplOf(sh.blocks); mid = `<div class="nm">${sh.name ? esc(sh.name) : (sh.nameBusy ? '<span class="hint">Reading name…</span>' : '<span class="hint" style="color:var(--print)">+ Add student name</span>')}</div><div class="chips">${chipsFor(g, t)}${tp ? `<span class="chip c-tpl">${esc(tp.name)}</span>` : ''}</div>`;
+      const tp = tplOf(sh.blocks); mid = `<div class="nm">${sh.name ? esc(sh.name) : (sh.nameBusy ? '<span class="hint">Reading name…</span>' : '<span class="hint" style="color:var(--print)">+ Add student name</span>')}</div><div class="chips">${chipsFor(g, t)}${tp ? `<span class="chip c-tpl">${esc(tp.name)}</span>` : ''}${streamsOn(t) ? (streamOf(t, sh) ? `<span class="chip c-st">${esc(sh.stream)}</span>` : sh.nameBusy ? '' : '<span class="chip c-warn">Stream?</span>') : ''}</div>`;
       if (lastDup.has(sh.id)) mid += `<div class="chips"><span class="chip c-ign">Duplicate scan: counted once in results</span></div>`;
       right = `<div><div class="sc">${g.score}<small>/${g.max}</small></div><span class="go">${g.review.length ? 'Check now ›' : 'Open ›'}</span></div>`;
     }
@@ -950,7 +1118,7 @@ function renderDetail() {
   let h = `<div class="row" style="justify-content:space-between;margin-bottom:12px"><button class="btn" id="back">← Back to all sheets</button><button class="btn ghost small" id="delSheet">Delete this sheet</button></div>`;
   h += `<div class="card"><h2 class="sec">Student name</h2>${nameImg ? `<img class="nameimg" id="nameImg" src="${esc(nameImg)}" alt="Top part of the sheet with the student's name">` : ''}
     <input class="namein" id="nameIn" value="${esc(sh.name || '')}" placeholder="Type the student's name" aria-label="Student name">
-    <p class="hint" style="margin:6px 0 0">${sh.nameBusy ? 'Reading the name from the photo…' : sh.nameAuto ? '✓ Read from the photo. Compare with the image and correct it if needed.' : esc(sh.nameNote || 'Look at the image (tap to enlarge) and type the name.')}</p></div>`;
+    <p class="hint" style="margin:6px 0 0">${sh.nameBusy ? 'Reading the name from the photo…' : sh.nameAuto ? '✓ Read from the photo. Compare with the image and correct it if needed.' : esc(sh.nameNote || 'Look at the image (tap to enlarge) and type the name.')}</p>${streamsOn(t) ? `<h2 class="sec mt">Stream</h2><div class="seg" id="stSeg">${t.streams.map(x => `<button data-st="${esc(x)}" class="${sh.stream === x ? 'on' : ''}">${esc(x)}</button>`).join('')}</div>${sh.streamAuto && sh.stream ? '<p class="hint" style="margin:6px 0 0">✓ Read from the photo.</p>' : !sh.stream ? '<p class="hint" style="margin:6px 0 0;color:var(--warnInk,#9c5700)">Not found on the sheet. Tap the student\'s stream.</p>' : ''}` : ''}</div>`;
   if (sh.state === 'error') h += `<div class="card warn">${esc(sh.error)}</div>`;
   if (g) {
     const kset = t.key.slice(0, t.n).filter(Boolean).length;
@@ -1021,6 +1189,8 @@ function drawCrops(sh) {
   }; img.src = im.url;
 }
 $('#detail').addEventListener('click', e => {
+  const sb = e.target.closest('#stSeg button');
+  if (sb) { const sh = R().find(x => x.id === openId); if (sh) { sh.stream = sh.stream === sb.dataset.st ? '' : sb.dataset.st; sh.streamAuto = false; saveNow(); renderDetail(); renderSheets(); } return; }
   const sh = R().find(s => s.id === openId); if (!sh) return;
   if (e.target.id === 'back') { closeDetail(); renderSheets(); return; }
   if (e.target.id === 'nameImg') { e.target.classList.toggle('big'); return; }
@@ -1065,8 +1235,15 @@ function rows() {
 }
 const ranked = rs => { let rank = 0, prev = null; return rs.map((r, i) => { if (r.g.score !== prev) { rank = i + 1; prev = r.g.score; } return rank; }); };
 function renderReport() {
-  const t = T(), rs = rows(), rk = ranked(rs), any = t.rule === 'any';
-  $('#rTitle').textContent = `Results: ${t.name}`;
+  const t = T(), all = rows(), any = t.rule === 'any';
+  const stOn = streamsOn(t); if (!stOn || (rFilter !== 'all' && rFilter !== '' && !t.streams.includes(rFilter))) rFilter = 'all';
+  const rs = rFilter === 'all' ? all : all.filter(r => streamOf(t, r.s) === rFilter), rk = ranked(rs);
+  const fb = $('#rFilter');
+  if (stOn) {
+    const cnt = x => all.filter(r => streamOf(t, r.s) === x).length, none = cnt('');
+    fb.style.display = ''; fb.innerHTML = [['all', `All (${all.length})`]].concat(t.streams.map(x => [x, `${x} (${cnt(x)})`]), none ? [['', `Not given (${none})`]] : []).map(([v, l]) => `<button data-f="${esc(v)}" class="${rFilter === v ? 'on' : ''}">${esc(l)}</button>`).join('');
+  } else fb.style.display = 'none';
+  $('#rTitle').textContent = `Results: ${t.name}` + (stOn && rFilter !== 'all' ? ` (${rFilter || 'stream not given'})` : '');
   const sc = rs.map(r => r.g.score), avg = sc.length ? sc.reduce((a, b) => a + b, 0) / sc.length : 0;
   const pend = rs.reduce((a, r) => a + r.g.review.length, 0), errs = R().filter(s => s.state === 'error').length;
   $('#rStats').innerHTML = `<div class="stat"><b>${rs.length}</b><span>Sheets checked</span></div><div class="stat"><b>${sc.length ? Math.max(...sc) : '–'}</b><span>Highest marks</span></div><div class="stat"><b>${sc.length ? Math.round(avg * 10) / 10 : '–'}</b><span>Average marks</span></div><div class="stat"><b style="color:${pend ? 'var(--warn)' : 'var(--ok)'}">${pend}</b><span>Questions left to check</span></div>`;
@@ -1078,8 +1255,9 @@ function renderReport() {
   for (let i = 0; i < t.n; i++) { if (!t.key[i]) continue; let w = 0; for (const r of rs) if (r.s.qs[i] && (r.s.qs[i]._g === 'bad')) w++; qs.push({ i, w, p: w / rs.length }); }
   qs.sort((a, b) => b.w - a.w);
   $('#rBars').innerHTML = qs.slice(0, 10).filter(x => x.w).map(x => `<div class="bar"><b>Q ${x.i + 1}</b><span class="t"><i style="width:${Math.round(x.p * 100)}%"></i></span><span class="num">${x.w}/${rs.length}</span></div>`).join('') || '<p class="hint">No wrong answers yet.</p>';
-  renderCopy(t, rs);
+  renderCopy(t, all);
 }
+$('#rFilter').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; rFilter = b.dataset.f; renderReport(); });
 // ---------- possible copying ----------
 // Two students matching on right answers proves nothing; matching on the same WRONG option is the signal.
 // For each pair: questions both got wrong (counted ones only), how many of those have the same wrong option,
@@ -1158,8 +1336,9 @@ async function saveFile(filename, data) {
 }
 function summaryRows() {
   const t = T(), rs = rows(), rk = ranked(rs);
-  return rs.map((r, i) => ({ rank: rk[i], name: r.s.name || '', score: r.g.score, max: r.g.max, pct: r.g.max ? Math.round(1000 * r.g.score / r.g.max) / 10 : 0, ok: r.g.ok.length, bad: r.g.bad.length, blank: r.g.blank.length, multi: r.g.multi.length, review: r.g.review.length, att: r.g.attempted, cnt: r.g.counted, ign: r.g.ign.length, last: r.g.lastQ, wrongQs: r.g.bad.join(' '), s: r.s, g: r.g }));
+  return rs.map((r, i) => ({ rank: rk[i], name: r.s.name || '', score: r.g.score, max: r.g.max, pct: r.g.max ? Math.round(1000 * r.g.score / r.g.max) / 10 : 0, ok: r.g.ok.length, bad: r.g.bad.length, blank: r.g.blank.length, multi: r.g.multi.length, review: r.g.review.length, att: r.g.attempted, cnt: r.g.counted, ign: r.g.ign.length, last: r.g.lastQ, wrongQs: r.g.bad.join(' '), stream: streamOf(t, r.s), s: r.s, g: r.g }));
 }
+const rerank = list => { let rank = 0, prev = null; return list.map((r, i) => { if (r.score !== prev) { rank = i + 1; prev = r.score; } return Object.assign({}, r, { rank }); }); };
 async function loadXlsx() {
   if (window.XLSX && window.XLSX.__styled) return true;
   await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js'; s.onload = res; s.onerror = rej; document.head.appendChild(s); }).catch(() => null);
@@ -1174,7 +1353,8 @@ async function loadPdf() {
   return !!window.jspdf;
 }
 $('#pdfBtn').addEventListener('click', async () => {
-  const t = T(), rs = summaryRows(); if (!rs.length) return toast('Scan some sheets first');
+  const t = T(), fl = streamsOn(t) && rFilter !== 'all', rs = fl ? rerank(summaryRows().filter(r => r.stream === rFilter)) : summaryRows(); if (!rs.length) return toast('Scan some sheets first');
+  const ttl = `${t.name} Result` + (fl ? `: ${rFilter || 'Stream not given'}` : '');
   if (!window.jspdf) toast('Preparing PDF…');
   if (!(await loadPdf())) return toast('Could not load the PDF maker. Check the internet and try again.');
   const W = 1240, H = 1754, M = 70, F = '"Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", Arial, sans-serif';
@@ -1197,7 +1377,7 @@ $('#pdfBtn').addEventListener('click', async () => {
     if (p === 0) {
       x.fillStyle = '#9b1d43'; x.fillRect(0, 0, W, 16);
       x.fillStyle = '#9b1d43'; x.font = `bold 46px ${F}`; x.textBaseline = 'alphabetic'; x.textAlign = 'left';
-      x.fillText(fit(`${t.name} Result`, W - 2 * M), M, 100);
+      x.fillText(fit(ttl, W - 2 * M), M, 100);
       x.fillStyle = '#555'; x.font = `24px ${F}`;
       x.fillText(`${rs.length} student${rs.length === 1 ? "" : "s"}  ·  ${t.rule === 'any' ? `Answer any ${t.attempt} of ${t.n}` : `${t.n} questions`}  ·  ${new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}`, M, 146);
       // summary chips
@@ -1211,7 +1391,7 @@ $('#pdfBtn').addEventListener('click', async () => {
       });
       x.textAlign = 'left'; y = TOP1 + 150;
     } else {
-      x.fillStyle = '#9b1d43'; x.font = `bold 28px ${F}`; x.textAlign = 'left'; x.fillText(fit(`${t.name} Result (continued)`, W - 2 * M), M, 70); y = TOP;
+      x.fillStyle = '#9b1d43'; x.font = `bold 28px ${F}`; x.textAlign = 'left'; x.fillText(fit(`${ttl} (continued)`, W - 2 * M), M, 70); y = TOP;
     }
     // header
     let cx = M; x.fillStyle = '#9b1d43'; x.fillRect(M, y, W - 2 * M, HH);
@@ -1242,7 +1422,7 @@ $('#pdfBtn').addEventListener('click', async () => {
   });
   c.width = 0; c.height = 0;
   const blob = pdf.output('blob');
-  await saveFile(fname('pdf').replace(' - results.pdf', ' Result.pdf'), blob);
+  await saveFile(fname('pdf').replace(' - results.pdf', fl ? ` Result - ${rFilter || 'no stream'}.pdf` : ' Result.pdf'), blob);
 });
 function roundRect(x, X, Y, w, h, r) { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); }
 $('#xlsxBtn').addEventListener('click', async () => {
@@ -1260,9 +1440,11 @@ $('#xlsxBtn').addEventListener('click', async () => {
   const ref = (r, c) => X.utils.encode_cell({ r, c });
   const wb = X.utils.book_new();
   // 1) Result: title, blank row, header on row 3, students from row 4 (teacher's layout)
-  const head = ['Rank', 'Student name', 'Marks', 'Out of', '%', 'Correct', 'Wrong', 'Blank', 'Double filled', 'To check', 'Answered', 'Counted', 'Ignored', 'Last counted Q', 'Wrong questions'];
+  const useSt = streamsOn(t), N = rs.length;
+  const buildResult = (rs, title) => {
+  const head = ['Rank', 'Student name', 'Marks', 'Out of', '%', 'Correct', 'Wrong', 'Blank', 'Double filled', 'To check', 'Answered', 'Counted', 'Ignored', 'Last counted Q', 'Wrong questions'].concat(useSt ? ['Stream'] : []);
   const ws = {}; const N = rs.length, first = 4, last = first + N - 1;
-  ws[ref(0, 0)] = { t: 's', v: `${t.name} Result`, s: { font: font({ sz: 16, bold: true, color: { rgb: '9B1D43' } }), alignment: { vertical: 'center' } } };
+  ws[ref(0, 0)] = { t: 's', v: title, s: { font: font({ sz: 16, bold: true, color: { rgb: '9B1D43' } }), alignment: { vertical: 'center' } } };
   head.forEach((h, c) => { ws[ref(2, c)] = { t: 's', v: h, s: HEAD }; });
   rs.forEach((r, i) => {
     const R0 = 3 + i, xr = R0 + 1, zebra = i % 2 ? 'FBF7F5' : 'FFFFFF', pf = pctFill(r.pct), top = r.rank <= 3 ? medal[r.rank - 1] : null;
@@ -1282,7 +1464,7 @@ $('#xlsxBtn').addEventListener('click', async () => {
       { t: 'n', v: r.ign, s: st(zebra) },
       r.last ? { t: 'n', v: r.last, s: st(zebra) } : { t: 's', v: '', s: st(zebra) },
       { t: 's', v: r.wrongQs, s: st(zebra, '9C0006', false, 'left') }
-    ];
+    ].concat(useSt ? [{ t: 's', v: r.stream || 'Not given', s: st(zebra, r.stream ? '1F3A7A' : '9C5700', true) }] : []);
     cells.forEach((cl, c) => { ws[ref(R0, c)] = cl; });
   });
   const sr = last + 1;
@@ -1294,9 +1476,18 @@ $('#xlsxBtn').addEventListener('click', async () => {
   });
   ws['!ref'] = X.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: sr + 3, c: head.length - 1 } });
   ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: head.length - 1 } }];
-  ws['!cols'] = [6, 26, 8, 8, 8, 8, 8, 8, 9, 9, 10, 9, 9, 11, 46].map(w => ({ wch: w }));
+  ws['!cols'] = [6, 26, 8, 8, 8, 8, 8, 8, 9, 9, 10, 9, 9, 11, 46].concat(useSt ? [12] : []).map(w => ({ wch: w }));
   ws['!rows'] = [{ hpt: 26 }, { hpt: 8 }, { hpt: 32 }];
-  X.utils.book_append_sheet(wb, ws, 'Result');
+  return ws;
+  };
+  X.utils.book_append_sheet(wb, buildResult(rs, `${t.name} Result`), 'Result');
+  if (useSt) {
+    const safe = x => x.replace(/[\[\]:*?\/\\]/g, ' ').slice(0, 22);
+    for (const name of t.streams.concat([''])) {
+      const list = rerank(rs.filter(r => (r.stream || '') === name)); if (!list.length) continue;
+      X.utils.book_append_sheet(wb, buildResult(list, `${t.name} Result: ${name || 'Stream not given'}`), name ? 'Result - ' + safe(name) : 'Stream not given');
+    }
+  }
   // 2) Answers
   const ah = ['Student name', 'Marks'].concat(Array.from({ length: t.n }, (_, i) => 'Q' + (i + 1)));
   const a2 = [ah, ['Answer key', ''].concat(Array.from({ length: t.n }, (_, i) => t.key[i] || ''))];
@@ -1427,27 +1618,46 @@ $('#clearRes').addEventListener('click', e => {
   for (const sh of R()) forgetSheet(sh.id); S.res[S.active] = []; saveNow(); renderReport(); renderSheets(); b.dataset.sure = ''; b.textContent = 'Delete all results of this test';
 });
 
-for (const k in S.res) for (const sh of S.res[k]) {
-  sh.nameBusy = false; delete sh._loading; delete sh._noimg;
-  if (sh.thumb) { thumbs[sh.id] = sh.thumb; DB.put('thumb', sh.id, sh.thumb); delete sh.thumb; }
-  if (sh.nameImg) { const nm = sh.nameImg; DB.get('full', sh.id).then(v => DB.put('full', sh.id, Object.assign(v || {}, { nameImg: nm }))); imgs[sh.id] = imgs[sh.id] || null; delete sh.nameImg; if (!imgs[sh.id]) delete imgs[sh.id]; }
-}
-saveNow();
-renderTestSel(); renderSettings(); renderAi(); show();
+// ---------- start: load checked sheets, then continue anything left unfinished ----------
 (async () => {
+  // checked sheets live in IndexedDB; older versions kept them in localStorage (moved over once)
+  const old = S.res || {}; let moved = false;
+  if (!(await DB.ok())) { lsMode = true; resReady = true; S.res = old; }   // no IndexedDB here: keep everything in localStorage as before
+  else {
+  S.res = {};
+  const got = await DB.entries('res');
+  for (const [tid, arr] of got) if (Array.isArray(arr)) S.res[tid] = arr;
+  for (const tid in old) if (!S.res[tid] && old[tid] && old[tid].length) { S.res[tid] = old[tid]; moved = true; if ((await DB.put('res', tid, old[tid])) === undefined) { lsMode = true; } }
+  if (lsMode) S.res = Object.assign({}, old, S.res);   // couldn't move: keep using localStorage
+  for (const tid in S.res) if (!S.tests.some(t => t.id === tid)) { delete S.res[tid]; DB.del('res', tid); }
+  resReady = true;
+  }
+  for (const k in S.res) for (const sh of S.res[k]) {
+    sh.nameBusy = false; delete sh._loading; delete sh._noimg;
+    if (sh.thumb) { thumbs[sh.id] = sh.thumb; DB.put('thumb', sh.id, sh.thumb); delete sh.thumb; dirty.add(k); }
+    if (sh.nameImg) { const nm = sh.nameImg; DB.get('full', sh.id).then(v => DB.put('full', sh.id, Object.assign(v || {}, { nameImg: nm }))); delete sh.nameImg; dirty.add(k); }
+  }
+  saveNow(moved);
+  renderTestSel(); renderSettings(); renderAi(); show();
   for (const [id, v] of await DB.entries('thumb')) thumbs[id] = v;
   const pend = new Map(await DB.entries('pending'));
-  let resumed = 0, failed = 0;
+  let resumed = 0;
   for (const tid in S.res) for (const sh of S.res[tid]) {
     if (sh.state !== 'wait' && sh.state !== 'proc') continue;
     const p = pend.get(sh.id);
-    if (p && p.file && (p.tries || 0) < 2) { sh.state = 'wait'; queue.push({ f: p.file, sh, tid }); total++; resumed++; }
-    else { sh.state = 'error'; sh.error = p ? 'This photo stopped the page twice (it may be too large for this phone). Take the photo again a little closer, or use a smaller photo.' : 'Not finished because the page was closed. Add this photo again.'; DB.del('pending', sh.id); failed++; }
+    if (p && p.file && (p.tries || 0) < 2) { sh.state = 'wait'; queue.push({ f: null, sh, tid }); total++; resumed++; }
+    else { sh.state = 'error'; sh.error = p ? 'This photo stopped the page twice (it may be too large for this phone). Take the photo again a little closer, or use a smaller photo.' : 'This photo was not saved before the app was closed. Add it again.'; DB.del('pending', sh.id); dirty.add(tid); }
     pend.delete(sh.id);
   }
   for (const id of pend.keys()) DB.del('pending', id);
   saveNow(); renderSheets();
-  if (resumed) { toast(`Continuing ${resumed} sheet(s) that were not finished…`, 4000); pump(); }
+  if (resumed) { toast(`Continuing ${resumed} sheet(s) from where you left…`, 4000); pump(); shrinkPending(); }
+  // names that were still being read when the app was closed
+  if (aiReady()) for (const tid in S.res) for (const sh of S.res[tid]) {
+    if (!sh.nameTodo || sh.name) continue;
+    const f = await DB.get('full', sh.id);
+    if (f && f.nameImg) { try { readName(sh, await (await fetch(f.nameImg)).blob()); } catch (e) { } } else delete sh.nameTodo;
+  }
 })();
 }
 </script>
