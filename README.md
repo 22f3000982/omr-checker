@@ -49,7 +49,7 @@ Everything runs inside the browser. Photos and results stay on the teacher's pho
 - *Questions most students got wrong.*
 - **Possible copying:** pairs of students who share far more of the same *wrong* answers than chance would explain. The chance is calculated question by question from how popular each wrong option was in the class. Tap a pair to compare their answers side by side. It is a reason to look closer, not proof.
 - **Download Excel** with sheets for Result, Answers, Question analysis, Copy check (when relevant) and Credits.
-- **Download PDF** with a printable rank list (Rank, Student name, Marks, Out of, %, Correct, Wrong), a credit band on every page and a creator card on the last page.
+- **Download PDF** with a printable rank list (Rank, Student name, Marks, Out of, %, Correct, Wrong), a credit band on every page and a creator card on the last page. The PDF also has an **Open full result (Excel)** button: a student copy of the Excel (without the Answers and Copy check sheets) is put online through a small Cloudflare Worker (`server/share-worker.js`, Workers KV, links expire after 180 days).
 
 **Installable app**
 - Works as a PWA ("Add to Home screen"). An Android APK can be made from the live URL with [PWABuilder](https://www.pwabuilder.com/).
@@ -67,6 +67,7 @@ Everything runs inside the browser. Photos and results stay on the teacher's pho
 | `src/app.html` | App source: layout, logic, reports |
 | `src/engine.js` | OMR reading engine (bubble detection, pure JavaScript) |
 | `src/build.py` | Builds `index.html` from the source files |
+| `server/share-worker.js` | Cloudflare Worker that stores the student Excel and serves the share link (needs a KV binding named `RESULTS`) |
 
 ## Build and host
 
