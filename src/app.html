@@ -1387,7 +1387,7 @@ $('#pdfBtn').addEventListener('click', async () => {
   const per1 = Math.floor((H - TOP1 - HH - BOT - 150) / RH), per = Math.floor((H - TOP - HH - BOT) / RH);
   const pages = []; let i = 0; pages.push(rs.slice(0, per1)); i = per1; while (i < rs.length) { pages.push(rs.slice(i, i + per)); i += per; }
   // creator card on the last page (on a page of its own when the last page is full)
-  const BTN = link ? 150 : 0;
+  const BTN = link ? 120 : 0;
   const CARD = 250, lastEnd = (pages.length === 1 ? TOP1 + 150 : TOP) + HH + pages[pages.length - 1].length * RH;
   const cardOwn = lastEnd + 50 + BTN + CARD > H - BOT, nPages = pages.length + (cardOwn ? 1 : 0);
   let linkBox = null;
@@ -1455,8 +1455,8 @@ $('#pdfBtn').addEventListener('click', async () => {
         x.fillStyle = '#1D6F42'; roundRect(x, bx, by, bw, bh, 38); x.fill();
         x.fillStyle = '#fff'; x.font = `bold 30px ${F}`; x.textAlign = 'center'; x.textBaseline = 'middle';
         x.fillText('📊  Open full result (Excel)', W / 2, by + bh / 2 + 1);
-        x.fillStyle = '#6D6466'; x.font = `18px ${F}`; x.textBaseline = 'alphabetic'; x.fillText(link.replace('https://', ''), W / 2, by + bh + 30);
-        linkBox = [bx, by, bw, bh + 36]; y += BTN;
+        x.textBaseline = 'alphabetic';
+        linkBox = [bx, by, bw, bh]; y += BTN;
       }
       const cy0 = y + 50, cw = W - 2 * M;
       x.fillStyle = '#F7EEF1'; roundRect(x, M, cy0, cw, CARD, 22); x.fill();
