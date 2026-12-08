@@ -1376,6 +1376,8 @@ async function loadPdf() {
 $('#pdfBtn').addEventListener('click', async () => {
   const t = T(), fl = streamsOn(t) && rFilter !== 'all', rs = fl ? rerank(summaryRows().filter(r => r.stream === rFilter)) : summaryRows(); if (!rs.length) return toast('Scan some sheets first');
   const ttl = `${t.name} Result` + (fl ? `: ${rFilter || 'Stream not given'}` : '');
+  let link = null;
+  if (STANDALONE) { toast('Preparing PDF and the Excel link for students…', 6000); link = await shareLink(t); if (!link && navigator.onLine !== false) toast('The Excel link could not be made right now, so this PDF has no Excel button. Try again later.', 5000); }
   if (!window.jspdf) toast('Preparing PDF…');
   if (!(await loadPdf())) return toast('Could not load the PDF maker. Check the internet and try again.');
   const W = 1240, H = 1754, M = 70, F = '"Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", Arial, sans-serif';
@@ -1384,6 +1386,14 @@ $('#pdfBtn').addEventListener('click', async () => {
   const RH = 46, HH = 56, TOP1 = 230, TOP = 110, BOT = 110;
   const per1 = Math.floor((H - TOP1 - HH - BOT - 150) / RH), per = Math.floor((H - TOP - HH - BOT) / RH);
   const pages = []; let i = 0; pages.push(rs.slice(0, per1)); i = per1; while (i < rs.length) { pages.push(rs.slice(i, i + per)); i += per; }
+  // creator card on the last page (on a page of its own when the last page is full)
+  const BTN = link ? 120 : 0;
+  const CARD = 250, lastEnd = (pages.length === 1 ? TOP1 + 150 : TOP) + HH + pages[pages.length - 1].length * RH;
+  const cardOwn = lastEnd + 50 + BTN + CARD > H - BOT, nPages = pages.length + (cardOwn ? 1 : 0);
+  let linkBox = null;
+  if (cardOwn) pages.push(null);
+  let photo = null; if (OWNER_PHOTO) { try { photo = new Image(); photo.src = OWNER_PHOTO; await photo.decode(); } catch (e) { photo = null; } }
+  const circ = (x, img, cx, cy, r, ring, ringW) => { x.save(); x.fillStyle = ring; x.beginPath(); x.arc(cx, cy, r + ringW, 0, Math.PI * 2); x.fill(); x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.clip(); x.drawImage(img, cx - r, cy - r, 2 * r, 2 * r); x.restore(); };
   const sc = rs.map(r => r.score), avg = sc.reduce((a, b) => a + b, 0) / sc.length;
   const pctCol = p => p >= 75 ? ['#C6EFCE', '#006100'] : p >= 40 ? ['#FFEB9C', '#9C5700'] : ['#FFC7CE', '#9C0006'];
   const medal = ['#FFE699', '#E7E6E6', '#F8CBAD'];
@@ -1395,7 +1405,9 @@ $('#pdfBtn').addEventListener('click', async () => {
   pages.forEach((list, p) => {
     x.fillStyle = '#fff'; x.fillRect(0, 0, W, H);
     let y;
-    if (p === 0) {
+    if (!list) {
+      x.fillStyle = '#9b1d43'; x.font = `bold 28px ${F}`; x.textAlign = 'left'; x.textBaseline = 'alphabetic'; x.fillText(fit(`${ttl}`, W - 2 * M), M, 70); y = TOP - HH;
+    } else if (p === 0) {
       x.fillStyle = '#9b1d43'; x.fillRect(0, 0, W, 16);
       x.fillStyle = '#9b1d43'; x.font = `bold 46px ${F}`; x.textBaseline = 'alphabetic'; x.textAlign = 'left';
       x.fillText(fit(ttl, W - 2 * M), M, 100);
@@ -1415,7 +1427,9 @@ $('#pdfBtn').addEventListener('click', async () => {
       x.fillStyle = '#9b1d43'; x.font = `bold 28px ${F}`; x.textAlign = 'left'; x.fillText(fit(`${ttl} (continued)`, W - 2 * M), M, 70); y = TOP;
     }
     // header
-    let cx = M; x.fillStyle = '#9b1d43'; x.fillRect(M, y, W - 2 * M, HH);
+    let cx = M;
+    if (list) {
+    x.fillStyle = '#9b1d43'; x.fillRect(M, y, W - 2 * M, HH);
     x.font = `bold 24px ${F}`; x.fillStyle = '#fff'; x.textBaseline = 'middle';
     cols.forEach(([h, w, a]) => { x.textAlign = a === 'l' ? 'left' : 'center'; x.fillText(h, a === 'l' ? cx + 16 : cx + w / 2, y + HH / 2); cx += w; });
     y += HH;
@@ -1433,13 +1447,42 @@ $('#pdfBtn').addEventListener('click', async () => {
       });
       y += RH;
     });
-    // footer
-    x.textBaseline = 'alphabetic'; x.fillStyle = '#9b1d43'; x.fillRect(M, H - 86, W - 2 * M, 2);
-    x.font = `20px ${F}`; x.fillStyle = '#666'; x.textAlign = 'left';
-    x.fillText('Made with OMR Checker · Created by Ashish Maurya, Physics Teacher, Vidya Kunj', M, H - 50);
-    x.textAlign = 'right'; x.fillText(`Page ${p + 1} of ${pages.length}`, W - M, H - 50);
+    }
+    // creator card (last page)
+    if (p === pages.length - 1) {
+      if (link) {
+        const by = y + 44, bw = 640, bh = 76, bx = (W - bw) / 2;
+        x.fillStyle = '#1D6F42'; roundRect(x, bx, by, bw, bh, 38); x.fill();
+        x.fillStyle = '#fff'; x.font = `bold 30px ${F}`; x.textAlign = 'center'; x.textBaseline = 'middle';
+        x.fillText('📊  Open full result (Excel)', W / 2, by + bh / 2 + 1);
+        x.textBaseline = 'alphabetic';
+        linkBox = [bx, by, bw, bh]; y += BTN;
+      }
+      const cy0 = y + 50, cw = W - 2 * M;
+      x.fillStyle = '#F7EEF1'; roundRect(x, M, cy0, cw, CARD, 22); x.fill();
+      x.fillStyle = '#9b1d43'; roundRect(x, M, cy0, 12, CARD, 6); x.fill();
+      const pr = 82, pcx = M + 60 + pr, pcy = cy0 + CARD / 2;
+      if (photo) circ(x, photo, pcx, pcy, pr, '#9b1d43', 7);
+      else { x.fillStyle = '#9b1d43'; x.beginPath(); x.arc(pcx, pcy, pr, 0, Math.PI * 2); x.fill(); x.fillStyle = '#fff'; x.font = `bold 64px ${F}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('AM', pcx, pcy); }
+      const tx = pcx + pr + 50; x.textAlign = 'left'; x.textBaseline = 'alphabetic';
+      x.fillStyle = '#B8436A'; x.font = `bold 19px ${F}`; x.fillText('CREATED BY', tx, cy0 + 58);
+      x.fillStyle = '#152D57'; x.font = `bold 46px ${F}`; x.fillText('Ashish Maurya', tx, cy0 + 110);
+      x.fillStyle = '#9b1d43'; x.font = `bold 25px ${F}`; x.fillText('Physics Teacher  ·  Vidya Kunj', tx, cy0 + 150);
+      x.fillStyle = '#6D6466'; x.font = `21px ${F}`; x.fillText('B.S. in Data Science & Programming, IIT Madras', tx, cy0 + 184);
+      x.fillStyle = '#1F4E9E'; x.font = `bold 21px ${F}`; x.fillText('✉  ashraj77777@gmail.com      🌐  MauryaHub.in', tx, cy0 + 222);
+    }
+    // footer band on every page
+    x.textBaseline = 'middle'; const fy = H - 92, fh = 56;
+    x.fillStyle = '#9b1d43'; roundRect(x, M, fy, W - 2 * M, fh, 14); x.fill();
+    if (photo) circ(x, photo, M + 34, fy + fh / 2, 19, '#fff', 3);
+    x.textAlign = 'left'; x.fillStyle = '#fff'; x.font = `bold 21px ${F}`;
+    const fx = M + (photo ? 66 : 22); x.fillText('Ashish Maurya', fx, fy + fh / 2);
+    const nw = x.measureText('Ashish Maurya').width; x.font = `20px ${F}`; x.fillStyle = '#F6D6E0';
+    x.fillText('  ·  Physics Teacher, Vidya Kunj  ·  Made with OMR Checker', fx + nw, fy + fh / 2);
+    x.textAlign = 'right'; x.fillStyle = '#fff'; x.font = `bold 20px ${F}`; x.fillText(`Page ${p + 1} of ${nPages}`, W - M - 22, fy + fh / 2);
     if (p) pdf.addPage();
     pdf.addImage(c.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, pw, ph, undefined, 'FAST');
+    if (p === pages.length - 1 && link && linkBox) pdf.link(linkBox[0] * pw / W, linkBox[1] * ph / H, linkBox[2] * pw / W, linkBox[3] * ph / H, { url: link });
   });
   c.width = 0; c.height = 0;
   const blob = pdf.output('blob');
@@ -1447,9 +1490,16 @@ $('#pdfBtn').addEventListener('click', async () => {
 });
 function roundRect(x, X, Y, w, h, r) { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); }
 $('#xlsxBtn').addEventListener('click', async () => {
-  const t = T(), rs = summaryRows(); if (!rs.length) return toast('Scan some sheets first');
+  const t = T(); if (!summaryRows().length) return toast('Scan some sheets first');
   if (!window.XLSX) toast('Preparing Excel…');
-  if (!(await loadXlsx())) return toast('Could not load the Excel maker. Check the internet and try again.');
+  const out = await makeXlsx(t, false);
+  if (!out) return toast('Could not load the Excel maker. Check the internet and try again.');
+  saveFile(fname('xlsx'), new Blob([out]));
+});
+// student = true: the copy shared with students (no Answers sheet, no Copy check)
+async function makeXlsx(t, student) {
+  const rs = summaryRows(); if (!rs.length) return null;
+  if (!(await loadXlsx())) return null;
   const X = window.XLSX;
   const bd = { top: { style: 'thin', color: { rgb: 'D9C7CC' } }, bottom: { style: 'thin', color: { rgb: 'D9C7CC' } }, left: { style: 'thin', color: { rgb: 'D9C7CC' } }, right: { style: 'thin', color: { rgb: 'D9C7CC' } } };
   const font = o => Object.assign({ name: 'Arial', sz: 10, color: { rgb: '1D1B1C' } }, o || {});
@@ -1524,7 +1574,7 @@ $('#xlsxBtn').addEventListener('click', async () => {
   [['ok', 'Correct'], ['bad', 'Wrong'], ['blank', 'Blank (not answered)'], ['multi', 'Two bubbles filled'], ['review', 'To check (unclear mark, shown with ?)'], ['ign', 'Ignored (answered after the limit)']].forEach(([k, label]) => { a2.push([label]); S2.push([ref(a2.length - 1, 0), st(C[k][0], C[k][1], true, 'left')]); });
   const ws2 = X.utils.aoa_to_sheet(a2); for (const [rf, sty] of S2) if (ws2[rf]) ws2[rf].s = sty;
   ws2['!cols'] = [{ wch: 30 }, { wch: 8 }].concat(Array(t.n).fill({ wch: 5 }));
-  X.utils.book_append_sheet(wb, ws2, 'Answers');
+  if (!student) X.utils.book_append_sheet(wb, ws2, 'Answers');
   // 3) Question analysis
   const qh = ['Question', 'Key', 'Correct', 'Wrong', 'Blank', 'Double', 'Ignored', 'To check', '% correct'];
   const ws3 = {}; qh.forEach((h, c) => { ws3[ref(0, c)] = { t: 's', v: h, s: HEAD }; });
@@ -1540,7 +1590,7 @@ $('#xlsxBtn').addEventListener('click', async () => {
   ws3['!cols'] = [10, 6, 9, 9, 9, 9, 9, 9, 11].map(w => ({ wch: w }));
   X.utils.book_append_sheet(wb, ws3, 'Question analysis');
   // Copy check (only when some pair stands out)
-  const cps = !S.copyOff && copyPairs(t, rows());
+  const cps = !student && !S.copyOff && copyPairs(t, rows());
   if (cps && cps.length) {
     const ch = ['Student 1', 'Student 2', 'Same wrong answers', 'Both wrong', '% same', 'Chance by luck', 'Identical stretch', 'Questions with the same wrong answer'];
     const w5 = {};
@@ -1600,8 +1650,26 @@ $('#xlsxBtn').addEventListener('click', async () => {
   X.utils.book_append_sheet(wb, ws4, 'Credits');
   let out = X.write(wb, { type: 'array', bookType: 'xlsx' });
   try { out = await addCreditPhoto(out, wb.SheetNames.indexOf('Credits') + 1); } catch (e) { }
-  saveFile(fname('xlsx'), new Blob([out]));
-});
+  return out;
+}
+// ---------- share link: the student copy of the Excel is put online, the PDF gets a button to it ----------
+const SHARE_URL = 'https://omr-share.ashraj77777.workers.dev';
+function hashStr(x) { let h = 5381; for (let i = 0; i < x.length; i++) h = (h * 33 + x.charCodeAt(i)) | 0; return (h >>> 0).toString(36); }
+async function shareLink(t) {
+  if (!STANDALONE || !navigator.onLine) return null;
+  const sig = hashStr(JSON.stringify([t.name, t.key, t.plus, t.minus, t.rule, t.attempt, t.streams, t.useStreams, summaryRows().map(r => [r.name, r.score, r.ok, r.bad, r.stream, r.wrongQs])]));
+  if (t.share && t.share.sig === sig && t.share.url && Date.now() - t.share.at < 150 * 864e5) return t.share.url;
+  const out = await makeXlsx(t, true); if (!out) return null;
+  const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 20000);
+  try {
+    const r = await fetch(SHARE_URL + '/upload', { method: 'POST', body: out, signal: ctl.signal, headers: { 'X-Name': `${t.name} Result.xlsx`.replace(/[^\w .()\-]/g, '') } });
+    if (!r.ok) return null;
+    const j = await r.json(); if (!j.url) return null;
+    t.share = { sig, url: j.url, at: Date.now() }; saveNow();
+    return j.url;
+  } catch (e) { return null; } finally { clearTimeout(tm); }
+}
+
 // The photo goes into the Credits sheet as a picture (round, with a maroon ring).
 async function ownerPhotoPng() {
   if (!OWNER_PHOTO) return null;
