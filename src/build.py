@@ -15,7 +15,7 @@ HEAD='''<link rel="manifest" href="manifest.webmanifest">
 SW='''<script>if ('serviceWorker' in navigator && location.protocol === 'https:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));</script>
 </body>'''
 # website / APK version
-sa=a.replace('/*STANDALONE*/false','true').replace('<!--AD-->',AD).replace('<!--HEAD-->',HEAD).replace('</body>',SW)
+sa=a.replace('/*STANDALONE*/false','true').replace('<!--AD-->','').replace('<!--HEAD-->',HEAD).replace('</body>',SW)
 sa=sa.replace('<!--SPONSOR-->','').replace('<!--SPONSORF-->','')  # smartlink removed (redirect ad)
 # Banner 300x250 on the Results page (Native banner removed). Paste the Adsterra 300x250 key here.
 BIG_KEY='54ecf08b0637e882b0cf2a74d97aab6d'
