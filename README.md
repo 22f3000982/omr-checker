@@ -32,6 +32,12 @@ Everything runs inside the browser. Photos and results stay on the teacher's pho
 - Names can always be typed or corrected by hand.
 - Duplicates are removed: the same name with the same answers counts once. The same name with different answers is kept as two students.
 
+**Speed**
+- 2–3 sheets are read at the same time on phones with enough memory (one background worker each); marks are shown first and the photos are saved right after.
+- The design found on the previous sheet is tried first, with a quick single-size look.
+- Names (and streams) are read in groups: every request carries all names waiting in line (up to 8), so one photo at a time still gets its name in a few seconds and a big batch is named 8 at a time.
+- Each sheet shows how long it took (photo, bubbles, photos), and a batch ends with the time per sheet.
+
 **Long batches**
 - 150–200 sheets in one go. Checked sheets are stored in the phone's IndexedDB (not the 5 MB localStorage), photos waiting in line are shrunk to the size the reader uses, and the reader restarts every 15 sheets to keep memory low.
 - Leave the app mid-batch (WhatsApp etc.) and come back: checking continues from where it stopped, even if the phone closed the tab.
