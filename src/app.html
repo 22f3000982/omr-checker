@@ -434,7 +434,7 @@ const DB = (() => {
 const forgetSheet = id => { delete imgs[id]; delete thumbs[id]; DB.del('thumb', id); DB.del('full', id); DB.del('pending', id); };
 // Saving: settings and keys in localStorage (small); checked sheets in IndexedDB, one record per test
 // (localStorage holds only ~5 MB, which a few 100-sheet tests used to fill up).
-let saveT, storeOk = true, resReady = false, curJob = null, lsMode = false;
+let saveT, storeOk = true, resReady = false, lsMode = false;
 const dirty = new Set();
 const touch = sh => { for (const k in S.res) if (S.res[k].includes(sh)) { dirty.add(k); return; } };
 const saveNow = all => {
@@ -442,7 +442,7 @@ const saveNow = all => {
   if (!resReady) return;                                         // still starting up
   try { const m = Object.assign({}, S); if (!lsMode) delete m.res; localStorage.setItem('omr-v1', JSON.stringify(m)); storeOk = true; } catch (e) { storeOk = false; }
   if (lsMode) return;                                         // never overwrite saved sheets before they are loaded
-  dirty.add(S.active); for (const j of queue) dirty.add(j.tid); if (curJob) dirty.add(curJob.tid);
+  dirty.add(S.active); for (const j of queue) dirty.add(j.tid); for (const j of active) dirty.add(j.tid);
   if (all === true) for (const k in S.res) dirty.add(k);
   for (const tid of dirty) {
     if (S.res[tid] && S.tests.some(t => t.id === tid)) DB.put('res', tid, S.res[tid]).then(k => { if (k === undefined) { storeOk = false; keyBanner(); } });
@@ -532,7 +532,7 @@ $('#testList').addEventListener('click', async e => {
     await removePhotos(t.id); renderTests(); renderSheets(); toast(`Photos of "${t.name}" removed. Marks, names and Excel are kept.`);
   } else if (b && b.classList.contains('tdelT')) {
     if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Sure? Delete forever'; toast('Download its Excel first if you need the results.', 3500); setTimeout(() => { b.dataset.sure = ''; b.textContent = 'Delete'; }, 3500); return; }
-    if (queue.some(j => j.tid === t.id) || (curJob && curJob.tid === t.id)) return toast('Sheets of this test are still being checked. Try again when they are done.');
+    if (queue.some(j => j.tid === t.id) || [...active].some(j => j.tid === t.id)) return toast('Sheets of this test are still being checked. Try again when they are done.');
     for (const sh of S.res[t.id] || []) forgetSheet(sh.id);
     delete S.res[t.id]; S.tests = S.tests.filter(x => x.id !== t.id); DB.del('res', t.id);
     if (!S.tests.length) S.tests.push(newTest(1));
@@ -798,29 +798,53 @@ async function decode(file) {
   if (big.close) big.close(); else big.src = '';
   return c;
 }
-async function pump() {
-  if (busy) return; busy = true;
-  while (queue.length) {
-    const job = queue.shift(); curJob = job;
-    $('#batchBar').style.display = 'flex'; $('#batchTxt').textContent = `Checking sheet ${done + 1} of ${total}… You can switch apps; it continues when you come back.`;
-    job.sh.state = 'proc'; renderSheets();
-    await new Promise(r => setTimeout(r, 60));
-    const pend = await DB.get('pending', job.sh.id);
-    if (pend) { pend.tries = (pend.tries || 0) + 1; await DB.put('pending', job.sh.id, pend); }
-    if (!job.f && pend) job.f = pend.file;
-    try { if (!job.f) throw new Error('photo missing'); const nb = await processOne(job); if (nb) readName(job.sh, nb); } catch (e) { job.sh.state = 'error'; job.sh.error = 'Could not open this photo. Try again or take a new photo.'; }
-    job.f = null; await DB.del('pending', job.sh.id);
-    if (window.gc) try { window.gc(); } catch (e) { }
-    done++; dirty.add(job.tid); saveNow(); curJob = null; renderSheets(); if (openId === job.sh.id) renderDetail();
-    await new Promise(r => setTimeout(r, 60));
-  }
-  busy = false; $('#batchBar').style.display = 'none'; setTimeout(autoRemovePhotos, 2000);
-  if (total > 1) toast(`${done} sheets checked`); done = 0; total = 0;
+// Several sheets are read side by side (one per background worker). Each lane takes the next photo in line.
+const active = new Set(); let lanesOn = 0, batchT0 = 0, batchN = 0;
+function pump() {
+  while (lanesOn < LANES && queue.length) { const i = [...Array(LANES).keys()].find(k => !laneBusy[k]); if (i === undefined) break; laneBusy[i] = true; lanesOn++; busy = true; if (!batchT0) { batchT0 = performance.now(); batchN = 0; } runLane(i); }
 }
-// The heavy reading runs in a background worker (keeps the camera and the page smooth).
-// If a phone can't run the worker, the same code runs on the page instead.
-// Both return plain data: { ok, error, consistent, blocks, R, RX, RY, questions, full, thumb, nameBlob }
-async function readSheet(c, r) {
+const laneBusy = [];
+function batchText() { $('#batchBar').style.display = 'flex'; $('#batchTxt').textContent = `Checking sheets: ${done} of ${total} done… You can switch apps; it continues when you come back.`; }
+async function runLane(lane) {
+  try {
+    while (queue.length) {
+      const job = queue.shift(); active.add(job);
+      batchText(); job.sh.state = 'proc'; renderSheets();
+      await new Promise(r => setTimeout(r, 30));
+      const pend = await DB.get('pending', job.sh.id);
+      if (pend) { pend.tries = (pend.tries || 0) + 1; await DB.put('pending', job.sh.id, pend); }
+      if (!job.f && pend) job.f = pend.file;
+      let imgP = null;
+      try { if (!job.f) throw new Error('photo missing'); ({ imgP } = await processOne(job, lane)); } catch (e) { job.sh.state = 'error'; job.sh.error = 'Could not open this photo. Try again or take a new photo.'; }
+      // marks are ready: show them now
+      done++; batchN++; dirty.add(job.tid); saveNow(); renderSheets(); if (openId === job.sh.id) renderDetail(); batchText();
+      // then the photos and the name
+      const nb = imgP ? await imgP : null;
+      job.f = null; await DB.del('pending', job.sh.id); active.delete(job);
+      if (nb) readName(job.sh, nb);
+      dirty.add(job.tid); save(); renderSheets(); if (openId === job.sh.id) renderDetail();
+    }
+  } finally {
+    laneBusy[lane] = false; lanesOn--;
+    if (queue.length) pump();
+    else if (!lanesOn) {
+      busy = false; $('#batchBar').style.display = 'none'; setTimeout(autoRemovePhotos, 2000);
+      const secs = (performance.now() - batchT0) / 1000;
+      if (batchN > 1) toast(`${batchN} sheets checked in ${secs < 60 ? Math.round(secs) + ' s' : Math.floor(secs / 60) + ' min ' + Math.round(secs % 60) + ' s'} (${(secs / batchN).toFixed(1)} s per sheet)`, 5000);
+      done = 0; total = 0; batchT0 = 0; batchN = 0;
+    }
+  }
+}
+// The heavy reading runs in background workers (2–3 at once on phones with enough memory), so the page stays
+// smooth and several sheets are read side by side. Marks come back first; the small photo, the marked photo
+// and the name crop follow a moment later.
+function marksOf(c, r) {
+  if (!r || !r.ok) return { ok: false, error: (r && r.error) || 'The answer bubbles could not be found in this photo.' };
+  const cw = c.width, ch = c.height, k = Math.min(1, 1400 / Math.max(cw, ch));
+  return { ok: true, consistent: r.consistent, blocks: r.blocks, synth: r.synth || 0, layout: r.blocks.join('+'),
+    questions: r.questions.map(q => ({ q: q.q, scores: q.scores, dim: q.dim, pos: q.pos.map(p => [Math.round(p.x * k), Math.round(p.y * k)]) })) };
+}
+async function imagesOf(c, r) {
   // c = the analysed (straightened) canvas, or the photo itself when reading failed
   const mk = (w, h) => (typeof document !== 'undefined' ? Object.assign(document.createElement('canvas'), { width: w, height: h }) : new OffscreenCanvas(w, h));
   const toBlob = (cv, q) => cv.convertToBlob ? cv.convertToBlob({ type: 'image/jpeg', quality: q }) : new Promise(res => cv.toBlob(res, 'image/jpeg', q));
@@ -836,23 +860,26 @@ async function readSheet(c, r) {
     const nk = Math.min(1, 1100 / cw);
     const nc = mk(Math.round(cw * nk), Math.round(y1 * nk));
     nc.getContext('2d').drawImage(c, 0, 0, cw, y1, 0, 0, nc.width, nc.height);
-    nameImg = await toUrl(nc, 0.72); out.nameBlob = await toBlob(nc, 0.85); free(nc);
+    nameImg = await toUrl(nc, 0.72); free(nc);
+    const gk = Math.min(1, 900 / cw), gc = mk(Math.round(cw * gk), Math.round(y1 * gk)), gx = gc.getContext('2d');
+    try { gx.filter = 'grayscale(1) contrast(1.15)'; } catch (e) { }
+    gx.drawImage(c, 0, 0, cw, y1, 0, 0, gc.width, gc.height);
+    out.nameBlob = await toBlob(gc, 0.78); free(gc);
   }
-  if (!r || !r.ok) { out.ok = false; out.error = (r && r.error) || 'The answer bubbles could not be found in this photo.'; out.nameImg = nameImg; return out; }
+  out.nameImg = nameImg;
+  if (!r || !r.ok) return out;
   const k = Math.min(1, 1400 / Math.max(cw, ch));
   const cc = mk(Math.round(cw * k), Math.round(ch * k));
   cc.getContext('2d').drawImage(c, 0, 0, cc.width, cc.height);
   out.full = { url: await toUrl(cc, 0.8), k, W: cc.width, H: cc.height, RX: (r.RX || r.R) * k, RY: (r.RY || r.R) * k };
   if (nameImg) out.full.nameImg = nameImg;
   free(cc);
-  out.ok = true; out.consistent = r.consistent; out.blocks = r.blocks; out.synth = r.synth || 0;
-  out.questions = r.questions.map(q => ({ q: q.q, scores: q.scores, dim: q.dim, pos: q.pos.map(p => [Math.round(p.x * k), Math.round(p.y * k)]) }));
   return out;
 }
 function workerMain() {
   self.onmessage = async e => {
     const { id, blob, opts } = e.data;
-    let bmp = null;
+    let bmp = null; const t0 = performance.now();
     try {
       const dim = await readDims(blob);
       try {
@@ -860,103 +887,148 @@ function workerMain() {
         else bmp = await createImageBitmap(blob, { imageOrientation: 'from-image' });
       } catch (err) { postMessage({ id, fail: 'decode' }); return; }
       if (Math.max(bmp.width, bmp.height) > MAX_SIDE * 1.2) { postMessage({ id, fail: 'decode' }); bmp.close(); return; }
+      const t1 = performance.now();
       const r = analyzeMulti(bmp, opts);
       let src = r && r.canvas;
       if (!src) { src = new OffscreenCanvas(bmp.width, bmp.height); src.getContext('2d').drawImage(bmp, 0, 0); }
-      const out = await readSheet(src, r);
+      const t2 = performance.now();
+      postMessage(Object.assign({ id, phase: 1, tm: { photo: t1 - t0, read: t2 - t1, tries: r ? r.tries || 1 : 1 } }, marksOf(src, r)));
+      const im = await imagesOf(src, r);
       src.width = 0; src.height = 0; bmp.close();
-      postMessage(Object.assign({ id }, out));
+      postMessage(Object.assign({ id, phase: 2, tImg: performance.now() - t2 }, im));
     } catch (err) { if (bmp) try { bmp.close(); } catch (e2) { } postMessage({ id, fail: 'error', msg: String(err && err.message || err) }); }
   };
 }
 let photoWarned = false;
-let W8 = null, w8dead = false, w8n = 0, w8uses = 0, w8crash = 0; const w8cb = {};
-function restartWorker() { if (W8) { try { W8.terminate(); } catch (e) { } } W8 = null; w8uses = 0; for (const k in w8cb) { const cb = w8cb[k]; delete w8cb[k]; cb({ fail: 'worker' }); } }
-function getWorker() {
-  if (W8 || w8dead || typeof Worker === 'undefined' || typeof OffscreenCanvas === 'undefined') return W8;
-  try {
-    const src = ENGINE_SRC + '\n' + readDims.toString() + '\n' + readSheet.toString() + '\n' + analyzeMulti.toString() + '\nconst MAX_SIDE=' + MAX_SIDE + ';\n(' + workerMain.toString() + ')();';
-    W8 = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
-    W8.onmessage = e => { const cb = w8cb[e.data.id]; delete w8cb[e.data.id]; if (cb) cb(e.data); };
-    W8.onerror = ev => { try { ev.preventDefault(); } catch (e) { } if (++w8crash >= 3) w8dead = true; const w = W8; W8 = null; try { w.terminate(); } catch (e) { } for (const k in w8cb) { const cb = w8cb[k]; delete w8cb[k]; cb({ fail: 'worker' }); } };
-  } catch (e) { w8dead = true; W8 = null; }
-  return W8;
+// ---- worker pool ----
+const LANES = (() => {
+  const mem = navigator.deviceMemory || 4, cores = navigator.hardwareConcurrency || 4;
+  if (typeof Worker === 'undefined' || typeof OffscreenCanvas === 'undefined') return 1;
+  const forced = +(localStorage.getItem('omr-lanes') || 0); if (forced >= 1 && forced <= 4) return forced;   // for testing
+  return mem >= 6 && cores >= 6 ? 3 : mem >= 4 && cores >= 4 ? 2 : 1;
+})();
+const pool = []; let w8dead = false, w8n = 0, w8crash = 0, workerSrc = null;
+function laneW(i) { return pool[i] || (pool[i] = { w: null, uses: 0, cb: {} }); }
+function restartWorker(i) {
+  const L = laneW(i); if (L.w) { try { L.w.terminate(); } catch (e) { } } L.w = null; L.uses = 0;
+  for (const k in L.cb) { const c = L.cb[k]; delete L.cb[k]; c.fail({ fail: 'worker' }); }
 }
-// Read a sheet against every saved OMR design. A plain read that already matches a design is used as is;
-// otherwise each design is tried as the expected layout and the cleanest full match wins.
+function getWorker(i) {
+  const L = laneW(i);
+  if (L.w || w8dead || typeof Worker === 'undefined' || typeof OffscreenCanvas === 'undefined') return L.w;
+  try {
+    if (!workerSrc) workerSrc = URL.createObjectURL(new Blob([ENGINE_SRC + '\n' + readDims.toString() + '\n' + marksOf.toString() + '\n' + imagesOf.toString() + '\n' + analyzeMulti.toString() + '\nconst MAX_SIDE=' + MAX_SIDE + ';\n(' + workerMain.toString() + ')();'], { type: 'text/javascript' }));
+    L.w = new Worker(workerSrc);
+    L.w.onmessage = e => { const c = L.cb[e.data.id]; if (!c) return; if (e.data.fail) { delete L.cb[e.data.id]; c.fail(e.data); } else if (e.data.phase === 1) c.marks(e.data); else { delete L.cb[e.data.id]; c.img(e.data); } };
+    L.w.onerror = ev => { try { ev.preventDefault(); } catch (e) { } if (++w8crash >= 4) w8dead = true; restartWorker(i); };
+  } catch (e) { w8dead = true; L.w = null; }
+  return L.w;
+}
+// Read a sheet against every saved OMR design. The design used by the previous sheet is tried first (most
+// sheets in a test share it); otherwise a plain read that matches a design is used, else each design is tried.
 function analyzeMulti(src, opts) {
   const list = opts.expects || [];
   const kill = r => { if (r && r.canvas) { r.canvas.width = 0; r.canvas.height = 0; r.canvas = null; } };
   const lay = r => (r && r.ok ? r.blocks.join('+') : '');
-  const base = OMR.analyzeImage(src, Object.assign({}, opts, { expect: null }));
-  if (base && base.ok && base.consistent && !base.synth && list.includes(lay(base))) return base;
+  let tries = 0;
+  if (opts.prefer && list.includes(opts.prefer)) {
+    const p = OMR.analyzeImage(src, Object.assign({}, opts, { expect: opts.prefer, oneSide: true })); tries++;
+    if (p && p.ok && p.consistent && !p.synth && lay(p) === opts.prefer) { p.tries = tries; return p; }
+    kill(p);
+  }
+  const base = OMR.analyzeImage(src, Object.assign({}, opts, { expect: null })); tries++;
+  if (base && base.ok && base.consistent && !base.synth && list.includes(lay(base))) { base.tries = tries; return base; }
   let best = null;
   // designs with the same number of questions as the plain read first, then the rest
   const tot = s => s.split('+').reduce((a, b) => a + +b, 0), bt = base && base.ok ? base.questions.length : 0;
   const order = list.slice().sort((a, b) => Math.abs(tot(a) - bt) - Math.abs(tot(b) - bt));
   for (const e of order) {
-    const r = OMR.analyzeImage(src, Object.assign({}, opts, { expect: e }));
+    if (e === opts.prefer) continue;                                    // already tried
+    const r = OMR.analyzeImage(src, Object.assign({}, opts, { expect: e })); tries++;
     if (r && r.ok && lay(r) === e && r.consistent && (!best || (r.synth || 0) < (best.synth || 0) || ((r.synth || 0) === (best.synth || 0) && r.R > best.R))) { kill(best); best = r; }
     else kill(r);
     if (best && !best.synth) break;
   }
-  if (best) { kill(base); return best; }
+  if (opts.prefer && !best) {                                           // the preferred design with a rebuilt column, as before
+    const r = OMR.analyzeImage(src, Object.assign({}, opts, { expect: opts.prefer })); tries++;
+    if (r && r.ok && lay(r) === opts.prefer && r.consistent) best = r; else kill(r);
+  }
+  if (best) { kill(base); best.tries = tries; return best; }
+  if (base) base.tries = tries;
   return base;
 }
 async function analyzeLocal(f, opts) {
-  const src = await decode(f);
+  const t0 = performance.now();
+  const src = await decode(f); const t1 = performance.now();
   const r = analyzeMulti(src, opts);
   let c = r && r.canvas;
   if (!c) { c = document.createElement('canvas'); c.width = src.width; c.height = src.height; c.getContext('2d').drawImage(src, 0, 0); }
   if (src.close) src.close(); else if (src.width) { src.width = 0; src.height = 0; }
-  const out = await readSheet(c, r);
-  c.width = 0; c.height = 0; if (r) r.canvas = null;
-  return out;
+  const t2 = performance.now();
+  const m = Object.assign(marksOf(c, r), { tm: { photo: t1 - t0, read: t2 - t1, tries: r ? r.tries || 1 : 1 } });
+  const img = imagesOf(c, r).then(im => { c.width = 0; c.height = 0; if (r) r.canvas = null; im.tImg = performance.now() - t2; return im; });
+  return { m, img };
 }
-async function analyzeAny(f, opts) {
+// returns { m: marks result, img: promise of { thumb, full, nameBlob, nameImg } }
+async function analyzeAny(f, opts, lane) {
+  const L = laneW(lane);
   // a fresh worker every 15 sheets keeps memory low on long batches (150–200 sheets)
-  if (W8 && w8uses >= 15 && !Object.keys(w8cb).length) restartWorker();
+  if (L.w && L.uses >= 15 && !Object.keys(L.cb).length) restartWorker(lane);
   for (let a = 0; a < 2; a++) {
-    const w = getWorker(); if (!w) break;
-    const id = ++w8n; w8uses++;
-    const res = await new Promise(res => { w8cb[id] = res; w.postMessage({ id, blob: f, opts }); });
-    if (!res.fail) return res;
+    const w = getWorker(lane); if (!w) break;
+    const id = ++w8n; L.uses++;
+    let imgRes, imgRej; const img = new Promise((res, rej) => { imgRes = res; imgRej = rej; });
+    const res = await new Promise(res => { L.cb[id] = { marks: m => res({ m }), img: im => imgRes(im), fail: x => { res({ fail: x.fail, msg: x.msg }); imgRej(x); } }; w.postMessage({ id, blob: f, opts }); });
+    img.catch(() => { });
+    if (!res.fail) return { m: res.m, img };
     if (res.fail === 'decode') break;                                  // the worker can't open this photo: use the page
-    restartWorker();                                                   // out of memory or crashed: fresh worker, one more try
+    restartWorker(lane);                                               // out of memory or crashed: fresh worker, one more try
   }
   return analyzeLocal(f, opts);
 }
-async function processOne({ f, sh, tid }) {
-  const t = S.tests.find(x => x.id === tid); if (!t) return;
+async function processOne({ f, sh, tid }, lane = 0) {
+  const t = S.tests.find(x => x.id === tid); if (!t) return {};
   const tpls = S.tpls.filter(x => x.opts === t.opts);
-  const opts = Object.assign({ options: t.opts, expects: tpls.map(x => x.blocks.join('+')) }, STRICT[t.strict]);
-  let r = await analyzeAny(f, opts);
+  const expects = tpls.map(x => x.blocks.join('+'));
+  const opts = Object.assign({ options: t.opts, expects, prefer: t.lastLayout && expects.includes(t.lastLayout) ? t.lastLayout : null }, STRICT[t.strict]);
+  const t0 = performance.now();
+  let a = await analyzeAny(f, opts, lane), r = a.m;
   // A sheet that doesn't fit any design is read once more with a fresh worker: on a long batch a phone
   // low on memory can miss a column, and a clean second read fixes that.
   const fits = x => x.ok && x.consistent && tpls.some(y => y.blocks.join('+') === x.blocks.join('+'));
-  if (!fits(r) && W8) { restartWorker(); const r2 = await analyzeAny(f, opts); if (fits(r2) || (!r.ok && r2.ok)) r = r2; }
-  if (r.thumb) { thumbs[sh.id] = r.thumb; DB.put('thumb', sh.id, r.thumb); }
-  if (!r.ok) { sh.state = 'error'; sh.error = r.error; if (r.nameImg) DB.put('full', sh.id, { nameImg: r.nameImg }); return r.nameBlob; }
-  if ((await DB.put('full', sh.id, r.full)) === undefined) { await sleep(800); if ((await DB.put('full', sh.id, r.full)) === undefined) { sh.photoFail = true; if (!photoWarned) { photoWarned = true; toast('Phone storage is full, so sheet photos can\'t be saved. Marks are still saved. Free space: Setup → My tests → Remove photos.', 7000); } } }
-  if (openId === sh.id) imgs[sh.id] = r.full; // others are loaded from storage when opened
-  const blocks = r.blocks, totalQ = blocks.reduce((a, b) => a + b, 0), lay = blocks.join('+');
-  sh.blocks = blocks; sh.qs = r.questions;
-  let tp = tpls.find(x => x.blocks.join('+') === lay);
-  // a read that is only a piece of a saved design (a column cut off or not found) is never taken as a new design
-  const partOf = x => { const a = x.blocks.join(','), b = blocks.join(','); return blocks.length < x.blocks.length && (',' + a + ',').includes(',' + b + ','); };
-  const names = tpls.map(x => `${x.name} (${layTxt(x.blocks)})`).join(', ');
-  if (!r.consistent) { sh.state = 'error'; sh.error = 'Some rows could not be read clearly (the sheet looks bent or tilted). Lay the sheet flat and take the photo again.'; }
-  else if (!tp && (r.synth || tpls.some(partOf) || totalQ < t.n)) { sh.state = 'error'; sh.error = `This photo shows ${layTxt(blocks)} rows, which doesn't match any saved OMR design${names ? ': ' + names : ''}. Stopped so question numbers can't shift. Take the photo again with the whole sheet visible.`; }
-  else if (totalQ < t.n) { sh.state = 'error'; sh.error = `This sheet (${tp.name}) has ${totalQ} questions, but the test has ${t.n}. Use a bigger OMR sheet, or correct "Total questions" in step 1.`; }
+  if (!fits(r) && laneW(lane).w) { a.img.catch(() => { }); restartWorker(lane); const a2 = await analyzeAny(f, opts, lane); if (fits(a2.m) || (!r.ok && a2.m.ok)) { a = a2; r = a2.m; } }
+  sh.tm = Object.assign({}, r.tm, { marks: Math.round(performance.now() - t0) });
+  if (!r.ok) { sh.state = 'error'; sh.error = r.error; }
   else {
-    if (!tp) {
-      tp = { id: uid(), name: 'Design ' + (S.tpls.length + 1), blocks: blocks.slice(), opts: t.opts }; S.tpls.push(tp);
-      if (t.id === S.active) renderSettings();
-      toast(`New OMR design saved: ${layTxt(blocks)} = ${totalQ} questions. You can rename it in step 1.`, 5000);
+    const blocks = r.blocks, totalQ = blocks.reduce((a, b) => a + b, 0), lay = blocks.join('+');
+    sh.blocks = blocks; sh.qs = r.questions;
+    let tp = tpls.find(x => x.blocks.join('+') === lay);
+    // a read that is only a piece of a saved design (a column cut off or not found) is never taken as a new design
+    const partOf = x => { const a2 = x.blocks.join(','), b = blocks.join(','); return blocks.length < x.blocks.length && (',' + a2 + ',').includes(',' + b + ','); };
+    const names = tpls.map(x => `${x.name} (${layTxt(x.blocks)})`).join(', ');
+    if (!r.consistent) { sh.state = 'error'; sh.error = 'Some rows could not be read clearly (the sheet looks bent or tilted). Lay the sheet flat and take the photo again.'; }
+    else if (!tp && (r.synth || tpls.some(partOf) || totalQ < t.n)) { sh.state = 'error'; sh.error = `This photo shows ${layTxt(blocks)} rows, which doesn't match any saved OMR design${names ? ': ' + names : ''}. Stopped so question numbers can't shift. Take the photo again with the whole sheet visible.`; }
+    else if (totalQ < t.n) { sh.state = 'error'; sh.error = `This sheet (${tp.name}) has ${totalQ} questions, but the test has ${t.n}. Use a bigger OMR sheet, or correct "Total questions" in step 1.`; }
+    else {
+      if (!tp) {
+        tp = { id: uid(), name: 'Design ' + (S.tpls.length + 1), blocks: blocks.slice(), opts: t.opts }; S.tpls.push(tp);
+        if (t.id === S.active) renderSettings();
+        toast(`New OMR design saved: ${layTxt(blocks)} = ${totalQ} questions. You can rename it in step 1.`, 5000);
+      }
+      sh.state = 'ok'; sh.error = ''; sh.tpl = tp.id; t.lastLayout = lay;
     }
-    sh.state = 'ok'; sh.error = ''; sh.tpl = tp.id;
   }
-  return r.nameBlob;
+  // photos are saved after the marks are shown
+  const imgP = a.img.then(async im => {
+    if (im.thumb) { thumbs[sh.id] = im.thumb; DB.put('thumb', sh.id, im.thumb); }
+    if (sh.state === 'ok' && im.full) {
+      if ((await DB.put('full', sh.id, im.full)) === undefined) { await sleep(800); if ((await DB.put('full', sh.id, im.full)) === undefined) { sh.photoFail = true; if (!photoWarned) { photoWarned = true; toast('Phone storage is full, so sheet photos can\'t be saved. Marks are still saved. Free space: Setup → My tests → Remove photos.', 7000); } } }
+      if (openId === sh.id) { imgs[sh.id] = im.full; }
+    } else if (im.nameImg) DB.put('full', sh.id, { nameImg: im.nameImg });
+    if (sh.tm) sh.tm.img = Math.round(im.tImg || 0);
+    return im.nameBlob;
+  }, () => null);
+  return { imgP };
 }
 
 // ---------- automatic names ----------
@@ -983,7 +1055,10 @@ const lastAiK = [0, 0], coolUntil = [0, 0];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function gemini(blob, key, prompt) {
   const model = (S.ai.model || 'gemini-flash-lite-latest').trim();
-  const body = { contents: [{ parts: [{ text: prompt || NAME_PROMPT }, { inline_data: { mime_type: 'image/jpeg', data: await blobB64(blob) } }] }], generationConfig: { temperature: 0, responseMimeType: 'application/json' } };
+  const parts = [{ text: prompt || NAME_PROMPT }];
+  if (Array.isArray(blob)) { for (let n = 0; n < blob.length; n++) { parts.push({ text: `Sheet ${n + 1}:` }); parts.push({ inline_data: { mime_type: 'image/jpeg', data: await blobB64(blob[n]) } }); } }
+  else parts.push({ inline_data: { mime_type: 'image/jpeg', data: await blobB64(blob) } });
+  const body = { contents: [{ parts }], generationConfig: { temperature: 0, responseMimeType: 'application/json' } };
   const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   const j = await res.json().catch(() => ({}));
   if (!res.ok) { const e = new Error((j.error && j.error.message) || ('HTTP ' + res.status)); e.status = res.status; throw e; }
@@ -1018,28 +1093,58 @@ async function geminiAny(blob, prompt) {
 }
 const aiReady = () => (STANDALONE && (keyAt(0) || keyAt(1))) || (!STANDALONE && sampleFn);
 const testOfSheet = sh => { for (const k in S.res) if (S.res[k].includes(sh)) return S.tests.find(t => t.id === k); return null; };
+// Names are read in groups: whenever a request can be sent (Gemini allows ~13 per minute per key), every
+// name waiting in line (up to 8) goes in that one request. One photo at a time: each name comes in a few
+// seconds. A big batch: 8 names per request, so 100 names in well under a minute with two keys.
+const nameJobs = []; let nameRunning = false;
+const multiPrompt = (n, tt) => `You get ${n} images, labelled Sheet 1 to Sheet ${n}. Each is the top part of a DIFFERENT student's OMR answer sheet from an Indian school or coaching centre. For each sheet read the handwritten student name in the "Name" / "Examinee's name" field, in English letters as written (it may be in English or Hindi)` +
+  (streamsOn(tt) ? `, and the student's stream if it is written anywhere on that sheet (like "Sci", "Arts", "Comm", or Hindi विज्ञान, कला, वाणिज्य). The stream must be one of: ${tt.streams.map(x => '"' + x + '"').join(', ')}` : '') +
+  `. Reply with ONLY a JSON array with exactly ${n} objects, in sheet order: [{"sheet":1,"name":"..."${streamsOn(tt) ? ',"stream":"..."' : ''}}]. Use "" for anything not clearly written. Do not guess, and never copy a name from one sheet to another.`;
 function readName(sh, blob) {
   if (!aiReady()) return;
   const tt = testOfSheet(sh), wantSt = streamsOn(tt);
   if (sh.name && (!wantSt || sh.stream)) return;
   sh.nameBusy = true; sh.nameTodo = true;
-  nameQ = nameQ.then(async () => {
-    if ((sh.name && (!wantSt || sh.stream)) || sh.dropped) { sh.nameBusy = false; delete sh.nameTodo; return; }
-    const prompt = wantSt ? streamPrompt(tt) : NAME_PROMPT;
-    renderSheets();
-    let text = '';
-    try {
-      if (STANDALONE) text = await geminiAny(blob, prompt);
-      else if (sampleFn) { const res = await sampleFn(prompt, { images: [blob], modelTier: 'quick' }); text = (res && res.text) || ''; }
-      const m = text.match(/\{[\s\S]*\}/);
-      if (m) { const j = JSON.parse(m[0]); if (!sh.name && j.name) { sh.name = String(j.name).slice(0, 60); sh.nameAuto = true; } if (wantSt && !sh.stream && j.stream) { const st0 = pickStream(tt, j.stream); if (st0) { sh.stream = st0; sh.streamAuto = true; } } }
-      if (!sh.name) sh.nameNote = 'The name could not be read clearly. Please type it.';
-    } catch (e) {
-      sh.nameNote = e && e.status === 429 ? 'Today\'s limit of your Gemini key(s) is used up. Please type the name.' : 'Automatic name reading failed. Please type the name.';
-      if (e && (e.code === 'not_granted' || e.code === 'unavailable')) sampleFn = null;
+  nameJobs.push({ sh, blob, tt });
+  runNames();
+}
+async function runNames() {
+  if (nameRunning) return; nameRunning = true;
+  try {
+    while (nameJobs.length) {
+      // up to 8 waiting names of the same test (they share the question about streams)
+      const first = nameJobs[0], grp = [];
+      if (first.solo) grp.push(first);
+      else for (let k = 0; k < nameJobs.length && grp.length < 8; k++) if (nameJobs[k].tt === first.tt && !nameJobs[k].solo) grp.push(nameJobs[k]);
+      for (const g of grp) nameJobs.splice(nameJobs.indexOf(g), 1);
+      const todo = grp.filter(g => !g.sh.dropped && !(g.sh.name && (!streamsOn(g.tt) || g.sh.stream)));
+      for (const g of grp) if (!todo.includes(g)) { g.sh.nameBusy = false; delete g.sh.nameTodo; }
+      if (!todo.length) continue;
+      renderSheets();
+      let arr = null, err = null;
+      try {
+        const one = todo.length === 1, tt = todo[0].tt;
+        const prompt = one ? (streamsOn(tt) ? streamPrompt(tt) : NAME_PROMPT) : multiPrompt(todo.length, tt);
+        let text = '';
+        if (STANDALONE) text = await geminiAny(one ? todo[0].blob : todo.map(g => g.blob), prompt);
+        else if (sampleFn) { const res = await sampleFn(prompt, { images: todo.map(g => g.blob), modelTier: 'quick' }); text = (res && res.text) || ''; }
+        if (one) { const m = text.match(/\{[\s\S]*\}/); if (m) arr = [JSON.parse(m[0])]; }
+        else { const m = text.match(/\[[\s\S]*\]/); if (m) arr = JSON.parse(m[0]); }
+        // a group answer that doesn't line up with the sheets is not trusted: each sheet is asked again on its own
+        if (!one && (!Array.isArray(arr) || arr.length !== todo.length)) { for (const g of todo.slice().reverse()) nameJobs.unshift(Object.assign(g, { solo: true })); arr = null; continue; }
+      } catch (e) { err = e; if (e && (e.code === 'not_granted' || e.code === 'unavailable')) sampleFn = null; }
+      todo.forEach((g, n) => {
+        const sh = g.sh, j = arr && (arr.find(o => o && +o.sheet === n + 1) || arr[n]);
+        if (j) {
+          if (!sh.name && j.name) { sh.name = String(j.name).slice(0, 60); sh.nameAuto = true; }
+          if (streamsOn(g.tt) && !sh.stream && j.stream) { const st0 = pickStream(g.tt, j.stream); if (st0) { sh.stream = st0; sh.streamAuto = true; } }
+        }
+        if (!sh.name) sh.nameNote = err ? (err.status === 429 ? 'Today\'s limit of your Gemini key(s) is used up. Please type the name.' : 'Automatic name reading failed. Please type the name.') : 'The name could not be read clearly. Please type it.';
+        sh.nameBusy = false; delete sh.nameTodo; touch(sh);
+      });
+      save(); renderSheets(); if (openId && todo.some(g => g.sh.id === openId)) renderDetail();
     }
-    sh.nameBusy = false; delete sh.nameTodo; touch(sh); save(); renderSheets(); if (openId === sh.id) renderDetail();
-  });
+  } finally { nameRunning = false; }
 }
 function renderKeyStats() {
   if (!STANDALONE) return;
@@ -1188,6 +1293,7 @@ function renderDetail() {
   } else if (sh.state !== 'wait' && sh.state !== 'proc' && !im && (sh._noimg || sh._imgErr)) h += `<p class="hint mt">${sh._imgErr ? 'The photo could not be opened just now (the phone is busy). Go back and open this sheet again.' : sh.photoFail ? 'The photo of this sheet could not be saved because the phone storage was full. The marks are saved.' : sh.noPhoto ? 'The photo of this sheet was removed to free space. The marks are still saved.' : 'The photo of this sheet is no longer stored on this phone. The marks are still saved.'}</p>`;
   else if (!im && sh._loading && sh.qs) h += `<p class="hint mt"><span class="spin"></span> Opening the photo…</p>`;
   if (sh.state === 'wait' || sh.state === 'proc') h += `<p class="mt"><span class="spin"></span> Checking…</p>`;
+  if (sh.tm && sh.tm.marks) { const f = ms => (ms / 1000).toFixed(1) + ' s'; h += `<p class="hint mt" style="text-align:center">⏱ Marks in ${f(sh.tm.marks)} (photo ${f(sh.tm.photo || 0)} · bubbles ${f(sh.tm.read || 0)}${sh.tm.tries > 1 ? ` · ${sh.tm.tries} tries` : ''})${sh.tm.img ? ` · photos ${f(sh.tm.img)}` : ''}</p>`; }
   $('#detail').innerHTML = h;
   drawCrops(sh);
 }

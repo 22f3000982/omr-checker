@@ -683,6 +683,7 @@
     // When the sheet layout is already known and a photo doesn't match it, try other sizes before giving up.
     const sides = [Math.min(native, opts.maxSide || 1600)];
     for (const s2 of [2400, 2000, 1800]) { const v = Math.min(native, s2); if (sides.every(x => Math.abs(x - v) > 120)) sides.push(v); }
+    if (opts.oneSide) sides.length = 1;   // a quick first look (the design of the previous sheet)
     let best = null;
     for (let k = 0; k < sides.length; k++) {
       if (k > 0) {
