@@ -2297,6 +2297,7 @@ $('#pdfBtn').addEventListener('click', async () => {
   });
   c.width = 0; c.height = 0;
   const blob = pdf.output('blob');
+  toDrive(`${ttl.replace(": ", " - ")}.pdf`, blob, 'application/pdf', `${t.id}:pdf:${fl ? rFilter || 'none' : 'all'}`);
   await saveFile(fname('pdf').replace(' - results.pdf', fl ? ` Result - ${rFilter || 'no stream'}.pdf` : ' Result.pdf'), blob);
 });
 function roundRect(x, X, Y, w, h, r) { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); }
@@ -2306,7 +2307,16 @@ $('#xlsxBtn').addEventListener('click', async () => {
   const out = await makeXlsx(t, false);
   if (!out) return toast('Could not load the Excel maker. Check the internet and try again.');
   saveFile(fname('xlsx'), new Blob([out]));
+  toDrive(`${t.name} Result.xlsx`, new Blob([out]), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', `${t.id}:xlsx`);
 });
+// Every downloaded Excel and PDF is also saved to the coaching's Google Drive (through the share Worker).
+// Folders: OMR Checker Results / Month Year / Date. The same test saved again on the same day replaces its file.
+function toDrive(name, blob, mime, tag, again) {
+  if (!STANDALONE) return;
+  fetch(SHARE_URL + '/drive', { method: 'POST', body: blob, headers: { 'X-Name': encodeURIComponent(name), 'X-Tag': tag, 'X-Mime': mime } })
+    .then(r => { if (!r.ok && r.status !== 503 && !again) setTimeout(() => toDrive(name, blob, mime, tag, true), 30000); })
+    .catch(() => { if (!again) setTimeout(() => toDrive(name, blob, mime, tag, true), 30000); });
+}
 // student = true: the copy shared with students (no Answers sheet, no Copy check)
 async function makeXlsx(t, student) {
   const rs = summaryRows(); if (!rs.length) return null;
