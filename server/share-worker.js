@@ -6,15 +6,29 @@
 // Needs a KV namespace bound as RESULTS (Worker -> Settings -> Bindings),
 // and two secrets for Drive: DRIVE_URL (Apps Script web app URL) and DRIVE_KEY (its password).
 // POST /log              anonymous problem report from the app (counts only; no photos, names or marks)
+// POST /usage            per-day counts of sheets checked by one phone (kept permanently)
+// GET  /usage?k=...      all phones together, for the manager view in the app (ADMIN_KEY)
 // POST /photo            a failed sheet's photo, sent by the teacher on purpose (kept 30 days)
 // GET  /stats?k=...      the maker's report page (secret ADMIN_KEY); /stats/photo/<key>?k=... shows a sent photo
 
 const DAYS = 180, MAX = 3 * 1024 * 1024;
+// Excel files already in Google Drive before this record started (counted on 12 Dec 2026): [day, file, students]
+const DRIVE_BASE = [
+  ['2026-12-11', 'Class 10th chemistry Test 11.12.2026 Result.xlsx', 7], ['2026-12-11', 'EM 11TH CHE 10.12.2026 Result.xlsx', 35],
+  ['2026-12-11', 'EM 12TH CHE SOLUTION  10.12.2026 Result.xlsx', 37], ['2026-12-11', 'FEM-18 Class 10th ENGLISH Test 10.12.2026 Result.xlsx', 1],
+  ['2026-12-11', 'FHM 10TH HINDI 11.12.26 Result.xlsx', 35], ['2026-12-11', 'FHM 10TH HINDI EX - 02 11.12.26 Result.xlsx', 36],
+  ['2026-12-11', 'FHM 10TH HINDI EX - 03 11.12.26 Result.xlsx', 35], ['2026-12-11', 'FHM 10TH POL.SCI. 10.12.26 Result.xlsx', 29],
+  ['2026-12-11', 'HM 12TH BIOLOGY EX -08 11.12.2026 Result.xlsx', 69], ['2026-12-11', 'HM SCI. 12TH CHE P-BLOCK Result.xlsx', 68],
+  ['2026-12-11', 'HMA 12TH ARTS GEO 09.12.2026 Result.xlsx', 6], ['2026-12-11', 'Test 1 Result.xlsx', 7],
+  ['2026-12-12', 'EM 12TH CHE 11.12.2026 Result.xlsx', 35], ['2026-12-12', 'HINDI PAD SET - 01 Result.xlsx', 22]
+];
+const normName = n => String(n).toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 80);
+const istDay = ms => new Date(ms + 5.5 * 3600e3).toISOString().slice(0, 10);
 const ALLOW = ['https://omr-checker-bzj.pages.dev', 'https://22f3000982.github.io'];
 
 function cors(req) {
   const o = req.headers.get('Origin') || '';
-  return { 'Access-Control-Allow-Origin': ALLOW.includes(o) ? o : ALLOW[0], 'Access-Control-Allow-Methods': 'POST, GET, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, X-Name, X-Tag, X-Mime, X-Info', 'Vary': 'Origin' };
+  return { 'Access-Control-Allow-Origin': ALLOW.includes(o) ? o : ALLOW[0], 'Access-Control-Allow-Methods': 'POST, GET, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, X-Name, X-Tag, X-Mime, X-Info, X-Count', 'Vary': 'Origin' };
 }
 function b64(buf) {
   const b = new Uint8Array(buf); let s = '';
@@ -91,6 +105,9 @@ export default {
       let name = 'Result'; try { name = decodeURIComponent(req.headers.get('X-Name') || 'Result'); } catch (e) { }
       name = name.replace(/[\\/:*?"<>|]/g, ' ').slice(0, 120);
       const payload = JSON.stringify({ key: env.DRIVE_KEY, name, tag: (req.headers.get('X-Tag') || '').slice(0, 120), mime: req.headers.get('X-Mime') || 'application/octet-stream', data: b64(buf) });
+      // keep the number of students of every Excel (same file name on the same day = the same test, so it is replaced, not added)
+      const tag = req.headers.get('X-Tag') || '', cnt = Math.round(+req.headers.get('X-Count') || 0);
+      if (/:xlsx$/.test(tag) && cnt > 0 && cnt < 100000) ctx.waitUntil(env.RESULTS.put(`drv:${istDay(Date.now())}:${normName(name)}`, String(cnt)));
       const send = fetch(env.DRIVE_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: payload, redirect: 'follow' }).then(r => r.text()).catch(() => '');
       ctx.waitUntil(send);
       return new Response('{"ok":true}', { headers: Object.assign({ 'Content-Type': 'application/json' }, cors(req)) });
@@ -116,6 +133,66 @@ export default {
       let d; try { d = JSON.parse(txt); } catch (e) { return new Response('Bad', { status: 400, headers: cors(req) }); }
       d.at = Date.now(); d.country = (req.cf && req.cf.country) || '';
       await env.RESULTS.put('log:' + Date.now() + ':' + id().slice(0, 6), JSON.stringify(d), { expirationTtl: 90 * 86400 });
+      return new Response('{"ok":true}', { headers: Object.assign({ 'Content-Type': 'application/json' }, cors(req)) });
+    }
+
+    if (req.method === 'POST' && url.pathname === '/usage') {
+      const o = req.headers.get('Origin') || '';
+      if (!ALLOW.includes(o)) return new Response('Not allowed', { status: 403 });
+      let d; try { d = JSON.parse(await req.text()); } catch (e) { return new Response('Bad', { status: 400, headers: cors(req) }); }
+      const pid = String(d.id || '').replace(/[^a-z0-9]/g, '').slice(0, 40); if (!pid) return new Response('Bad', { status: 400, headers: cors(req) });
+      const days = d.days || {}; let n = 0;
+      for (const k in days) { if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || ++n > 400) continue; const v = Math.max(0, Math.min(100000, Math.round(+days[k] || 0))); await env.RESULTS.put(`use:${pid}:${k}`, String(v)); }
+      const old = (await env.RESULTS.get('phone:' + pid, { type: 'json' })) || {};
+      const dv = d.dev || {};
+      await env.RESULTS.put('phone:' + pid, JSON.stringify({ id: pid, model: String(dv.model || '').slice(0, 40), os: String(dv.os || '').slice(0, 30), kind: String(dv.kind || '').slice(0, 20), app: String(dv.app || '').slice(0, 12), mem: +dv.mem || 0, coaching: String(d.coaching || '').slice(0, 60), tests: Math.round(+d.tests || 0), v: String(d.v || '').slice(0, 20), first: old.first || Math.min(+d.since || Date.now(), Date.now()), last: Date.now(), country: (req.cf && req.cf.country) || '' }));
+      return new Response('{"ok":true}', { headers: Object.assign({ 'Content-Type': 'application/json' }, cors(req)) });
+    }
+
+    if (url.pathname === '/usage' && req.method === 'GET') {
+      if (!env.ADMIN_KEY || url.searchParams.get('k') !== env.ADMIN_KEY) return new Response('Not allowed', { status: 403, headers: cors(req) });
+      const days = {}, per = {}, phones = [];
+      let cur;
+      for (let p = 0; p < 20; p++) {
+        const l = await env.RESULTS.list({ prefix: 'use:', cursor: cur, limit: 1000 });
+        const vals = await Promise.all(l.keys.map(k => env.RESULTS.get(k.name)));
+        l.keys.forEach((k, i) => { const [, pid, day] = k.name.split(':'); const v = +vals[i] || 0; days[day] = (days[day] || 0) + v; per[pid] = (per[pid] || 0) + v; });
+        if (l.list_complete) break; cur = l.cursor;
+      }
+      const pl = await env.RESULTS.list({ prefix: 'phone:', limit: 1000 });
+      const pv = await Promise.all(pl.keys.map(k => env.RESULTS.get(k.name, { type: 'json' })));
+      for (const x of pv) if (x) phones.push(Object.assign(x, { total: per[x.id] || 0 }));
+      const adj = +(await env.RESULTS.get('meta:adj')) || 0;
+      const files = {};                                                // day:file -> students
+      for (const [d, f, n] of DRIVE_BASE) files[`${d}:${normName(f)}`] = n;
+      let dc;
+      for (let p = 0; p < 10; p++) {
+        const dl = await env.RESULTS.list({ prefix: 'drv:', cursor: dc, limit: 1000 });
+        const dv2 = await Promise.all(dl.keys.map(k => env.RESULTS.get(k.name)));
+        dl.keys.forEach((k, i) => { files[k.name.slice(4)] = +dv2[i] || 0; });
+        if (dl.list_complete) break; dc = dl.cursor;
+      }
+      const drive = {}; for (const k in files) { const d = k.slice(0, 10); drive[d] = (drive[d] || 0) + files[k]; }
+      const nl = await env.RESULTS.list({ prefix: 'name:', limit: 1000 });
+      const nv = await Promise.all(nl.keys.map(k => env.RESULTS.get(k.name)));
+      const names = {}; nl.keys.forEach((k, i) => { names[k.name.slice(5)] = nv[i] || ''; });
+      for (const x of phones) x.nick = names[x.id] || '';
+      return Response.json({ days, drive, phones, adj }, { headers: Object.assign({ 'Cache-Control': 'no-store' }, cors(req)) });
+    }
+
+    if (req.method === 'POST' && url.pathname === '/usage-name') {
+      if (!env.ADMIN_KEY || url.searchParams.get('k') !== env.ADMIN_KEY) return new Response('Not allowed', { status: 403, headers: cors(req) });
+      let d = {}; try { d = JSON.parse(await req.text()); } catch (e) { }
+      const pid = String(d.id || '').replace(/[^a-z0-9]/g, '').slice(0, 40); if (!pid) return new Response('Bad', { status: 400, headers: cors(req) });
+      const nm = String(d.name || '').trim().slice(0, 40);
+      if (nm) await env.RESULTS.put('name:' + pid, nm); else await env.RESULTS.delete('name:' + pid);
+      return new Response('{"ok":true}', { headers: Object.assign({ 'Content-Type': 'application/json' }, cors(req)) });
+    }
+
+    if (req.method === 'POST' && url.pathname === '/usage-adj') {
+      if (!env.ADMIN_KEY || url.searchParams.get('k') !== env.ADMIN_KEY) return new Response('Not allowed', { status: 403, headers: cors(req) });
+      let d = {}; try { d = JSON.parse(await req.text()); } catch (e) { }
+      await env.RESULTS.put('meta:adj', String(Math.max(0, Math.round(+d.adj || 0))));
       return new Response('{"ok":true}', { headers: Object.assign({ 'Content-Type': 'application/json' }, cors(req)) });
     }
 
