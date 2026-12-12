@@ -167,12 +167,17 @@ footer.credit a{color:var(--mute)}
 .tstb{display:flex;gap:8px}
 .chip.c-st{background:light-dark(#e6f4ea,#173222);color:light-dark(#11663a,#9fe0b5)}
 #rFilter button{flex:1 1 auto;min-height:40px;font-size:14px}
+.krow .n{background:none;border:0;cursor:pointer;padding:0 2px;border-radius:8px;font-family:inherit}
+.krow.kbon .n{background:#ffe699;color:#7f6000;font-weight:800}.krow.kbon .n::after{content:'⭐';font-size:11px}
+.krow.kdrop .n{background:var(--line);text-decoration:line-through;opacity:.75}.krow.kdrop .opt{opacity:.35}
+.q.c-bonus{background:light-dark(#fff2cc,#3d3410);color:light-dark(#7f6000,#ffd966)}
+.chip.c-bonus{background:light-dark(#fff2cc,#3d3410);color:light-dark(#7f6000,#ffd966)}
 </style>
 </head>
 <body>
 <header class="top"><div class="wrap">
   <h1><span class="dot" aria-hidden="true"></span>OMR Checker</h1>
-  <div class="testpick"><label for="testSel">Test</label><select id="testSel"></select><button class="btn small" id="newTest">+ New test</button><a class="btn small" id="aboutBtn" href="#about">About</a></div>
+  <div class="testpick"><label for="testSel">Test</label><select id="testSel"></select><button class="btn small" id="newTest">+ New test</button><a class="btn small" id="setBtn" href="#settings" aria-label="Settings">⚙</a><a class="btn small" id="aboutBtn" href="#about">About</a></div>
 </div></header>
 
 <main class="wrap">
@@ -230,23 +235,8 @@ footer.credit a{color:var(--mute)}
   </div>
   <div class="card mt" id="stCard">
     <h2 class="sec" style="margin-top:0">Streams</h2>
-    <label class="row" style="gap:10px;align-items:flex-start;cursor:pointer"><input type="checkbox" id="stOn" style="width:22px;height:22px;margin-top:2px"><span>Students of this test are from different streams (e.g. Science, Arts, Commerce)<br><span class="hint">Ask students to write their stream next to their name on the OMR. It is read together with the name, and you get a separate result for each stream.</span></span></label>
+    <label style="display:flex;gap:10px;align-items:flex-start;cursor:pointer"><input type="checkbox" id="stOn" style="width:22px;height:22px;margin-top:2px"><span>Students of this test are from different streams (e.g. Science, Arts, Commerce)<br><span class="hint">Ask students to write their stream next to their name on the OMR. It is read together with the name, and you get a separate result for each stream.</span></span></label>
     <div id="stBox" class="mt" style="display:none"><label class="hint" for="stList">Stream names, separated by commas</label><input id="stList" class="namein" style="margin-top:6px" value="Science, Arts, Commerce"></div>
-  </div>
-  <div class="card mt" id="tplCard">
-    <h2 class="sec" style="margin-top:0">OMR designs</h2>
-    <p class="hint" style="margin-top:0">Every sheet is matched with these automatically, so you can mix designs in one test. A new design is saved by itself when a full sheet of it is scanned.</p>
-    <div id="tplList"></div>
-  </div>
-  <div class="card mt" id="testsCard">
-    <h2 class="sec" style="margin-top:0">My tests</h2>
-    <p class="hint" style="margin-top:0"><span id="storeUse"></span> Photos take most of the space. Removing them keeps marks, names, Excel and PDF. Tap a test to open it.</p>
-    <div id="testList"></div>
-    <label class="hint mt" for="keepSel" style="display:block">Sheet photos are kept as proof until you remove them. Remove them automatically:</label>
-    <select id="keepSel" class="namein" style="margin-top:6px"><option value="0">Never (keep photos)</option><option value="1">After 1 day</option><option value="3">After 3 days</option><option value="7">After 7 days</option><option value="30">After 30 days</option></select>
-    <h2 class="sec mt2" style="margin-top:22px">Backup</h2>
-    <p class="hint" style="margin-top:0">Save all tests (keys, marks, names) in one small file. Keep it on WhatsApp or Google Drive, and restore it on any phone or laptop. Photos are not included.</p>
-    <div class="row" style="gap:10px;flex-wrap:wrap"><button class="btn small" id="backupBtn">⬇ Download backup</button><label class="btn small ghost" style="cursor:pointer">⬆ Restore from backup<input type="file" id="restoreIn" accept=".json,application/json" hidden></label></div>
   </div>
 
   <div class="sticky">
@@ -254,6 +244,7 @@ footer.credit a{color:var(--mute)}
   </div>
   <p class="hint" style="margin:8px 0 0">Tap the correct option for each question. Tap again to remove it.
     <label style="display:inline-flex;gap:6px;align-items:center;margin-left:4px"><input type="checkbox" id="multiKey"> Allow more than one correct option</label></p>
+  <p class="mt" id="bonusLine" style="margin-bottom:6px;font-size:15px"></p>
   <div class="keygrid" id="keyGrid"></div>
   <details class="mt2"><summary>Type the whole key at once (e.g. ABCDA…)</summary>
     <p class="hint">Type the answers in order. Use - for a question with no answer. Spaces and commas are ignored.</p>
@@ -261,7 +252,17 @@ footer.credit a{color:var(--mute)}
     <div class="row mt"><button class="btn" id="quickApply">Fill the key from this text</button><button class="btn ghost" id="keyClear">Clear the whole key</button></div>
   </details>
 
-  <div class="card mt2" id="aiCard" style="display:none">
+
+  <p class="hint mt2" style="text-align:center">Name reading (Gemini), OMR designs, storage and backup are in <a href="#settings">⚙ Settings</a>.</p>
+  <a class="btn pri full mt" href="#check">Next: scan sheets →</a>
+</section>
+
+<!-- 2. SCAN -->
+<!-- settings (whole app) -->
+<section class="view" id="v-settings">
+  <h2 style="font-size:24px;margin:6px 0 4px">⚙ Settings</h2>
+  <p class="hint" style="margin-top:0">These settings are for the whole app, not for one test.</p>
+  <div class="card mt" id="aiCard" style="display:none">
     <h2 class="sec">Read student names automatically (optional)</h2>
     <p class="hint" style="margin:0 0 8px">Paste a Google Gemini API key and the site reads the handwritten name on every sheet. Without a key you type names yourself. The key is saved only on this phone.</p>
     <details><summary>How to get a free key (2 minutes)</summary>
@@ -281,11 +282,29 @@ footer.credit a{color:var(--mute)}
     <div class="row mt"><button class="btn pri" id="aiSave">Save and test</button></div>
     <p class="hint" id="aiStatus" style="margin:8px 0 0"></p>
   </div>
-
-  <a class="btn pri full mt2" href="#check">Next: scan sheets →</a>
+  <div class="card mt" id="tplCard">
+    <h2 class="sec" style="margin-top:0">OMR designs</h2>
+    <p class="hint" style="margin-top:0">Every sheet is matched with these automatically, so you can mix designs in one test. A new design is saved by itself when a full sheet of it is scanned.</p>
+    <div id="tplList"></div>
+  </div>
+  <div class="card mt" id="testsCard">
+    <h2 class="sec" style="margin-top:0">My tests</h2>
+    <p class="hint" style="margin-top:0"><span id="storeUse"></span> Photos take most of the space. Removing them keeps marks, names, Excel and PDF. Tap a test to open it.</p>
+    <div id="testList"></div>
+    <label class="hint mt" for="keepSel" style="display:block">Sheet photos are kept as proof until you remove them. Remove them automatically:</label>
+    <select id="keepSel" class="namein" style="margin-top:6px"><option value="0">Never (keep photos)</option><option value="1">After 1 day</option><option value="3">After 3 days</option><option value="7">After 7 days</option><option value="30">After 30 days</option></select>
+    <h2 class="sec mt2" style="margin-top:22px">Backup</h2>
+    <p class="hint" style="margin-top:0">Save all tests (keys, marks, names) in one small file. Keep it on WhatsApp or Google Drive, and restore it on any phone or laptop. Photos are not included.</p>
+    <div class="row" style="gap:10px;flex-wrap:wrap"><button class="btn small" id="backupBtn">⬇ Download backup</button><label class="btn small ghost" style="cursor:pointer">⬆ Restore from backup<input type="file" id="restoreIn" accept=".json,application/json" hidden></label></div>
+  </div>
+  <div class="card mt" id="repCard">
+    <h2 class="sec" style="margin-top:0">Problem reports</h2>
+    <label style="display:flex;gap:10px;align-items:flex-start;cursor:pointer"><input type="checkbox" id="repOn" style="width:22px;height:22px;margin-top:2px"><span>Send anonymous problem reports<br><span class="hint">When a sheet can't be read or the app hits an error, a short note goes to the app's maker: the kind of problem, how long checking took, the app version, the phone model and a random app number. No photos, no student names, no marks.</span></span></label>
+  </div>
+  <p class="hint mt2" style="text-align:center" id="verLine"></p>
+  <a class="btn pri full mt2" href="#key">← Back to the test</a>
 </section>
 
-<!-- 2. SCAN -->
 <section class="view" id="v-check">
   <div id="checkList">
     <h2 class="sec" id="scanTitle">Scan sheets</h2>
@@ -307,7 +326,12 @@ footer.credit a{color:var(--mute)}
     <details><summary>Buttons not opening? Use this</summary><input type="file" id="plainIn" accept="image/*" multiple style="margin-top:8px;font-size:16px;max-width:100%"></details>
     <div class="card mt" id="saveBar" style="display:none;align-items:center;gap:10px;border-color:var(--print)"><span class="spin"></span><span id="saveTxt"></span></div>
     <div class="card mt" id="batchBar" style="display:none;align-items:center;gap:10px"><span class="spin"></span><span id="batchTxt"></span></div>
+    <div id="shFilter" style="display:none">
+      <div class="seg mt" id="shSeg" style="flex-wrap:wrap"></div>
+      <div class="row mt" style="gap:8px"><input id="shSearch" class="namein" type="search" placeholder="🔍 Search a student name" style="flex:1"><button class="btn small ghost" id="delFailed" style="display:none">Delete failed</button></div>
+    </div>
     <div class="sheets" id="sheets"></div>
+    <p class="hint" id="shNone" style="display:none;text-align:center"></p>
   </div>
   <div class="detail" id="detail"></div>
 </section>
@@ -471,12 +495,12 @@ const limitOf = t => t.rule === 'any' ? Math.min(t.attempt, t.n) : t.n;
 // ---------- tabs ----------
 const show = () => {
   const t = (location.hash || '#key').slice(1);
-  const v = ['key', 'check', 'report', 'about'].includes(t) ? t : 'key';
+  const v = ['key', 'check', 'report', 'about', 'settings'].includes(t) ? t : 'key';
   document.querySelectorAll('section.view').forEach(s => s.classList.toggle('on', s.id === 'v-' + v));
   document.querySelectorAll('nav.tabs a').forEach(a => a.classList.toggle('on', a.dataset.t === v));
   if (v === 'report') { renderReport(); maybePop(); }
   if (v === 'check') { closeDetail(); renderSheets(); }
-  if (v === 'key') renderTests();
+  if (v === 'settings') { renderTests(); $('#repOn').checked = S.reports !== false; }
 };
 addEventListener('hashchange', () => { show(); scrollTo(0, 0); });
 const OWNER_PHOTO = /*PHOTO*/'';
@@ -610,14 +634,29 @@ function renderKey() {
   while (g.children.length > t.n) g.lastElementChild.remove();
   for (let i = g.children.length; i < t.n; i++) {
     const d = document.createElement('div'); d.className = 'krow';
-    d.innerHTML = `<span class="n">${i + 1}</span>` + L.slice(0, nO).split('').map(o => `<button class="opt" data-q="${i}" data-o="${o}" aria-label="Question ${i + 1}, option ${o}" aria-pressed="false">${o}</button>`).join('');
+    d.innerHTML = `<button class="n" data-bq="${i + 1}" title="Tap: bonus / cancel this question">${i + 1}</button>` + L.slice(0, nO).split('').map(o => `<button class="opt" data-q="${i}" data-o="${o}" aria-label="Question ${i + 1}, option ${o}" aria-pressed="false">${o}</button>`).join('');
     g.appendChild(d);
   }
-  [...g.children].forEach((row, i) => { const k = t.key[i] || ''; row.querySelectorAll('.opt').forEach(x => { const on = k.includes(x.dataset.o); x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); }); });
+  const B = t.bonus || {};
+  [...g.children].forEach((row, i) => { const k = t.key[i] || ''; row.classList.toggle('kbon', B[i + 1] === 'all'); row.classList.toggle('kdrop', B[i + 1] === 'drop'); row.querySelectorAll('.opt').forEach(x => { const on = k.includes(x.dataset.o); x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); }); });
+  renderBonus();
   keyProgress();
 }
 function keyProgress() { const t = T(); const c = t.key.slice(0, t.n).filter(Boolean).length; $('#kCount').textContent = `${c} of ${t.n} filled`; $('#kProg').style.width = (100 * c / t.n) + '%'; }
+function renderBonus() {
+  const t = T(), B = t.bonus || {}, all = Object.keys(B).filter(k => B[k] === 'all' && +k <= t.n).sort((a, b) => a - b), dr = Object.keys(B).filter(k => B[k] === 'drop' && +k <= t.n).sort((a, b) => a - b);
+  $('#bonusLine').innerHTML = (all.length ? `⭐ <b>Bonus</b> (full marks to everyone): Q${all.join(', Q')}<br>` : '') + (dr.length ? `✕ <b>Cancelled</b> (not counted): Q${dr.join(', Q')}<br>` : '') +
+    `<span class="hint">Tap a question number once for <b>bonus</b>, twice for <b>cancelled</b>, three times for normal. All sheets are re-checked at once.</span>`;
+}
 $('#keyGrid').addEventListener('click', e => {
+  const nb = e.target.closest('.n[data-bq]');
+  if (nb) {
+    const t = T(), q = +nb.dataset.bq; t.bonus = t.bonus || {};
+    const cur = t.bonus[q]; if (!cur) t.bonus[q] = 'all'; else if (cur === 'all') t.bonus[q] = 'drop'; else delete t.bonus[q];
+    renderKey(); saveNow(); regradeAll(true);
+    toast(t.bonus[q] === 'all' ? `Q${q} is a bonus: everyone gets ${t.plus} mark${t.plus === 1 ? '' : 's'}.` : t.bonus[q] === 'drop' ? `Q${q} is cancelled: not counted for anyone.` : `Q${q} is a normal question again.`);
+    return;
+  }
   const b = e.target.closest('.opt'); if (!b) return;
   const t = T(), q = +b.dataset.q, o = b.dataset.o; let k = t.key[q] || '';
   if ($('#multiKey').checked) k = k.includes(o) ? k.replace(o, '') : (k + o).split('').sort().join('');
@@ -660,13 +699,16 @@ function finalOf(t, q) {
   return { st: d.status, ans: d.answer || '' };
 }
 function grade(t, sh) {
-  const g = { ok: [], bad: [], blank: [], review: [], multi: [], ign: [], score: 0, max: 0, attempted: 0, counted: 0, lastQ: 0, provisional: false };
+  const g = { ok: [], bad: [], blank: [], review: [], multi: [], ign: [], bonus: [], drop: [], score: 0, max: 0, attempted: 0, counted: 0, lastQ: 0, provisional: false };
   if (!sh.qs) return g;
-  const lim = limitOf(t), any = t.rule === 'any';
+  const lim = limitOf(t), any = t.rule === 'any', B = t.bonus || {};
   let keyed = 0;
   for (let i = 0; i < Math.min(t.n, sh.qs.length); i++) {
     const q = sh.qs[i], key = t.key[i] || '';
     const f = finalOf(t, q); q._f = f;
+    // bonus: full marks for everyone; cancelled: not counted at all. Neither uses up one of the N attempts.
+    if (B[i + 1] === 'all') { g.bonus.push(i + 1); q._g = 'bonus'; continue; }
+    if (B[i + 1] === 'drop') { g.drop.push(i + 1); q._g = 'drop'; continue; }
     const att = f.st === 'marked' || f.st === 'multiple' || f.st === 'review';
     if (key) keyed++;
     if (att) {
@@ -680,8 +722,8 @@ function grade(t, sh) {
     else if (f.st === 'multiple') { if (t.multi === 'wrong') { g.bad.push(i + 1); q._g = 'bad'; } else { g.multi.push(i + 1); q._g = 'multi'; } }
     else { g.review.push(i + 1); q._g = 'review'; }
   }
-  g.max = Math.round((any ? lim : keyed) * t.plus * 100) / 100;
-  g.score = Math.round((g.ok.length * t.plus - g.bad.length * t.minus) * 100) / 100;
+  g.max = Math.round(((any ? lim : keyed) + g.bonus.length) * t.plus * 100) / 100;
+  g.score = Math.round(((g.ok.length + g.bonus.length) * t.plus - g.bad.length * t.minus) * 100) / 100;
   g.provisional = any && g.review.length > 0;
   return g;
 }
@@ -817,7 +859,7 @@ async function runLane(lane) {
       let imgP = null;
       try { if (!job.f) throw new Error('photo missing'); ({ imgP } = await processOne(job, lane)); } catch (e) { job.sh.state = 'error'; job.sh.error = 'Could not open this photo. Try again or take a new photo.'; }
       // marks are ready: show them now
-      done++; batchN++; dirty.add(job.tid); saveNow(); renderSheets(); if (openId === job.sh.id) renderDetail(); batchText();
+      done++; batchN++; dirty.add(job.tid); saveNow(); renderSheets(); if (openId === job.sh.id) renderDetail(); batchText(); try { repSheet(job.sh); } catch (e) { }
       // then the photos and the name
       const nb = imgP ? await imgP : null;
       job.f = null; await DB.del('pending', job.sh.id); active.delete(job);
@@ -831,7 +873,7 @@ async function runLane(lane) {
       busy = false; $('#batchBar').style.display = 'none'; setTimeout(autoRemovePhotos, 2000);
       const secs = (performance.now() - batchT0) / 1000;
       if (batchN > 1) toast(`${batchN} sheets checked in ${secs < 60 ? Math.round(secs) + ' s' : Math.floor(secs / 60) + ' min ' + Math.round(secs % 60) + ' s'} (${(secs / batchN).toFixed(1)} s per sheet)`, 5000);
-      done = 0; total = 0; batchT0 = 0; batchN = 0;
+      done = 0; total = 0; batchT0 = 0; batchN = 0; repFlush(false);
     }
   }
 }
@@ -1190,18 +1232,37 @@ if (STANDALONE) {
 function chipsFor(g, t) {
   return `<span class="chip c-ok">✓ ${g.ok.length} correct</span><span class="chip c-bad">✗ ${g.bad.length} wrong</span><span class="chip c-blank">${g.blank.length} blank</span>` +
     (g.multi.length ? `<span class="chip c-multi">${g.multi.length} double</span>` : '') + (g.ign.length ? `<span class="chip c-ign">${g.ign.length} ignored</span>` : '') +
-    (g.review.length ? `<span class="chip c-warn">${g.review.length} to check</span>` : '');
+    (g.review.length ? `<span class="chip c-warn">${g.review.length} to check</span>` : '') + (g.bonus.length ? `<span class="chip c-bonus">⭐ ${g.bonus.length} bonus</span>` : '');
 }
 function keyBanner() {
-  const t = T(), set = t.key.slice(0, t.n).filter(Boolean).length, w = $('#keyWarn');
+  const t = T(), B = t.bonus || {}, set = t.key.slice(0, t.n).filter((k, i) => k || B[i + 1]).length, w = $('#keyWarn');
   let m = '';
   if (set < t.n) m = `The answer key has only <b>${set} of ${t.n}</b> answers. Questions without a key answer get no marks. <a href="#key">Complete the key in step 1 →</a>`;
   if (!storeOk) m += (m ? '<br>' : '') + '⚠ Phone storage is full, so results could not be saved. Free some space: remove photos of old tests in step 1 (My tests), or delete old tests.';
   w.innerHTML = m; w.style.display = m ? '' : 'none';
   $('#scanTitle').textContent = `Scan sheets for "${t.name}"`;
 }
+// filter for long lists: everything / sheets to check / failed / no name, plus a name search
+let shFilter = 'all', shQuery = '';
+const shKind = (t, sh) => {
+  if (sh.state === 'wait' || sh.state === 'proc') return 'busy';
+  if (sh.state === 'error') return 'error';
+  return grade(t, sh).review.length ? 'check' : 'ok';
+};
 function renderSheets() {
-  const t = T(), list = R(); keyBanner(); rows();
+  const t = T(), all = R(); keyBanner(); rows();
+  const kinds = new Map(all.map(sh => [sh, shKind(t, sh)]));
+  const cnt = k => all.filter(sh => (k === 'noname' ? !sh.name && kinds.get(sh) !== 'busy' : kinds.get(sh) === k)).length;
+  const nCheck = cnt('check'), nErr = cnt('error'), nNo = cnt('noname');
+  $('#shFilter').style.display = all.length >= 6 ? '' : 'none';
+  if (shFilter !== 'all' && !{ check: nCheck, error: nErr, noname: nNo }[shFilter]) shFilter = 'all';
+  $('#shSeg').innerHTML = [['all', `All (${all.length})`], ['check', `To check (${nCheck})`], ['error', `Failed (${nErr})`], ['noname', `No name (${nNo})`]]
+    .map(([v, l]) => `<button data-f="${v}" class="${shFilter === v ? 'on' : ''}"${v !== 'all' && !{ check: nCheck, error: nErr, noname: nNo }[v] ? ' disabled' : ''}>${l}</button>`).join('');
+  $('#delFailed').style.display = shFilter === 'error' && nErr ? '' : 'none';
+  const qv = shQuery.trim().toLowerCase();
+  const list = all.filter(sh => (shFilter === 'all' || (shFilter === 'noname' ? !sh.name && kinds.get(sh) !== 'busy' : kinds.get(sh) === shFilter)) && (!qv || (sh.name || '').toLowerCase().includes(qv)));
+  $('#shNone').style.display = all.length && !list.length ? '' : 'none';
+  $('#shNone').textContent = qv ? `No student named "${shQuery.trim()}" in this list.` : 'Nothing here.';
   $('#sheets').innerHTML = list.map(sh => {
     const tb = thumbs[sh.id] || sh.thumb; const im = tb ? `<img src="${esc(tb)}" alt="" loading="lazy" decoding="async">` : `<span class="ph"></span>`;
     let mid, right = '';
@@ -1221,9 +1282,18 @@ $('#sheets').addEventListener('click', e => { const b = e.target.closest('.sheet
 // ---------- sheet detail ----------
 let openId = null;
 function openDetail(id) { openId = id; $('#checkList').style.display = 'none'; $('#detail').classList.add('on'); renderDetail(); scrollTo(0, 0); }
+$('#shSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return; shFilter = b.dataset.f; renderSheets(); });
+$('#shSearch').addEventListener('input', e => { shQuery = e.target.value; renderSheets(); });
+$('#delFailed').addEventListener('click', e => {
+  const b = e.currentTarget, t = T(), bad = R().filter(sh => sh.state === 'error');
+  if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = `Sure? Delete ${bad.length}`; setTimeout(() => { b.dataset.sure = ''; b.textContent = 'Delete failed'; }, 3500); return; }
+  for (const sh of bad) forgetSheet(sh.id);
+  S.res[t.id] = R().filter(sh => sh.state !== 'error'); dirty.add(t.id); saveNow(); shFilter = 'all'; b.dataset.sure = ''; b.textContent = 'Delete failed';
+  renderSheets(); toast(`${bad.length} failed sheet(s) deleted. Scan those students again.`);
+});
 function closeDetail() { if (openId) { delete imgs[openId]; const o = R().find(x => x.id === openId); if (o) { delete o._imgErr; o._loading = false; } } openId = null; $('#detail').classList.remove('on'); $('#checkList').style.display = ''; }
-const gCol = { ok: 'var(--ok)', bad: 'var(--bad)', review: 'var(--warn)', multi: 'var(--multi)', blank: 'var(--mute)', ign: 'var(--ign)', nokey: 'var(--pen)' };
-const gCls = { ok: 'c-ok', bad: 'c-bad', review: 'c-warn', multi: 'c-multi', blank: 'c-blank', ign: 'c-ign', nokey: 'c-blank' };
+const gCol = { ok: 'var(--ok)', bad: 'var(--bad)', review: 'var(--warn)', multi: 'var(--multi)', blank: 'var(--mute)', ign: 'var(--ign)', nokey: 'var(--pen)', bonus: '#c99a06', drop: 'var(--ign)' };
+const gCls = { ok: 'c-ok', bad: 'c-bad', review: 'c-warn', multi: 'c-multi', blank: 'c-blank', ign: 'c-ign', nokey: 'c-blank', bonus: 'c-bonus', drop: 'c-ign' };
 // Open a checked sheet's photo. While a big batch is being saved the phone's storage can be busy for a moment,
 // so a failed read is tried again a few times instead of saying the photo is gone.
 async function loadFull(sh) {
@@ -1592,6 +1662,7 @@ $('#pdfBtn').addEventListener('click', async () => {
   });
   c.width = 0; c.height = 0;
   const blob = pdf.output('blob');
+  toDrive(`${ttl.replace(": ", " - ")}.pdf`, blob, 'application/pdf', `${t.id}:pdf:${fl ? rFilter || 'none' : 'all'}`);
   await saveFile(fname('pdf').replace(' - results.pdf', fl ? ` Result - ${rFilter || 'no stream'}.pdf` : ' Result.pdf'), blob);
 });
 function roundRect(x, X, Y, w, h, r) { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); }
@@ -1601,7 +1672,16 @@ $('#xlsxBtn').addEventListener('click', async () => {
   const out = await makeXlsx(t, false);
   if (!out) return toast('Could not load the Excel maker. Check the internet and try again.');
   saveFile(fname('xlsx'), new Blob([out]));
+  toDrive(`${t.name} Result.xlsx`, new Blob([out]), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', `${t.id}:xlsx`);
 });
+// Every downloaded Excel and PDF is also saved to the coaching's Google Drive (through the share Worker).
+// Folders: OMR Checker Results / Month Year / Date. The same test saved again on the same day replaces its file.
+function toDrive(name, blob, mime, tag, again) {
+  if (!STANDALONE) return;
+  fetch(SHARE_URL + '/drive', { method: 'POST', body: blob, headers: { 'X-Name': encodeURIComponent(name), 'X-Tag': tag, 'X-Mime': mime } })
+    .then(r => { if (!r.ok && r.status !== 503 && !again) setTimeout(() => toDrive(name, blob, mime, tag, true), 30000); })
+    .catch(() => { if (!again) setTimeout(() => toDrive(name, blob, mime, tag, true), 30000); });
+}
 // student = true: the copy shared with students (no Answers sheet, no Copy check)
 async function makeXlsx(t, student) {
   const rs = summaryRows(); if (!rs.length) return null;
@@ -1611,7 +1691,7 @@ async function makeXlsx(t, student) {
   const font = o => Object.assign({ name: 'Arial', sz: 10, color: { rgb: '1D1B1C' } }, o || {});
   const st = (fill, color, bold, align, extra) => Object.assign({ font: font({ bold: !!bold, color: { rgb: color || '1D1B1C' } }), alignment: { vertical: 'center', horizontal: align || 'center' }, border: bd }, fill ? { fill: { patternType: 'solid', fgColor: { rgb: fill } } } : {}, extra || {});
   const HEAD = { font: font({ bold: true, color: { rgb: 'FFFFFF' } }), fill: { patternType: 'solid', fgColor: { rgb: '9B1D43' } }, alignment: { vertical: 'center', horizontal: 'center', wrapText: true }, border: bd };
-  const C = { ok: ['C6EFCE', '006100'], bad: ['FFC7CE', '9C0006'], blank: ['F2F2F2', '808080'], review: ['FFEB9C', '9C5700'], multi: ['E4D7F5', '5B2A99'], ign: ['E7E6E6', 'A6A6A6'], nokey: ['FFFFFF', '1D1B1C'] };
+  const C = { ok: ['C6EFCE', '006100'], bad: ['FFC7CE', '9C0006'], blank: ['F2F2F2', '808080'], review: ['FFEB9C', '9C5700'], multi: ['E4D7F5', '5B2A99'], ign: ['E7E6E6', 'A6A6A6'], nokey: ['FFFFFF', '1D1B1C'], bonus: ['FFE699', '7F6000'], drop: ['E7E6E6', 'A6A6A6'] };
   const pctFill = p => p >= 75 ? C.ok : p >= 40 ? C.review : C.bad;
   const medal = ['FFE699', 'E7E6E6', 'F8CBAD'];
   const ref = (r, c) => X.utils.encode_cell({ r, c });
@@ -1758,6 +1838,46 @@ async function makeXlsx(t, student) {
   try { out = await addCreditPhoto(out, wb.SheetNames.indexOf('Credits') + 1); } catch (e) { }
   return out;
 }
+// ---------- anonymous problem reports ----------
+// Counts per kind of problem (no photos, names or marks) are collected on the phone and sent in small
+// bundles, so a teacher checking one sheet at a time doesn't cause one report per sheet.
+const APP_VERSION = '/*VER*/';
+const errCode = e => !e ? '' : /bent or tilted/.test(e) ? 'bent' : /doesn't match any saved/.test(e) ? 'design' : /questions, but the test has/.test(e) ? 'too_few_q' : /bubbles could not be found/.test(e) ? 'no_bubbles' : /stopped the page twice/.test(e) ? 'crash_photo' : /not saved before/.test(e) ? 'not_saved' : /Could not open/.test(e) ? 'open_fail' : 'other';
+const REP_KEY = 'omr-rep';
+function repState() { try { return JSON.parse(localStorage.getItem(REP_KEY)) || {}; } catch (e) { return {}; } }
+function repSave(r) { try { localStorage.setItem(REP_KEY, JSON.stringify(r)); } catch (e) { } }
+function repId() { let r = repState(); if (!r.id) { r.id = uid() + uid(); repSave(r); } return r.id; }
+function device() {
+  const ua = navigator.userAgent || '', m = ua.match(/Android [\d.]+;[^)]*?([A-Za-z0-9][^;)]*)\)/), os = (ua.match(/Android [\d.]+|iPhone OS [\d_]+|Windows NT [\d.]+|Mac OS X [\d_]+/) || ['other'])[0];
+  return { os, model: m ? m[1].trim().slice(0, 40) : '', mem: navigator.deviceMemory || 0, cores: navigator.hardwareConcurrency || 0, lanes: LANES, app: matchMedia('(display-mode: standalone)').matches ? 'installed' : 'browser' };
+}
+function repSheet(sh) {
+  if (S.reports === false) return;
+  const r = repState(), b = r.buf || (r.buf = { n: 0, ok: 0, err: {}, check: 0, ms: 0, tries: 0 });
+  b.n++; if (sh.state === 'ok') { b.ok++; if (sh.qs && grade(T(), sh).review.length) b.check++; } else { const c = errCode(sh.error); b.err[c] = (b.err[c] || 0) + 1; }
+  if (sh.tm) { b.ms += sh.tm.marks || 0; b.tries += sh.tm.tries || 1; }
+  repSave(r);
+}
+function repError(msg) {
+  if (S.reports === false) return;
+  const r = repState(); r.js = r.js || [];
+  if (r.js.length >= 5 || r.js.some(x => x.m === msg)) return;
+  r.js.push({ m: String(msg).slice(0, 300), at: Date.now() }); repSave(r); repFlush(true);
+}
+function repFlush(force) {
+  if (!STANDALONE || S.reports === false || !navigator.onLine) return;
+  const r = repState(); const b = r.buf, js = r.js || [];
+  if ((!b || !b.n) && !js.length) return;
+  if (!force && b && b.n < 30 && Date.now() - (r.last || 0) < 10 * 60e3) return;
+  const body = JSON.stringify({ v: APP_VERSION, id: repId(), dev: device(), sheets: b || null, js, at: Date.now() });
+  r.buf = null; r.js = []; r.last = Date.now(); repSave(r);
+  try { fetch(SHARE_URL + '/log', { method: 'POST', body, keepalive: true, headers: { 'Content-Type': 'text/plain' } }).catch(() => { }); } catch (e) { }
+}
+addEventListener('error', e => repError((e.message || 'error') + ' @' + (e.lineno || '') + ':' + (e.colno || '')));
+addEventListener('unhandledrejection', e => repError('promise: ' + (e.reason && (e.reason.message || e.reason) || 'unknown')));
+document.addEventListener('visibilitychange', () => { if (document.hidden) repFlush(true); });
+$('#repOn').addEventListener('change', e => { S.reports = e.target.checked; if (!S.reports) repSave({ id: repState().id }); saveNow(); });
+$('#verLine') && ($('#verLine').textContent = `OMR Checker · version ${APP_VERSION}`);
 // ---------- share link: the student copy of the Excel is put online, the PDF gets a button to it ----------
 const SHARE_URL = 'https://omr-share.ashraj77777.workers.dev';
 function hashStr(x) { let h = 5381; for (let i = 0; i < x.length; i++) h = (h * 33 + x.charCodeAt(i)) | 0; return (h >>> 0).toString(36); }

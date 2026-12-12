@@ -4,9 +4,10 @@ import os
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 app=open('src/app.html').read(); eng=open('src/engine.js').read()
 assert '</script' not in eng
-import json, base64
+import json, base64, datetime
+VER=datetime.date.today().strftime('%Y.%m.%d')
 PHOTO='data:image/jpeg;base64,'+base64.b64encode(open('about.jpg','rb').read()).decode()
-a=app.replace('/*ENGINE*/', eng).replace("/*PHOTO*/''", json.dumps(PHOTO)).replace("/*ENGINE_SRC*/''", json.dumps(eng).replace('</','<\\/'))
+a=app.replace('/*ENGINE*/', eng).replace("/*PHOTO*/''", json.dumps(PHOTO)).replace('/*VER*/', VER).replace("/*ENGINE_SRC*/''", json.dumps(eng).replace('</','<\\/'))
 AD='''<div class="adslot" aria-label="Advertisement"><script>atOptions = {'key' : '865371c53dbb7342e543b65c035a470f','format' : 'iframe','height' : 50,'width' : 320,'params' : {}};</script><script data-cfasync="false" src="https://bicea.org/22/865371c53dbb7342e543b65c035a470f"></script></div>'''
 HEAD='''<link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#9b1d43">

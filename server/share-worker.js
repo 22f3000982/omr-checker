@@ -1,22 +1,88 @@
 // OMR Checker: share link for a test's Excel result
 // POST /upload           body = .xlsx file, header X-Name = file name  ->  { url }
 // GET  /r/<id>           downloads the Excel file
+// POST /drive            body = file, headers X-Name (URI-encoded), X-Tag, X-Mime  ->  saved to the manager's Google Drive
 // Files are kept for 180 days, then removed automatically.
-// Needs a KV namespace bound as RESULTS (Worker -> Settings -> Bindings).
+// Needs a KV namespace bound as RESULTS (Worker -> Settings -> Bindings),
+// and two secrets for Drive: DRIVE_URL (Apps Script web app URL) and DRIVE_KEY (its password).
+// POST /log              anonymous problem report from the app (counts only; no photos, names or marks)
+// GET  /stats?k=...      the maker's report page (secret ADMIN_KEY)
 
 const DAYS = 180, MAX = 3 * 1024 * 1024;
 const ALLOW = ['https://omr-checker-bzj.pages.dev', 'https://22f3000982.github.io'];
 
 function cors(req) {
   const o = req.headers.get('Origin') || '';
-  return { 'Access-Control-Allow-Origin': ALLOW.includes(o) ? o : ALLOW[0], 'Access-Control-Allow-Methods': 'POST, GET, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, X-Name', 'Vary': 'Origin' };
+  return { 'Access-Control-Allow-Origin': ALLOW.includes(o) ? o : ALLOW[0], 'Access-Control-Allow-Methods': 'POST, GET, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, X-Name, X-Tag, X-Mime', 'Vary': 'Origin' };
+}
+function b64(buf) {
+  const b = new Uint8Array(buf); let s = '';
+  for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+async function statsPage(env, days) {
+  const since = Date.now() - days * 86400e3, logs = [];
+  let cursor;
+  for (let p = 0; p < 10; p++) {
+    const l = await env.RESULTS.list({ prefix: 'log:', cursor, limit: 1000 });
+    const keys = l.keys.filter(k => +k.name.split(':')[1] >= since);
+    const vals = await Promise.all(keys.map(k => env.RESULTS.get(k.name, { type: 'json' })));
+    logs.push(...vals.filter(Boolean));
+    if (l.list_complete) break; cursor = l.cursor;
+  }
+  const add = (o, k, n = 1) => { o[k] = (o[k] || 0) + n; };
+  let n = 0, ok = 0, check = 0, ms = 0; const err = {}, ver = {}, dev = {}, ids = new Set(), js = [], byDay = {};
+  for (const d of logs) {
+    ids.add(d.id);
+    const s = d.sheets;
+    if (s) {
+      n += s.n; ok += s.ok; check += s.check || 0; ms += s.ms || 0;
+      for (const k in s.err || {}) add(err, k, s.err[k]);
+      add(ver, d.v || '?', s.n);
+      const dv = d.dev || {}; add(dev, `${dv.model || dv.os || '?'} · ${dv.mem || '?'} GB · ${dv.lanes || 1} reader(s)`, s.n);
+      const day = new Date(d.at + 5.5 * 3600e3).toISOString().slice(0, 10); add(byDay, day, s.n);
+    }
+    for (const e of d.js || []) js.push({ m: e.m, at: e.at, v: d.v, dev: (d.dev && (d.dev.model || d.dev.os)) || '' });
+  }
+  const pct = (a, b) => b ? (100 * a / b).toFixed(1) + '%' : '-';
+  const esc = x => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const tbl = (o, h1, h2, total) => `<table><tr><th>${h1}</th><th>${h2}</th>${total ? '<th>%</th>' : ''}</tr>` + Object.entries(o).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<tr><td>${esc(k)}</td><td>${v}</td>${total ? `<td>${pct(v, total)}</td>` : ''}</tr>`).join('') + '</table>';
+  const names = { bent: 'Bent / tilted sheet', design: "Doesn't match a saved design", too_few_q: 'Sheet has fewer questions than the test', no_bubbles: 'No bubbles found', crash_photo: 'Photo stopped the app twice', not_saved: 'Photo not saved before app closed', open_fail: 'Photo could not be opened', other: 'Other' };
+  const errN = {}; for (const k in err) errN[names[k] || k] = err[k];
+  const fail = n - ok;
+  return `<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>OMR Checker reports</title>
+<style>body{font:15px system-ui,sans-serif;margin:16px;max-width:860px;color:#1d1b1c}h1{color:#9b1d43;font-size:22px}h2{font-size:17px;margin:22px 0 6px}
+.cards{display:flex;flex-wrap:wrap;gap:10px}.c{background:#f7eef1;border-radius:12px;padding:10px 14px;min-width:120px}.c b{display:block;font-size:24px;color:#9b1d43}
+table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #eee;padding:6px 8px;text-align:left;vertical-align:top}th{background:#9b1d43;color:#fff}a{color:#9b1d43}</style>
+<h1>OMR Checker: problem reports</h1>
+<p>Last ${days} days · <a href="?k=${encodeURIComponent(env.ADMIN_KEY)}&days=1">1 day</a> · <a href="?k=${encodeURIComponent(env.ADMIN_KEY)}&days=7">7 days</a> · <a href="?k=${encodeURIComponent(env.ADMIN_KEY)}&days=30">30 days</a> · <a href="?k=${encodeURIComponent(env.ADMIN_KEY)}&days=90">90 days</a></p>
+<div class="cards"><div class="c"><b>${n}</b>sheets checked</div><div class="c"><b>${pct(fail, n)}</b>failed (${fail})</div><div class="c"><b>${pct(check, n)}</b>needed a check</div><div class="c"><b>${n ? (ms / n / 1000).toFixed(1) + ' s' : '-'}</b>per sheet (marks)</div><div class="c"><b>${ids.size}</b>phones</div></div>
+<h2>Why sheets failed</h2>${fail ? tbl(errN, 'Problem', 'Sheets', n) : '<p>No failed sheets.</p>'}
+<h2>Sheets per day</h2>${tbl(byDay, 'Day', 'Sheets')}
+<h2>App versions</h2>${tbl(ver, 'Version', 'Sheets')}
+<h2>Phones</h2>${tbl(dev, 'Phone', 'Sheets')}
+<h2>App errors (latest 30)</h2>${js.length ? '<table><tr><th>When</th><th>Error</th><th>Version</th><th>Phone</th></tr>' + js.sort((a, b) => b.at - a.at).slice(0, 30).map(e => `<tr><td>${new Date(e.at + 5.5 * 3600e3).toISOString().slice(0, 16).replace('T', ' ')}</td><td>${esc(e.m)}</td><td>${esc(e.v || '')}</td><td>${esc(e.dev)}</td></tr>`).join('') + '</table>' : '<p>No app errors.</p>'}`;
 }
 const id = () => { const a = crypto.getRandomValues(new Uint8Array(12)); return [...a].map(b => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join(''); };
 
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const url = new URL(req.url);
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors(req) });
+
+    if (req.method === 'POST' && url.pathname === '/drive') {
+      const o = req.headers.get('Origin') || '';
+      if (!ALLOW.includes(o)) return new Response('Not allowed', { status: 403 });
+      if (!env.DRIVE_URL || !env.DRIVE_KEY) return new Response('Drive not set up', { status: 503, headers: cors(req) });
+      const buf = await req.arrayBuffer();
+      if (buf.byteLength > 20 * 1024 * 1024) return new Response('Too big', { status: 413, headers: cors(req) });
+      let name = 'Result'; try { name = decodeURIComponent(req.headers.get('X-Name') || 'Result'); } catch (e) { }
+      name = name.replace(/[\\/:*?"<>|]/g, ' ').slice(0, 120);
+      const payload = JSON.stringify({ key: env.DRIVE_KEY, name, tag: (req.headers.get('X-Tag') || '').slice(0, 120), mime: req.headers.get('X-Mime') || 'application/octet-stream', data: b64(buf) });
+      const send = fetch(env.DRIVE_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: payload, redirect: 'follow' }).then(r => r.text()).catch(() => '');
+      ctx.waitUntil(send);
+      return new Response('{"ok":true}', { headers: Object.assign({ 'Content-Type': 'application/json' }, cors(req)) });
+    }
 
     if (req.method === 'POST' && url.pathname === '/upload') {
       const o = req.headers.get('Origin') || '';
@@ -28,6 +94,22 @@ export default {
       const key = id();
       await env.RESULTS.put(key, buf, { expirationTtl: DAYS * 86400, metadata: { name } });
       return Response.json({ url: `${url.origin}/r/${key}` }, { headers: cors(req) });
+    }
+
+    if (req.method === 'POST' && url.pathname === '/log') {
+      const o = req.headers.get('Origin') || '';
+      if (!ALLOW.includes(o)) return new Response('Not allowed', { status: 403 });
+      const txt = await req.text();
+      if (txt.length > 20000) return new Response('Too big', { status: 413, headers: cors(req) });
+      let d; try { d = JSON.parse(txt); } catch (e) { return new Response('Bad', { status: 400, headers: cors(req) }); }
+      d.at = Date.now(); d.country = (req.cf && req.cf.country) || '';
+      await env.RESULTS.put('log:' + Date.now() + ':' + id().slice(0, 6), JSON.stringify(d), { expirationTtl: 90 * 86400 });
+      return new Response('{"ok":true}', { headers: Object.assign({ 'Content-Type': 'application/json' }, cors(req)) });
+    }
+
+    if (req.method === 'GET' && url.pathname === '/stats') {
+      if (!env.ADMIN_KEY || url.searchParams.get('k') !== env.ADMIN_KEY) return new Response('Not allowed', { status: 403 });
+      return new Response(await statsPage(env, +url.searchParams.get('days') || 7), { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
     }
 
     const m = url.pathname.match(/^\/r\/([a-z0-9]{8,20})$/);

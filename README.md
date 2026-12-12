@@ -38,6 +38,9 @@ Everything runs inside the browser. Photos and results stay on the teacher's pho
 - Names (and streams) are read in groups: every request carries all names waiting in line (up to 8), so one photo at a time still gets its name in a few seconds and a big batch is named 8 at a time.
 - Each sheet shows how long it took (photo, bubbles, photos), and a batch ends with the time per sheet.
 
+**Google Drive copy**
+- Every Excel and PDF that is downloaded is also saved to the coaching's Google Drive: `OMR Checker Results / December 2026 / 10 Dec 2026 / <test> Result.xlsx`. The same test saved again on the same day replaces its file. The Drive address and password stay in the Worker's secrets (`DRIVE_URL`, `DRIVE_KEY`), not in the app.
+
 **Long batches**
 - 150–200 sheets in one go. Checked sheets are stored in the phone's IndexedDB (not the 5 MB localStorage), photos waiting in line are shrunk to the size the reader uses, and the reader restarts every 15 sheets to keep memory low.
 - Leave the app mid-batch (WhatsApp etc.) and come back: checking continues from where it stopped, even if the phone closed the tab.
@@ -49,6 +52,18 @@ Everything runs inside the browser. Photos and results stay on the teacher's pho
 
 **Streams (optional)**
 - For a test given to several streams (e.g. Science, Arts, Commerce): the stream written on the sheet is read together with the name, Results can be filtered by stream, Excel gets one Result sheet per stream, and the PDF follows the chosen stream.
+
+**Bonus and cancelled questions**
+- Tap a question number in the answer key: once for bonus (full marks to everyone), twice for cancelled (not counted), three times for normal. Neither uses up one of the N attempts.
+
+**Sheets list**
+- Filters for long lists: All, To check, Failed, No name, plus a name search and "Delete failed".
+
+**Settings**
+- Gemini keys, OMR designs, My tests, backup and problem reports are on a separate ⚙ Settings page; the Setup page holds only the test itself.
+
+**Problem reports (anonymous)**
+- Counts of failed sheets by kind of problem, time per sheet, app version, phone model and a random app number are sent in small bundles to the share Worker (`/log`). No photos, names or marks. The maker sees them at `/stats?k=ADMIN_KEY`. Teachers can turn this off in Settings.
 
 **Results**
 - Rank list with marks, %, correct, wrong, blank, double filled and questions to check.
@@ -73,6 +88,7 @@ Everything runs inside the browser. Photos and results stay on the teacher's pho
 | `src/app.html` | App source: layout, logic, reports |
 | `src/engine.js` | OMR reading engine (bubble detection, pure JavaScript) |
 | `src/build.py` | Builds `index.html` from the source files |
+| `server/drive-apps-script.gs` | Google Apps Script that saves every downloaded Excel and PDF into the manager's Drive (`OMR Checker Results / Month / Date`) |
 | `server/share-worker.js` | Cloudflare Worker that stores the student Excel and serves the share link (needs a KV binding named `RESULTS`) |
 
 ## Build and host
