@@ -78,6 +78,10 @@ Everything runs inside the browser. Photos and results stay on the teacher's pho
 
 ---
 
+## Setup guide
+
+Where everything runs (accounts, Worker, Drive, secrets, links, how to update): see [docs/SETUP-GUIDE.md](docs/SETUP-GUIDE.md).
+
 ## Files
 
 | File | What it is |

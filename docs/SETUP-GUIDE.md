@@ -1,0 +1,188 @@
+# OMR Checker: kya kahan hai (setup guide)
+
+Ye file isliye hai taaki 6 mahine baad bhi yaad rahe ki app ka kaun sa hissa kahan chal raha hai, kis account mein hai, aur update kaise karna hai.
+
+> ⚠️ **Ye repo PUBLIC hai.** Isme koi password, poora ya aadha, mat likhiye. Passwords apne phone ke notes ya password manager mein rakhiye. Neeche jahan "Password" likha hai, wahan sirf ye bataya hai ki **kis cheez ka** password chahiye.
+
+---
+
+## 1. Poori tasveer (ek nazar mein)
+
+```
+                    ┌────────────────────────────────────────────┐
+ Teacher ka phone → │  WEBSITE / APP                              │
+                    │  omr-checker-bzj.pages.dev                  │
+                    │  (Cloudflare account A: Pages "omr-checker")│
+                    └───────────────┬────────────────────────────┘
+                                    │ Excel / PDF / reports
+                                    ▼
+                    ┌────────────────────────────────────────────┐
+                    │  WORKER (chhota server)                     │
+                    │  omr-share.ashraj77777.workers.dev          │
+                    │  (Cloudflare account B: Worker "omr-share") │
+                    │  + storage KV "omr-results"                 │
+                    └──────┬───────────────────────┬─────────────┘
+                           │                       │
+              students ka Excel link         Drive mein save
+              + problem reports                    │
+              + bheji gayi photos                  ▼
+                                    ┌──────────────────────────────┐
+                                    │ GOOGLE APPS SCRIPT "OMR Drive"│
+                                    │ → Google Drive folder         │
+                                    │   "OMR Checker Results"       │
+                                    └──────────────────────────────┘
+
+ Naam padhna (Gemini): har teacher apni Gemini key app ke Settings mein daalta hai.
+ Code: GitHub repo 22f3000982/omr-checker
+```
+
+---
+
+## 2. Accounts: kaun sa kya, kis Gmail mein
+
+| # | Kya | Kahan login | Gmail (khud bhariye) | Kya hai isme |
+|---|---|---|---|---|
+| A | **Cloudflare (website)** | dash.cloudflare.com | `______________@gmail.com` | Pages project **omr-checker** = website `omr-checker-bzj.pages.dev`. Account ID `98ae134b…` |
+| B | **Cloudflare (Worker)** | dash.cloudflare.com | `ashraj77777@gmail.com` (subdomain `ashraj77777.workers.dev`) | Worker **omr-share**, KV storage **omr-results**, secrets. Account ID `6f3f7926…` |
+| C | **Google (Drive + Apps Script)** | script.google.com, drive.google.com | `______________@gmail.com` | Apps Script project **OMR Drive**, Drive folder **OMR Checker Results** |
+| D | **GitHub** | github.com | user **22f3000982** | Repo **omr-checker**: saara code, ye guide |
+| E | **Gemini API keys** | aistudio.google.com/apikey | har teacher ka apna | Naam aur stream padhne ke liye. Key sirf us teacher ke phone mein rehti hai |
+| F | Adsterra (ab use nahi) | adsterra.com → **Publisher** login | `______________` | Purani ads ki kamai dekhne/nikalne ke liye. App mein ab koi ad nahi |
+
+> Website (A) aur Worker (B) **alag Cloudflare accounts** mein hain. Worker ka kaam karna ho to B mein login kijiye, website ka kaam ho to A mein.
+
+---
+
+## 3. Secrets aur passwords (values yahan NAHI likhni)
+
+Ye sab **Cloudflare account B → Workers & Pages → omr-share → Settings → Variables and secrets** mein hain:
+
+| Naam | Kya hai | Kahan se aaya |
+|---|---|---|
+| `DRIVE_URL` | Apps Script ka "Web app URL" (`https://script.google.com/macros/s/…/exec`) | Apps Script → Deploy → Manage deployments |
+| `DRIVE_KEY` | Drive script ka password | Apps Script code ki line 7: `const KEY = '…'` mein **bilkul wahi** |
+| `ADMIN_KEY` | Report page ka password | Aapne khud chuna |
+
+Binding (secret nahi, par zaroori):
+
+| Type | Naam | Value |
+|---|---|---|
+| KV namespace | `RESULTS` | `omr-results` |
+
+![Worker bindings](images/cf-worker-bindings.png)
+
+Secret jodne ka dialog aisa dikhta hai (Key, Value, **Secret ☑**, phir *Add variable and deploy*):
+
+![Add secret](images/cf-worker-add-secret.png)
+
+> **Galti jo pehle hui thi:** secrets website (account A, omr-checker) mein daal diye gaye the. Wahan inka koi kaam nahi. **Sirf omr-share (account B) mein.**
+
+---
+
+## 4. Links: kahan kya dikhega
+
+| Link | Kholne par kya dikhega |
+|---|---|
+| https://omr-checker-bzj.pages.dev/ | **Asli app** (teachers yahi use karte hain, APK bhi isi se bana hai) |
+| https://22f3000982.github.io/omr-checker/ | Wahi app, GitHub Pages par (backup link) |
+| https://claude.ai/artifact/CFaWucVmB1oyt1kmXLaQ1i | Claude wala preview. Isme camera, Drive, Excel link aur reports **nahi** chalte. Sirf aapke Claude account se khulta hai |
+| https://omr-share.ashraj77777.workers.dev/ | Sirf likha aayega: `OMR Checker share service`. Ye dikhe to Worker chal raha hai |
+| `https://omr-share.ashraj77777.workers.dev/stats?k=ADMIN_KEY` | **Problem reports page** (ADMIN_KEY ki jagah apna password). Galat password par "Not allowed" |
+| `https://omr-share.ashraj77777.workers.dev/r/xxxxxxxxxxxx` | Students ka Excel download (PDF ke hare button se). 180 din chalta hai |
+| Google Drive → **OMR Checker Results** | Har test ki Excel aur PDF: `December 2026 / 12 Dec 2026 / <test> Result.xlsx` |
+| https://script.google.com | Apps Script project **OMR Drive** |
+| https://github.com/22f3000982/omr-checker | Code. Har badlaav ek Pull Request se aata hai, **Merge** dabana hota hai |
+
+Problem reports page aisa dikhta hai:
+
+![Report page](images/report-page.png)
+
+---
+
+## 5. Kaise update karein
+
+### 5a. Website / app (account A)
+
+1. Naya `omr-checker-site.zip` laptop par **Extract All** kijiye. Isme **8 files** honi chahiye:
+   `index.html, manifest.webmanifest, sw.js, icon-192.png, icon-512.png, icon-maskable-512.png, about.jpg, README.md`
+2. Cloudflare **account A** → Workers & Pages → **omr-checker** → **Create deployment**.
+3. Saari 8 files ek saath daaliye → **Save and Deploy**.
+4. List mein sabse upar nayi line aa jayegi.
+
+![Website deployments](images/cf-website-deployments.png)
+
+> Sirf `index.html` upload ki to app **install nahi hoga** ("This app cannot be installed"). Hamesha saari 8 files.
+> App ka version: app → ⚙ Settings → sabse neeche (jaise `version 2026.12.12`).
+
+### 5b. Worker ka code (account B)
+
+1. Cloudflare **account B** → Workers & Pages → **omr-share** → upar right **Edit code**.
+2. Purana code **Ctrl+A → Delete**, naya `server/share-worker.js` paste → **Deploy**.
+3. Deployments tab mein naya version "a few seconds ago" dikhega.
+
+![Worker deployments](images/cf-worker-deployments.png)
+
+Code ka original: is repo mein `server/share-worker.js`.
+
+### 5c. Drive wali script (account C)
+
+1. script.google.com → **OMR Drive** → code badliye (original: `server/drive-apps-script.gs`).
+2. Password line 7 par hai. Badla to Cloudflare mein `DRIVE_KEY` bhi wahi kijiye.
+3. **Deploy → Manage deployments → ✏️ Edit → Version: New version → Deploy.** "New deployment" mat banaiye, warna URL badal jayega aur `DRIVE_URL` bhi badalna padega.
+
+---
+
+## 6. Data kahan rehta hai
+
+| Data | Kahan | Kab tak |
+|---|---|---|
+| Tests, answer keys, marks, naam | Har teacher ke **phone** mein (browser storage) | Jab tak teacher delete na kare. Backup: ⚙ Settings → Download backup |
+| Sheet ki photos (hare/laal gheron wali) | Teacher ke phone mein | Default: hamesha. Settings mein 1/3/7/30 din baad auto-delete chun sakte hain |
+| Excel + PDF (poori, Copy check ke saath) | **Aapka Google Drive**: OMR Checker Results | Hamesha (jab tak aap na hatayein) |
+| Students wali Excel (PDF ka hara button) | Worker KV `omr-results` | 180 din, phir apne aap delete |
+| Problem reports (ginti, error message, phone model) | Worker KV `omr-results` (`log:…`) | 90 din |
+| Teacher ki bheji fail sheet photos | Worker KV `omr-results` (`photo:…`) | 30 din |
+| Gemini keys | Har teacher ke phone mein | Jab tak teacher hataye |
+
+Free seemayein: Cloudflare KV 1 GB storage, 1000 writes/din. Google Drive 15 GB.
+
+---
+
+## 7. Kuch toote to (troubleshooting)
+
+| Dikkat | Wajah | Kya karein |
+|---|---|---|
+| "This app cannot be installed", icon par "P" | Website par sirf index.html gayi, baaki files nahi | 5a dobara, **saari 8 files** |
+| Site par ad dikh raha hai / purana design | Phone mein purana version cache mein | App band karke kholiye. Chrome → Site settings → Clear & reset |
+| Drive mein file nahi aa rahi | Secrets galat account mein, ya `DRIVE_KEY` ≠ script ka password, ya script ka naya version deploy nahi hua | Section 3 aur 5c check kijiye |
+| PDF mein hara Excel button nahi | Internet nahi, ya Worker band | `omr-share.ashraj77777.workers.dev` kholkar dekhiye |
+| Report page "Not allowed" | `?k=` mein galat password | `ADMIN_KEY` wala password |
+| Laptop par site nahi khulti ("ERR_QUIC…", "Not secure") | Laptop ka antivirus (Avast Web Shield) | Avast mein omr-checker-bzj.pages.dev ko exception mein daaliye |
+| Bahut sheets "doesn't match a saved design" | Photo mein column kat raha hai, ya naya OMR design | Report page par exact message dekhiye. Fail sheet kholkar "Send this photo to the app maker" dabaiye |
+| Naam nahi aa rahe | Gemini key ki din ki limit khatam, ya key galat | ⚙ Settings → Save and test. Dusri key (alag Google project se) jodiye |
+
+---
+
+## 8. App ke andar (teacher ko kya dikhta hai)
+
+- **1. Set up**: test details, exam rule (all / any N of M), marking, streams, answer key. Question number par tap karne se ⭐ bonus ya ✕ cancelled.
+- **2. Scan sheets**: ek sheet (camera) ya bahut saari (gallery). Filters: All / To check / Failed / No name, aur naam se search.
+- **3. Results**: rank list, stream filter, possible copying, Download Excel, Download PDF.
+- **⚙ Settings**: Gemini keys, OMR designs, My tests (delete / photos hatao), Backup, Problem reports.
+
+![Bonus question](images/app-bonus.png)
+![Sheets list](images/app-sheets.png)
+![Settings](images/app-settings.png)
+
+---
+
+## 9. Repo ki files
+
+| File | Kya hai |
+|---|---|
+| `index.html` + `manifest.webmanifest`, `sw.js`, `icon-*.png`, `about.jpg` | Website (yahi 8 files Cloudflare A par jaati hain) |
+| `src/app.html`, `src/engine.js` | Asli code (app aur OMR padhne wala engine) |
+| `src/build.py` | `python3 src/build.py` chalane par `index.html` banta hai |
+| `server/share-worker.js` | Cloudflare Worker (account B) ka code |
+| `server/drive-apps-script.gs` | Google Apps Script (account C) ka code |
+| `docs/SETUP-GUIDE.md` | Ye file |
