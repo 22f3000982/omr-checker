@@ -62,6 +62,10 @@ Everything runs inside the browser. Photos and results stay on the teacher's pho
 **Settings**
 - Gemini keys, OMR designs, My tests, backup and problem reports are on a separate ⚙ Settings page; the Setup page holds only the test itself.
 
+**Usage stats**
+- 📊 in the header: this phone's sheets checked, tests, time saved, today / 7 days / month and a 14-day chart. On first run the sheets already on the phone are counted by their date.
+- 🔒 Manager view (ADMIN_KEY): all phones together, from per-day counts kept permanently in the Worker (`/usage`), with phones, optional coaching name, a 30-day chart and a "sheets before records started" adjustment.
+
 **Problem reports (anonymous)**
 - Counts of failed sheets by kind of problem, time per sheet, app version, phone model and a random app number are sent in small bundles to the share Worker (`/log`). No photos, names or marks. The maker sees them at `/stats?k=ADMIN_KEY`. Teachers can turn this off in Settings.
 

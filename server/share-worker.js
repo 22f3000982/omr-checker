@@ -6,6 +6,8 @@
 // Needs a KV namespace bound as RESULTS (Worker -> Settings -> Bindings),
 // and two secrets for Drive: DRIVE_URL (Apps Script web app URL) and DRIVE_KEY (its password).
 // POST /log              anonymous problem report from the app (counts only; no photos, names or marks)
+// POST /usage            per-day counts of sheets checked by one phone (kept permanently)
+// GET  /usage?k=...      all phones together, for the manager view in the app (ADMIN_KEY)
 // POST /photo            a failed sheet's photo, sent by the teacher on purpose (kept 30 days)
 // GET  /stats?k=...      the maker's report page (secret ADMIN_KEY); /stats/photo/<key>?k=... shows a sent photo
 
@@ -116,6 +118,43 @@ export default {
       let d; try { d = JSON.parse(txt); } catch (e) { return new Response('Bad', { status: 400, headers: cors(req) }); }
       d.at = Date.now(); d.country = (req.cf && req.cf.country) || '';
       await env.RESULTS.put('log:' + Date.now() + ':' + id().slice(0, 6), JSON.stringify(d), { expirationTtl: 90 * 86400 });
+      return new Response('{"ok":true}', { headers: Object.assign({ 'Content-Type': 'application/json' }, cors(req)) });
+    }
+
+    if (req.method === 'POST' && url.pathname === '/usage') {
+      const o = req.headers.get('Origin') || '';
+      if (!ALLOW.includes(o)) return new Response('Not allowed', { status: 403 });
+      let d; try { d = JSON.parse(await req.text()); } catch (e) { return new Response('Bad', { status: 400, headers: cors(req) }); }
+      const pid = String(d.id || '').replace(/[^a-z0-9]/g, '').slice(0, 40); if (!pid) return new Response('Bad', { status: 400, headers: cors(req) });
+      const days = d.days || {}; let n = 0;
+      for (const k in days) { if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || ++n > 400) continue; const v = Math.max(0, Math.min(100000, Math.round(+days[k] || 0))); await env.RESULTS.put(`use:${pid}:${k}`, String(v)); }
+      const old = (await env.RESULTS.get('phone:' + pid, { type: 'json' })) || {};
+      const dv = d.dev || {};
+      await env.RESULTS.put('phone:' + pid, JSON.stringify({ id: pid, model: String(dv.model || '').slice(0, 40), os: String(dv.os || '').slice(0, 30), mem: +dv.mem || 0, coaching: String(d.coaching || '').slice(0, 60), tests: Math.round(+d.tests || 0), v: String(d.v || '').slice(0, 20), first: old.first || Math.min(+d.since || Date.now(), Date.now()), last: Date.now(), country: (req.cf && req.cf.country) || '' }));
+      return new Response('{"ok":true}', { headers: Object.assign({ 'Content-Type': 'application/json' }, cors(req)) });
+    }
+
+    if (url.pathname === '/usage' && req.method === 'GET') {
+      if (!env.ADMIN_KEY || url.searchParams.get('k') !== env.ADMIN_KEY) return new Response('Not allowed', { status: 403, headers: cors(req) });
+      const days = {}, per = {}, phones = [];
+      let cur;
+      for (let p = 0; p < 20; p++) {
+        const l = await env.RESULTS.list({ prefix: 'use:', cursor: cur, limit: 1000 });
+        const vals = await Promise.all(l.keys.map(k => env.RESULTS.get(k.name)));
+        l.keys.forEach((k, i) => { const [, pid, day] = k.name.split(':'); const v = +vals[i] || 0; days[day] = (days[day] || 0) + v; per[pid] = (per[pid] || 0) + v; });
+        if (l.list_complete) break; cur = l.cursor;
+      }
+      const pl = await env.RESULTS.list({ prefix: 'phone:', limit: 1000 });
+      const pv = await Promise.all(pl.keys.map(k => env.RESULTS.get(k.name, { type: 'json' })));
+      for (const x of pv) if (x) phones.push(Object.assign(x, { total: per[x.id] || 0 }));
+      const adj = +(await env.RESULTS.get('meta:adj')) || 0;
+      return Response.json({ days, phones, adj }, { headers: Object.assign({ 'Cache-Control': 'no-store' }, cors(req)) });
+    }
+
+    if (req.method === 'POST' && url.pathname === '/usage-adj') {
+      if (!env.ADMIN_KEY || url.searchParams.get('k') !== env.ADMIN_KEY) return new Response('Not allowed', { status: 403, headers: cors(req) });
+      let d = {}; try { d = JSON.parse(await req.text()); } catch (e) { }
+      await env.RESULTS.put('meta:adj', String(Math.max(0, Math.round(+d.adj || 0))));
       return new Response('{"ok":true}', { headers: Object.assign({ 'Content-Type': 'application/json' }, cors(req)) });
     }
 

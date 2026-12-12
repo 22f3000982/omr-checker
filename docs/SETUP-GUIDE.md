@@ -88,6 +88,7 @@ Secret jodne ka dialog aisa dikhta hai (Key, Value, **Secret ☑**, phir *Add va
 | https://claude.ai/artifact/CFaWucVmB1oyt1kmXLaQ1i | Claude wala preview. Isme camera, Drive, Excel link aur reports **nahi** chalte. Sirf aapke Claude account se khulta hai |
 | https://omr-share.ashraj77777.workers.dev/ | Sirf likha aayega: `OMR Checker share service`. Ye dikhe to Worker chal raha hai |
 | `https://omr-share.ashraj77777.workers.dev/stats?k=ADMIN_KEY` | **Problem reports page** (ADMIN_KEY ki jagah apna password). Galat password par "Not allowed" |
+| App → **📊** → 🔒 Manager view (ADMIN_KEY wala password) | **Saare phones ka hisaab**: kul sheets, aaj, is mahine, phones, coaching, 30 din ka graph, aur "pehle ki sheets" jodne ka box. Teacher ko 📊 mein sirf apne phone ka hisaab dikhta hai |
 | `https://omr-share.ashraj77777.workers.dev/r/xxxxxxxxxxxx` | Students ka Excel download (PDF ke hare button se). 180 din chalta hai |
 | Google Drive → **OMR Checker Results** | Har test ki Excel aur PDF: `December 2026 / 12 Dec 2026 / <test> Result.xlsx` |
 | https://script.google.com | Apps Script project **OMR Drive** |
@@ -141,6 +142,7 @@ Code ka original: is repo mein `server/share-worker.js`.
 | Excel + PDF (poori, Copy check ke saath) | **Aapka Google Drive**: OMR Checker Results | Hamesha (jab tak aap na hatayein) |
 | Students wali Excel (PDF ka hara button) | Worker KV `omr-results` | 180 din, phir apne aap delete |
 | Problem reports (ginti, error message, phone model) | Worker KV `omr-results` (`log:…`) | 90 din |
+| Roz ki ginti (har phone, har din kitni sheets) | Worker KV `omr-results` (`use:…`, `phone:…`, `meta:adj`) | **Hamesha** (record ke liye) |
 | Teacher ki bheji fail sheet photos | Worker KV `omr-results` (`photo:…`) | 30 din |
 | Gemini keys | Har teacher ke phone mein | Jab tak teacher hataye |
 

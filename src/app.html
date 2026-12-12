@@ -35,7 +35,7 @@ header.top h1{font-size:26px;display:flex;align-items:center;gap:10px}
 .dot::after{content:"";width:12px;height:12px;border-radius:50%;background:#fff}
 .testpick{margin-left:auto;display:flex;gap:8px;align-items:center}
 .testpick label{font-size:14px;opacity:.85}
-.testpick select{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.45);color:#fff;border-radius:10px;height:40px;padding:0 10px;max-width:52vw}
+.testpick select{flex:1;min-width:0;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.45);color:#fff;border-radius:10px;height:40px;padding:0 10px;max-width:52vw}
 .testpick select option{color:#111}
 .btn{min-height:44px;padding:0 16px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;color:var(--ink)}
 .btn.pri{background:var(--print);border-color:var(--print);color:#fff}
@@ -172,12 +172,18 @@ footer.credit a{color:var(--mute)}
 .krow.kdrop .n{background:var(--line);text-decoration:line-through;opacity:.75}.krow.kdrop .opt{opacity:.35}
 .q.c-bonus{background:light-dark(#fff2cc,#3d3410);color:light-dark(#7f6000,#ffd966)}
 .chip.c-bonus{background:light-dark(#fff2cc,#3d3410);color:light-dark(#7f6000,#ffd966)}
+.stgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.stgrid div{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
+.stgrid b{display:block;font-size:22px;color:var(--print)}.stgrid span{font-size:13px;color:var(--mute)}
+.bars{display:flex;align-items:flex-end;gap:3px;height:110px;margin-top:14px;padding-bottom:16px}
+.bars .b{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;position:relative}
+.bars .b i{display:block;width:100%;background:var(--print);border-radius:4px 4px 0 0;min-height:2px}
+.bars .b span{font-size:10px;color:var(--mute);position:absolute;top:-2px}.bars .b em{font-style:normal;font-size:10px;color:var(--mute);position:absolute;bottom:-15px}
 </style>
 </head>
 <body>
 <header class="top"><div class="wrap">
   <h1><span class="dot" aria-hidden="true"></span>OMR Checker</h1>
-  <div class="testpick"><label for="testSel">Test</label><select id="testSel"></select><button class="btn small" id="newTest">+ New test</button><a class="btn small" id="setBtn" href="#settings" aria-label="Settings">⚙</a><a class="btn small" id="aboutBtn" href="#about">About</a></div>
+  <div class="testpick"><label for="testSel">Test</label><select id="testSel"></select><button class="btn small" id="newTest" aria-label="New test">+ New</button><a class="btn small" id="statBtn" href="#stats" aria-label="Stats">📊</a><a class="btn small" id="setBtn" href="#settings" aria-label="Settings">⚙</a><a class="btn small" id="aboutBtn" href="#about" aria-label="About">ⓘ</a></div>
 </div></header>
 
 <main class="wrap">
@@ -297,12 +303,35 @@ footer.credit a{color:var(--mute)}
     <p class="hint" style="margin-top:0">Save all tests (keys, marks, names) in one small file. Keep it on WhatsApp or Google Drive, and restore it on any phone or laptop. Photos are not included.</p>
     <div class="row" style="gap:10px;flex-wrap:wrap"><button class="btn small" id="backupBtn">⬇ Download backup</button><label class="btn small ghost" style="cursor:pointer">⬆ Restore from backup<input type="file" id="restoreIn" accept=".json,application/json" hidden></label></div>
   </div>
+  <div class="card mt" id="coachCard">
+    <h2 class="sec" style="margin-top:0">Coaching / school name (optional)</h2>
+    <input id="coachName" class="namein" maxlength="60" placeholder="e.g. Vidya Kunj">
+    <p class="hint" style="margin:6px 0 0">Shown only to the coaching's manager, next to this phone's count of sheets checked.</p>
+  </div>
   <div class="card mt" id="repCard">
     <h2 class="sec" style="margin-top:0">Problem reports</h2>
-    <label style="display:flex;gap:10px;align-items:flex-start;cursor:pointer"><input type="checkbox" id="repOn" style="width:22px;height:22px;margin-top:2px"><span>Send anonymous problem reports<br><span class="hint">When a sheet can't be read or the app hits an error, a short note goes to the app's maker: the kind of problem, how long checking took, the app version, the phone model and a random app number. No photos, no student names, no marks.</span></span></label>
+    <label style="display:flex;gap:10px;align-items:flex-start;cursor:pointer"><input type="checkbox" id="repOn" style="width:22px;height:22px;margin-top:2px"><span>Send anonymous problem reports<br><span class="hint">When a sheet can't be read or the app hits an error, a short note goes to the app's maker: the kind of problem, how long checking took, the app version, the phone model and a random app number. No photos, no student names, no marks.<br>The number of sheets checked per day is always counted (numbers only), for the usage record.</span></span></label>
   </div>
   <p class="hint mt2" style="text-align:center" id="verLine"></p>
   <a class="btn pri full mt2" href="#key">← Back to the test</a>
+</section>
+
+<!-- stats -->
+<section class="view" id="v-stats">
+  <h2 style="font-size:24px;margin:6px 0 4px">📊 Stats</h2>
+  <div class="card mt">
+    <h2 class="sec" style="margin-top:0">This phone</h2>
+    <div class="stgrid" id="stMine"></div>
+    <div class="bars14" id="stMineBars"></div>
+    <p class="hint" style="margin:6px 0 0">Time saved counts about 1 minute per sheet checked by hand.</p>
+  </div>
+  <div class="card mt" id="stMgr">
+    <h2 class="sec" style="margin-top:0">🔒 Manager view</h2>
+    <div id="stMgrLock"><p class="hint" style="margin-top:0">All phones together. For the coaching's manager only.</p>
+      <div class="row" style="gap:8px"><input id="mgrPw" class="namein" type="password" placeholder="Manager password" style="flex:1"><button class="btn small pri" id="mgrGo">Open</button></div></div>
+    <div id="stMgrBody" style="display:none"></div>
+  </div>
+  <a class="btn pri full mt2" href="#check">← Back to scanning</a>
 </section>
 
 <section class="view" id="v-check">
@@ -495,12 +524,13 @@ const limitOf = t => t.rule === 'any' ? Math.min(t.attempt, t.n) : t.n;
 // ---------- tabs ----------
 const show = () => {
   const t = (location.hash || '#key').slice(1);
-  const v = ['key', 'check', 'report', 'about', 'settings'].includes(t) ? t : 'key';
+  const v = ['key', 'check', 'report', 'about', 'settings', 'stats'].includes(t) ? t : 'key';
   document.querySelectorAll('section.view').forEach(s => s.classList.toggle('on', s.id === 'v-' + v));
   document.querySelectorAll('nav.tabs a').forEach(a => a.classList.toggle('on', a.dataset.t === v));
   if (v === 'report') { renderReport(); maybePop(); }
   if (v === 'check') { closeDetail(); renderSheets(); }
-  if (v === 'settings') { renderTests(); $('#repOn').checked = S.reports !== false; }
+  if (v === 'settings') { renderTests(); $('#repOn').checked = S.reports !== false; $('#coachName').value = S.coaching || ''; }
+  if (v === 'stats') renderStats();
 };
 addEventListener('hashchange', () => { show(); scrollTo(0, 0); });
 const OWNER_PHOTO = /*PHOTO*/'';
@@ -558,6 +588,7 @@ $('#testList').addEventListener('click', async e => {
     if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Sure? Delete forever'; toast('Download its Excel first if you need the results.', 3500); setTimeout(() => { b.dataset.sure = ''; b.textContent = 'Delete'; }, 3500); return; }
     if (queue.some(j => j.tid === t.id) || [...active].some(j => j.tid === t.id)) return toast('Sheets of this test are still being checked. Try again when they are done.');
     for (const sh of S.res[t.id] || []) forgetSheet(sh.id);
+    if ((S.res[t.id] || []).some(sh => sh.state === 'ok')) { statsInit(); S.stats.delTests = (S.stats.delTests || 0) + 1; }
     delete S.res[t.id]; S.tests = S.tests.filter(x => x.id !== t.id); DB.del('res', t.id);
     if (!S.tests.length) S.tests.push(newTest(1));
     if (!S.tests.some(x => x.id === S.active)) S.active = S.tests[0].id;
@@ -859,7 +890,7 @@ async function runLane(lane) {
       let imgP = null;
       try { if (!job.f) throw new Error('photo missing'); ({ imgP } = await processOne(job, lane)); } catch (e) { job.sh.state = 'error'; job.sh.error = 'Could not open this photo. Try again or take a new photo.'; }
       // marks are ready: show them now
-      done++; batchN++; dirty.add(job.tid); saveNow(); renderSheets(); if (openId === job.sh.id) renderDetail(); batchText(); try { repSheet(job.sh); } catch (e) { }
+      done++; batchN++; dirty.add(job.tid); saveNow(); renderSheets(); if (openId === job.sh.id) renderDetail(); batchText(); try { repSheet(job.sh); statsCount(job.sh); } catch (e) { }
       // then the photos and the name
       const nb = imgP ? await imgP : null;
       if (job.sh.state === 'error' && job.f) DB.put('failed', job.sh.id, job.f);
@@ -874,7 +905,7 @@ async function runLane(lane) {
       busy = false; $('#batchBar').style.display = 'none'; setTimeout(autoRemovePhotos, 2000);
       const secs = (performance.now() - batchT0) / 1000;
       if (batchN > 1) toast(`${batchN} sheets checked in ${secs < 60 ? Math.round(secs) + ' s' : Math.floor(secs / 60) + ' min ' + Math.round(secs % 60) + ' s'} (${(secs / batchN).toFixed(1)} s per sheet)`, 5000);
-      done = 0; total = 0; batchT0 = 0; batchN = 0; repFlush(false);
+      done = 0; total = 0; batchT0 = 0; batchN = 0; repFlush(false); syncUsage();
     }
   }
 }
@@ -1897,9 +1928,84 @@ function repFlush(force) {
 }
 addEventListener('error', e => repError((e.message || 'error') + ' @' + (e.lineno || '') + ':' + (e.colno || '')));
 addEventListener('unhandledrejection', e => repError('promise: ' + (e.reason && (e.reason.message || e.reason) || 'unknown')));
-document.addEventListener('visibilitychange', () => { if (document.hidden) repFlush(true); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { repFlush(true); syncUsage(); } });
 $('#repOn').addEventListener('change', e => { S.reports = e.target.checked; if (!S.reports) repSave({ id: repState().id }); saveNow(); });
 $('#verLine') && ($('#verLine').textContent = `OMR Checker · version ${APP_VERSION}`);
+// ---------- usage stats ----------
+// Each phone keeps how many sheets it checked per day (kept even when a test is deleted). The counts per day
+// (numbers only) are sent to the share Worker and kept there permanently, so the manager sees every phone.
+const dayKey = ms => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+function statsInit() {
+  if (!S.stats) S.stats = { days: {}, sent: {}, delTests: 0, since: Date.now() };
+  if (!S.stats.backfilled) {
+    // first run of this version: count the sheets already on this phone, by the day they were checked
+    for (const tid in S.res) for (const sh of S.res[tid]) if (sh.state === 'ok' && sh.at) { const k = dayKey(sh.at); S.stats.days[k] = (S.stats.days[k] || 0) + 1; }
+    S.stats.backfilled = true; S.stats.since = Math.min(S.stats.since, ...Object.values(S.res).flat().map(sh => sh.at || Date.now()));
+    saveNow();
+  }
+}
+function statsCount(sh) { if (sh.state !== 'ok' || sh.counted) return; sh.counted = true; const k = dayKey(Date.now()); S.stats.days[k] = (S.stats.days[k] || 0) + 1; }
+function testsUsed() { return S.tests.filter(t => (S.res[t.id] || []).some(sh => sh.state === 'ok')).length + (S.stats.delTests || 0); }
+function sumDays(days, from) { let n = 0; for (const k in days) if (!from || k >= from) n += days[k]; return n; }
+const fmtN = n => Number(n || 0).toLocaleString('en-IN');
+function periodKeys() { const now = new Date(), today = dayKey(now), wk = dayKey(now.getTime() - 6 * 864e5), mo = today.slice(0, 8) + '01'; return { today, wk, mo }; }
+function barsHtml(days, n) {
+  const out = [], now = Date.now(); let mx = 1;
+  const arr = []; for (let i = n - 1; i >= 0; i--) { const k = dayKey(now - i * 864e5); arr.push([k, days[k] || 0]); mx = Math.max(mx, days[k] || 0); }
+  const few = n <= 14;
+  return `<div class="bars">${arr.map(([k, v], i) => `<div class="b" title="${k}: ${v}"><i style="height:${Math.round(100 * v / mx)}%"></i>${few ? `<span>${v || ''}</span>` : ''}<em>${few || i % 5 === 4 || i === arr.length - 1 ? +k.slice(8) : ''}</em></div>`).join('')}</div>`;
+}
+function renderStats() {
+  statsInit();
+  const d = S.stats.days, p = periodKeys(), tot = sumDays(d);
+  $('#stMine').innerHTML = [[fmtN(tot), 'sheets checked'], [fmtN(testsUsed()), 'tests'], [`~${fmtN(Math.round(tot / 60))} h`, 'time saved'], [fmtN(d[p.today] || 0), 'today'], [fmtN(sumDays(d, p.wk)), 'last 7 days'], [fmtN(sumDays(d, p.mo)), 'this month']].map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('');
+  $('#stMineBars').innerHTML = barsHtml(d, 14);
+  if (!STANDALONE) $('#stMgr').style.display = 'none';
+  else if (localStorage.getItem('omr-mgr')) loadMgr(localStorage.getItem('omr-mgr'), true);
+}
+// send the per-day counts that changed since the last time (the Worker stores the full count per day, so sending twice is harmless)
+let usageBusy = false;
+async function syncUsage() {
+  if (!STANDALONE || usageBusy || !navigator.onLine || !S.stats) return;
+  const changed = {}; for (const k in S.stats.days) if (S.stats.sent[k] !== S.stats.days[k]) changed[k] = S.stats.days[k];
+  const meta = { coaching: (S.coaching || '').slice(0, 60), tests: testsUsed(), v: APP_VERSION };
+  const metaSig = JSON.stringify(meta);
+  if (!Object.keys(changed).length && S.stats.metaSent === metaSig) return;
+  usageBusy = true;
+  try {
+    const r = await fetch(SHARE_URL + '/usage', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(Object.assign({ id: repId(), dev: device(), days: changed, since: S.stats.since }, meta)) });
+    if (r.ok) { Object.assign(S.stats.sent, changed); S.stats.metaSent = metaSig; saveNow(); }
+  } catch (e) { } finally { usageBusy = false; }
+}
+async function loadMgr(pw, quiet) {
+  const body = $('#stMgrBody');
+  try {
+    const r = await fetch(SHARE_URL + '/usage?k=' + encodeURIComponent(pw));
+    if (r.status === 403) { localStorage.removeItem('omr-mgr'); if (!quiet) toast('Wrong password'); return; }
+    if (!r.ok) throw new Error(r.status);
+    const u = await r.json();
+    localStorage.setItem('omr-mgr', pw);
+    $('#stMgrLock').style.display = 'none'; body.style.display = '';
+    const p = periodKeys(), all = sumDays(u.days) + (u.adj || 0), act = u.phones.filter(x => x.last >= Date.now() - 30 * 864e5).length;
+    body.innerHTML = `<div class="stgrid">${[[fmtN(all), 'sheets checked (all phones)'], [fmtN(u.days[p.today] || 0), 'today'], [fmtN(sumDays(u.days, p.mo)), 'this month'], [fmtN(u.phones.reduce((a, x) => a + (x.tests || 0), 0)), 'tests'], [fmtN(u.phones.length), 'phones'], [fmtN(act), 'active in 30 days']].map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('')}</div>
+      ${barsHtml(u.days, 30)}
+      <h2 class="sec mt">Phones</h2>
+      <div class="scroll"><table><thead><tr><th>Phone</th><th>Coaching</th><th class="num">Sheets</th><th class="num">Tests</th><th>Last used</th></tr></thead><tbody>${u.phones.sort((a, b) => b.total - a.total).map(x => `<tr${x.id === repId() ? ' style="font-weight:700"' : ''}><td>${esc(x.model || x.os || 'Phone')} · ${x.mem || '?'} GB${x.id === repId() ? ' (this phone)' : ''}</td><td>${esc(x.coaching || '-')}</td><td class="num">${fmtN(x.total)}</td><td class="num">${fmtN(x.tests)}</td><td>${x.last ? fmtDate(x.last) : '-'}</td></tr>`).join('')}</tbody></table></div>
+      <h2 class="sec mt">Sheets checked before these records started</h2>
+      <p class="hint" style="margin-top:0">For sheets checked on deleted tests or old phones. Added to the total above.</p>
+      <div class="row" style="gap:8px"><input id="mgrAdj" class="namein" type="number" min="0" value="${u.adj || 0}" style="flex:1"><button class="btn small" id="mgrAdjSave">Save</button></div>
+      <p class="mt" style="margin-bottom:0"><a href="${SHARE_URL}/stats?k=${encodeURIComponent(pw)}" target="_blank" rel="noopener">Open detailed problem reports ↗</a> · <button class="btn small ghost" id="mgrOut">Lock</button></p>`;
+  } catch (e) { if (!quiet) toast('Could not load the manager view. Check the internet.'); }
+}
+$('#mgrGo').addEventListener('click', () => { const pw = $('#mgrPw').value.trim(); if (pw) loadMgr(pw); });
+$('#stMgr').addEventListener('click', async e => {
+  if (e.target.id === 'mgrOut') { localStorage.removeItem('omr-mgr'); $('#stMgrBody').style.display = 'none'; $('#stMgrLock').style.display = ''; $('#mgrPw').value = ''; }
+  if (e.target.id === 'mgrAdjSave') {
+    const pw = localStorage.getItem('omr-mgr'), v = Math.max(0, Math.round(+$('#mgrAdj').value || 0));
+    try { const r = await fetch(SHARE_URL + '/usage-adj?k=' + encodeURIComponent(pw), { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ adj: v }) }); if (!r.ok) throw 0; toast('Saved'); loadMgr(pw, true); } catch (err) { toast('Could not save. Check the internet.'); }
+  }
+});
+$('#coachName').addEventListener('change', e => { S.coaching = e.target.value.trim().slice(0, 60); saveNow(); syncUsage(); });
 // ---------- share link: the student copy of the Excel is put online, the PDF gets a button to it ----------
 const SHARE_URL = 'https://omr-share.ashraj77777.workers.dev';
 function hashStr(x) { let h = 5381; for (let i = 0; i < x.length; i++) h = (h * 33 + x.charCodeAt(i)) | 0; return (h >>> 0).toString(36); }
@@ -1978,6 +2084,7 @@ $('#clearRes').addEventListener('click', e => {
   renderTestSel(); renderSettings(); renderAi(); show();
   try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) { }
   setTimeout(autoRemovePhotos, 4000);
+  statsInit(); setTimeout(syncUsage, 3000);
   for (const [id, v] of await DB.entries('thumb')) thumbs[id] = v;
   const pend = new Map(await DB.entries('pending'));
   let resumed = 0;
