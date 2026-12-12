@@ -6,14 +6,15 @@
 // Needs a KV namespace bound as RESULTS (Worker -> Settings -> Bindings),
 // and two secrets for Drive: DRIVE_URL (Apps Script web app URL) and DRIVE_KEY (its password).
 // POST /log              anonymous problem report from the app (counts only; no photos, names or marks)
-// GET  /stats?k=...      the maker's report page (secret ADMIN_KEY)
+// POST /photo            a failed sheet's photo, sent by the teacher on purpose (kept 30 days)
+// GET  /stats?k=...      the maker's report page (secret ADMIN_KEY); /stats/photo/<key>?k=... shows a sent photo
 
 const DAYS = 180, MAX = 3 * 1024 * 1024;
 const ALLOW = ['https://omr-checker-bzj.pages.dev', 'https://22f3000982.github.io'];
 
 function cors(req) {
   const o = req.headers.get('Origin') || '';
-  return { 'Access-Control-Allow-Origin': ALLOW.includes(o) ? o : ALLOW[0], 'Access-Control-Allow-Methods': 'POST, GET, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, X-Name, X-Tag, X-Mime', 'Vary': 'Origin' };
+  return { 'Access-Control-Allow-Origin': ALLOW.includes(o) ? o : ALLOW[0], 'Access-Control-Allow-Methods': 'POST, GET, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, X-Name, X-Tag, X-Mime, X-Info', 'Vary': 'Origin' };
 }
 function b64(buf) {
   const b = new Uint8Array(buf); let s = '';
@@ -31,20 +32,29 @@ async function statsPage(env, days) {
     if (l.list_complete) break; cursor = l.cursor;
   }
   const add = (o, k, n = 1) => { o[k] = (o[k] || 0) + n; };
-  let n = 0, ok = 0, check = 0, ms = 0; const err = {}, ver = {}, dev = {}, ids = new Set(), js = [], byDay = {};
+  let n = 0, ok = 0, check = 0, ms = 0; const err = {}, ver = {}, dev = {}, ids = new Set(), js = [], byDay = {}, fails = [];
   for (const d of logs) {
     ids.add(d.id);
     const s = d.sheets;
     if (s) {
       n += s.n; ok += s.ok; check += s.check || 0; ms += s.ms || 0;
       for (const k in s.err || {}) add(err, k, s.err[k]);
+      for (const f of s.fails || []) fails.push(Object.assign({ v: d.v, dev: (d.dev && (d.dev.model || d.dev.os)) || '' }, f));
       add(ver, d.v || '?', s.n);
       const dv = d.dev || {}; add(dev, `${dv.model || dv.os || '?'} · ${dv.mem || '?'} GB · ${dv.lanes || 1} reader(s)`, s.n);
       const day = new Date(d.at + 5.5 * 3600e3).toISOString().slice(0, 10); add(byDay, day, s.n);
     }
     for (const e of d.js || []) js.push({ m: e.m, at: e.at, v: d.v, dev: (d.dev && (d.dev.model || d.dev.os)) || '' });
   }
+  // photos sent on purpose by teachers
+  const photos = []; let pc;
+  for (let p = 0; p < 3; p++) {
+    const l = await env.RESULTS.list({ prefix: 'photo:', cursor: pc, limit: 1000 });
+    for (const k of l.keys) if (+k.name.split(':')[1] >= since) { let i = {}; try { i = JSON.parse((k.metadata && k.metadata.i) || '{}'); } catch (e) { } photos.push({ key: k.name, i }); }
+    if (l.list_complete) break; pc = l.cursor;
+  }
   const pct = (a, b) => b ? (100 * a / b).toFixed(1) + '%' : '-';
+  const when = t => new Date(t + 5.5 * 3600e3).toISOString().slice(0, 16).replace('T', ' ');
   const esc = x => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const tbl = (o, h1, h2, total) => `<table><tr><th>${h1}</th><th>${h2}</th>${total ? '<th>%</th>' : ''}</tr>` + Object.entries(o).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<tr><td>${esc(k)}</td><td>${v}</td>${total ? `<td>${pct(v, total)}</td>` : ''}</tr>`).join('') + '</table>';
   const names = { bent: 'Bent / tilted sheet', design: "Doesn't match a saved design", too_few_q: 'Sheet has fewer questions than the test', no_bubbles: 'No bubbles found', crash_photo: 'Photo stopped the app twice', not_saved: 'Photo not saved before app closed', open_fail: 'Photo could not be opened', other: 'Other' };
@@ -58,6 +68,8 @@ table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #eee;pad
 <p>Last ${days} days · <a href="?k=${encodeURIComponent(env.ADMIN_KEY)}&days=1">1 day</a> · <a href="?k=${encodeURIComponent(env.ADMIN_KEY)}&days=7">7 days</a> · <a href="?k=${encodeURIComponent(env.ADMIN_KEY)}&days=30">30 days</a> · <a href="?k=${encodeURIComponent(env.ADMIN_KEY)}&days=90">90 days</a></p>
 <div class="cards"><div class="c"><b>${n}</b>sheets checked</div><div class="c"><b>${pct(fail, n)}</b>failed (${fail})</div><div class="c"><b>${pct(check, n)}</b>needed a check</div><div class="c"><b>${n ? (ms / n / 1000).toFixed(1) + ' s' : '-'}</b>per sheet (marks)</div><div class="c"><b>${ids.size}</b>phones</div></div>
 <h2>Why sheets failed</h2>${fail ? tbl(errN, 'Problem', 'Sheets', n) : '<p>No failed sheets.</p>'}
+<h2>Failed sheets: exact messages (latest 50)</h2>${fails.length ? '<table><tr><th>When</th><th>Message shown to the teacher</th><th>Found</th><th>Test</th><th>Saved designs</th><th>Tries · time</th><th>Phone · version</th></tr>' + fails.sort((a, b) => b.at - a.at).slice(0, 50).map(f => `<tr><td>${when(f.at)}</td><td>${esc(f.msg)}</td><td>${esc(f.found || '-')}</td><td>${f.q} Q · ${f.opts} options · ${esc(f.strict || '')}</td><td>${esc((f.designs || []).join(' | '))}</td><td>${f.tries || '-'} · ${f.ms ? (f.ms / 1000).toFixed(1) + ' s' : '-'}</td><td>${esc(f.dev)} · ${esc(f.v || '')}</td></tr>`).join('') + '</table>' : '<p>No failed sheets.</p>'}
+<h2>Photos sent by teachers (kept 30 days)</h2>${photos.length ? '<table><tr><th>When</th><th>Photo</th><th>Message</th><th>Found</th><th>Test</th><th>Phone · version</th></tr>' + photos.sort((a, b) => b.key.localeCompare(a.key)).slice(0, 50).map(p => `<tr><td>${when(p.i.at || +p.key.split(':')[1])}</td><td><a href="/stats/photo/${p.key}?k=${encodeURIComponent(env.ADMIN_KEY)}" target="_blank">Open photo</a></td><td>${esc(p.i.err || '')}</td><td>${esc(p.i.found || '-')}</td><td>${p.i.q || '?'} Q · ${esc((p.i.designs || []).join(' | '))}</td><td>${esc((p.i.dev && (p.i.dev.model || p.i.dev.os)) || '')} · ${esc(p.i.v || '')}</td></tr>`).join('') + '</table>' : '<p>No photos sent.</p>'}
 <h2>Sheets per day</h2>${tbl(byDay, 'Day', 'Sheets')}
 <h2>App versions</h2>${tbl(ver, 'Version', 'Sheets')}
 <h2>Phones</h2>${tbl(dev, 'Phone', 'Sheets')}
@@ -105,6 +117,26 @@ export default {
       d.at = Date.now(); d.country = (req.cf && req.cf.country) || '';
       await env.RESULTS.put('log:' + Date.now() + ':' + id().slice(0, 6), JSON.stringify(d), { expirationTtl: 90 * 86400 });
       return new Response('{"ok":true}', { headers: Object.assign({ 'Content-Type': 'application/json' }, cors(req)) });
+    }
+
+    if (req.method === 'POST' && url.pathname === '/photo') {
+      const o = req.headers.get('Origin') || '';
+      if (!ALLOW.includes(o)) return new Response('Not allowed', { status: 403 });
+      const buf = await req.arrayBuffer();
+      if (buf.byteLength > 8 * 1024 * 1024) return new Response('Too big', { status: 413, headers: cors(req) });
+      let info = {}; try { info = JSON.parse(decodeURIComponent(req.headers.get('X-Info') || '{}')); } catch (e) { }
+      info.at = Date.now();
+      const meta = JSON.stringify(info).slice(0, 900);   // KV metadata is limited to 1 KB
+      await env.RESULTS.put('photo:' + Date.now() + ':' + id().slice(0, 6), buf, { expirationTtl: 30 * 86400, metadata: { i: meta } });
+      return new Response('{"ok":true}', { headers: Object.assign({ 'Content-Type': 'application/json' }, cors(req)) });
+    }
+
+    const pm = url.pathname.match(/^\/stats\/photo\/(photo:[0-9]+:[a-z0-9]+)$/);
+    if (req.method === 'GET' && pm) {
+      if (!env.ADMIN_KEY || url.searchParams.get('k') !== env.ADMIN_KEY) return new Response('Not allowed', { status: 403 });
+      const v = await env.RESULTS.get(pm[1], { type: 'arrayBuffer' });
+      if (!v) return new Response('Photo expired', { status: 404 });
+      return new Response(v, { headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, max-age=3600' } });
     }
 
     if (req.method === 'GET' && url.pathname === '/stats') {

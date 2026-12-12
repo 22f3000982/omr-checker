@@ -436,8 +436,8 @@ const DB = (() => {
   const open = () => p || (p = new Promise((res, rej) => {
     setTimeout(() => rej(new Error('storage timeout')), 8000);
     try {
-      const r = indexedDB.open('omr-checker', 2);
-      r.onupgradeneeded = () => { const d = r.result; for (const n of ['pending', 'thumb', 'full', 'res']) if (!d.objectStoreNames.contains(n)) d.createObjectStore(n); };
+      const r = indexedDB.open('omr-checker', 3);
+      r.onupgradeneeded = () => { const d = r.result; for (const n of ['pending', 'thumb', 'full', 'res', 'failed']) if (!d.objectStoreNames.contains(n)) d.createObjectStore(n); };
       r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
     } catch (e) { rej(e); }
   }));
@@ -455,7 +455,7 @@ const DB = (() => {
     entries: st => safe(open().then(d => new Promise((res, rej) => { const out = []; const t = d.transaction(st, 'readonly'); const c = t.objectStore(st).openCursor(); c.onsuccess = () => { const cur = c.result; if (cur) { out.push([cur.key, cur.value]); cur.continue(); } }; t.oncomplete = () => res(out); t.onerror = () => rej(t.error); }))).then(v => v || [])
   };
 })();
-const forgetSheet = id => { delete imgs[id]; delete thumbs[id]; DB.del('thumb', id); DB.del('full', id); DB.del('pending', id); };
+const forgetSheet = id => { delete imgs[id]; delete thumbs[id]; DB.del('thumb', id); DB.del('full', id); DB.del('pending', id); DB.del('failed', id); };
 // Saving: settings and keys in localStorage (small); checked sheets in IndexedDB, one record per test
 // (localStorage holds only ~5 MB, which a few 100-sheet tests used to fill up).
 let saveT, storeOk = true, resReady = false, lsMode = false;
@@ -544,7 +544,7 @@ function renderTests() {
   if (navigator.storage && navigator.storage.estimate) navigator.storage.estimate().then(e => { const el = $('#storeUse'); if (el) el.textContent = `This app uses about ${Math.max(1, Math.round((e.usage || 0) / 1e6))} MB on this phone.`; }).catch(() => { });
 }
 async function removePhotos(tid) {
-  for (const sh of S.res[tid] || []) { if (sh.state === 'wait' || sh.state === 'proc') continue; delete imgs[sh.id]; delete thumbs[sh.id]; await DB.del('thumb', sh.id); await DB.del('full', sh.id); sh.noPhoto = true; }
+  for (const sh of S.res[tid] || []) { if (sh.state === 'wait' || sh.state === 'proc') continue; delete imgs[sh.id]; delete thumbs[sh.id]; await DB.del('thumb', sh.id); await DB.del('full', sh.id); await DB.del('failed', sh.id); sh.noPhoto = true; }
   dirty.add(tid); saveNow();
 }
 $('#testList').addEventListener('click', async e => {
@@ -570,7 +570,7 @@ async function autoRemovePhotos() {
   const cut = Date.now() - days * 864e5; let n = 0;
   for (const tid in S.res) for (const sh of S.res[tid]) {
     if (sh.noPhoto || !sh.at || sh.at > cut || sh.state === 'wait' || sh.state === 'proc' || openId === sh.id) continue;
-    delete imgs[sh.id]; delete thumbs[sh.id]; await DB.del('thumb', sh.id); await DB.del('full', sh.id); sh.noPhoto = true; dirty.add(tid); n++;
+    delete imgs[sh.id]; delete thumbs[sh.id]; await DB.del('thumb', sh.id); await DB.del('full', sh.id); await DB.del('failed', sh.id); sh.noPhoto = true; dirty.add(tid); n++;
   }
   if (n) { saveNow(); renderSheets(); renderTests(); }
 }
@@ -862,6 +862,7 @@ async function runLane(lane) {
       done++; batchN++; dirty.add(job.tid); saveNow(); renderSheets(); if (openId === job.sh.id) renderDetail(); batchText(); try { repSheet(job.sh); } catch (e) { }
       // then the photos and the name
       const nb = imgP ? await imgP : null;
+      if (job.sh.state === 'error' && job.f) DB.put('failed', job.sh.id, job.f);
       job.f = null; await DB.del('pending', job.sh.id); active.delete(job);
       if (nb) readName(job.sh, nb);
       dirty.add(job.tid); save(); renderSheets(); if (openId === job.sh.id) renderDetail();
@@ -1314,7 +1315,10 @@ function renderDetail() {
   h += `<div class="card"><h2 class="sec">Student name</h2>${nameImg ? `<img class="nameimg" id="nameImg" src="${esc(nameImg)}" alt="Top part of the sheet with the student's name">` : ''}
     <input class="namein" id="nameIn" value="${esc(sh.name || '')}" placeholder="Type the student's name" aria-label="Student name">
     <p class="hint" style="margin:6px 0 0">${sh.nameBusy ? 'Reading the name from the photo…' : sh.nameAuto ? '✓ Read from the photo. Compare with the image and correct it if needed.' : esc(sh.nameNote || 'Look at the image (tap to enlarge) and type the name.')}</p>${streamsOn(t) ? `<h2 class="sec mt">Stream</h2><div class="seg" id="stSeg">${t.streams.map(x => `<button data-st="${esc(x)}" class="${sh.stream === x ? 'on' : ''}">${esc(x)}</button>`).join('')}</div>${sh.streamAuto && sh.stream ? '<p class="hint" style="margin:6px 0 0">✓ Read from the photo.</p>' : !sh.stream ? '<p class="hint" style="margin:6px 0 0;color:var(--warnInk,#9c5700)">Not found on the sheet. Tap the student\'s stream.</p>' : ''}` : ''}</div>`;
-  if (sh.state === 'error') h += `<div class="card warn">${esc(sh.error)}</div>`;
+  if (sh.state === 'error') {
+    h += `<div class="card warn">${esc(sh.error)}</div>`;
+    if (STANDALONE) h += `<div class="card mt"><b>Think the app is wrong?</b><p class="hint" style="margin:4px 0 10px">Send this photo to the app maker so the problem can be fixed. The photo (it shows the student's name) goes only to the app maker and is deleted after 30 days.</p><button class="btn small" id="sendPhoto"${sh.photoSent ? ' disabled' : ''}>${sh.photoSent ? '✓ Photo sent' : '📤 Send this photo to the app maker'}</button></div>`;
+  }
   if (g) {
     const kset = t.key.slice(0, t.n).filter(Boolean).length;
     if (kset < t.n) h += `<div class="card warn">Only ${kset} of ${t.n} questions have a key answer, so marks are out of ${g.max}. <a href="#key">Complete the key</a></div>`;
@@ -1385,7 +1389,20 @@ function drawCrops(sh) {
     }
   }; img.src = im.url;
 }
-$('#detail').addEventListener('click', e => {
+$('#detail').addEventListener('click', async e => {
+  if (e.target.id === 'sendPhoto') {
+    const sh = R().find(x => x.id === openId), b = e.target; if (!sh) return;
+    const f = await DB.get('failed', sh.id);
+    if (!f) return toast('The photo of this sheet is no longer on this phone. Add it again and send it from there.');
+    b.disabled = true; b.textContent = 'Sending…';
+    try {
+      const t = T();
+      const r = await fetch(SHARE_URL + '/photo', { method: 'POST', body: f, headers: { 'X-Info': encodeURIComponent(JSON.stringify({ v: APP_VERSION, id: repId(), err: String(sh.error || '').slice(0, 400), found: sh.blocks ? sh.blocks.join('+') : '', q: t.n, opts: t.opts, designs: S.tpls.filter(x => x.opts === t.opts).map(x => x.blocks.join('+')), dev: device() })) } });
+      if (!r.ok) throw new Error(r.status);
+      sh.photoSent = true; touch(sh); save(); renderDetail(); toast('Photo sent. Thank you!');
+    } catch (err) { b.disabled = false; b.textContent = '📤 Send this photo to the app maker'; toast('Could not send right now. Check the internet and try again.'); }
+    return;
+  }
   const sb = e.target.closest('#stSeg button');
   if (sb) { const sh = R().find(x => x.id === openId); if (sh) { sh.stream = sh.stream === sb.dataset.st ? '' : sb.dataset.st; sh.streamAuto = false; saveNow(); renderDetail(); renderSheets(); } return; }
   const sh = R().find(s => s.id === openId); if (!sh) return;
@@ -1854,7 +1871,12 @@ function device() {
 function repSheet(sh) {
   if (S.reports === false) return;
   const r = repState(), b = r.buf || (r.buf = { n: 0, ok: 0, err: {}, check: 0, ms: 0, tries: 0 });
-  b.n++; if (sh.state === 'ok') { b.ok++; if (sh.qs && grade(T(), sh).review.length) b.check++; } else { const c = errCode(sh.error); b.err[c] = (b.err[c] || 0) + 1; }
+  b.n++; if (sh.state === 'ok') { b.ok++; if (sh.qs && grade(T(), sh).review.length) b.check++; } else {
+    const c = errCode(sh.error); b.err[c] = (b.err[c] || 0) + 1;
+    const t = testOfSheet(sh) || T();
+    b.fails = b.fails || [];
+    if (b.fails.length < 40) b.fails.push({ at: Date.now(), code: c, msg: String(sh.error || '').slice(0, 400), found: sh.blocks ? sh.blocks.join('+') : '', q: t.n, opts: t.opts, designs: S.tpls.filter(x => x.opts === t.opts).map(x => x.blocks.join('+')), tries: sh.tm ? sh.tm.tries : 0, ms: sh.tm ? sh.tm.marks : 0, strict: t.strict });
+  }
   if (sh.tm) { b.ms += sh.tm.marks || 0; b.tries += sh.tm.tries || 1; }
   repSave(r);
 }
