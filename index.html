@@ -181,6 +181,9 @@ footer.credit a{color:var(--mute)}
 .bars .b{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;position:relative}
 .bars .b i{display:block;width:100%;background:var(--print);border-radius:4px 4px 0 0;min-height:2px}
 .bars .b span{font-size:10px;color:var(--mute);position:absolute;top:-2px}.bars .b em{font-style:normal;font-size:10px;color:var(--mute);position:absolute;bottom:-15px}
+.ph{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px;background:var(--bg)}.ph.me{border-color:var(--print)}
+.phh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.phh .phn{flex:1;font-size:17px}.ph .hint{margin:3px 0 0}
+.phs{display:flex;gap:14px;flex-wrap:wrap;margin-top:4px;font-size:15px}.phs b{color:var(--print)}
 </style>
 </head>
 <body>
@@ -2425,15 +2428,15 @@ $('#xlsxBtn').addEventListener('click', async () => {
   const out = await makeXlsx(t, false);
   if (!out) return toast('Could not load the Excel maker. Check the internet and try again.');
   saveFile(fname('xlsx'), new Blob([out]));
-  toDrive(`${t.name} Result.xlsx`, new Blob([out]), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', `${t.id}:xlsx`);
+  toDrive(`${t.name} Result.xlsx`, new Blob([out]), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', `${t.id}:xlsx`, false, summaryRows().length);
 });
 // Every downloaded Excel and PDF is also saved to the coaching's Google Drive (through the share Worker).
 // Folders: OMR Checker Results / Month Year / Date. The same test saved again on the same day replaces its file.
-function toDrive(name, blob, mime, tag, again) {
+function toDrive(name, blob, mime, tag, again, count) {
   if (!STANDALONE) return;
-  fetch(SHARE_URL + '/drive', { method: 'POST', body: blob, headers: { 'X-Name': encodeURIComponent(name), 'X-Tag': tag, 'X-Mime': mime } })
-    .then(r => { if (!r.ok && r.status !== 503 && !again) setTimeout(() => toDrive(name, blob, mime, tag, true), 30000); })
-    .catch(() => { if (!again) setTimeout(() => toDrive(name, blob, mime, tag, true), 30000); });
+  fetch(SHARE_URL + '/drive', { method: 'POST', body: blob, headers: { 'X-Name': encodeURIComponent(name), 'X-Tag': tag, 'X-Mime': mime, 'X-Count': String(count || 0) } })
+    .then(r => { if (!r.ok && r.status !== 503 && !again) setTimeout(() => toDrive(name, blob, mime, tag, true, count), 30000); })
+    .catch(() => { if (!again) setTimeout(() => toDrive(name, blob, mime, tag, true, count), 30000); });
 }
 // student = true: the copy shared with students (no Answers sheet, no Copy check)
 async function makeXlsx(t, student) {
@@ -2600,9 +2603,30 @@ const REP_KEY = 'omr-rep';
 function repState() { try { return JSON.parse(localStorage.getItem(REP_KEY)) || {}; } catch (e) { return {}; } }
 function repSave(r) { try { localStorage.setItem(REP_KEY, JSON.stringify(r)); } catch (e) { } }
 function repId() { let r = repState(); if (!r.id) { r.id = uid() + uid(); repSave(r); } return r.id; }
+let devHi = null; try { devHi = JSON.parse(localStorage.getItem('omr-dev') || 'null'); } catch (e) { }
+async function loadDevHi() {
+  try {
+    if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) {
+      const h = await navigator.userAgentData.getHighEntropyValues(['model', 'platform', 'platformVersion', 'mobile']);
+      devHi = { model: h.model || '', platform: h.platform || '', pv: h.platformVersion || '', mobile: !!h.mobile };
+      localStorage.setItem('omr-dev', JSON.stringify(devHi));
+    }
+  } catch (e) { }
+}
 function device() {
-  const ua = navigator.userAgent || '', m = ua.match(/Android [\d.]+;[^)]*?([A-Za-z0-9][^;)]*)\)/), os = (ua.match(/Android [\d.]+|iPhone OS [\d_]+|Windows NT [\d.]+|Mac OS X [\d_]+/) || ['other'])[0];
-  return { os, model: m ? m[1].trim().slice(0, 40) : '', mem: navigator.deviceMemory || 0, cores: navigator.hardwareConcurrency || 0, lanes: LANES, app: matchMedia('(display-mode: standalone)').matches ? 'installed' : 'browser' };
+  const ua = navigator.userAgent || '', m = ua.match(/Android [\d.]+;[^)]*?([A-Za-z0-9][^;)]*)\)/);
+  let os = (ua.match(/Android [\d.]+|iPhone OS [\d_]+|Windows NT [\d.]+|Mac OS X [\d_]+|CrOS|Linux/) || ['other'])[0], model = m ? m[1].trim() : '';
+  if (os === 'CrOS') os = 'Chrome OS';
+  if (model === 'K') model = '';                                       // Chrome's placeholder
+  const h = devHi || {};
+  if (h.model) model = h.model;
+  if (h.platform === 'Android' && h.pv) os = 'Android ' + h.pv.split('.')[0];
+  else if (h.platform === 'Windows' && h.pv) os = +h.pv.split('.')[0] >= 13 ? 'Windows 11' : 'Windows 10';
+  else if (/Windows NT/.test(os)) os = 'Windows';
+  else if (/Mac OS X/.test(os) || h.platform === 'macOS') os = 'Mac';
+  const desk = /^(Windows|Mac|Linux|Chrome OS)/.test(os) || ['Windows', 'macOS', 'Linux', 'Chrome OS'].includes(h.platform);
+  const kind = desk ? 'Laptop / PC' : (h.mobile === false || /Tablet|iPad/.test(ua)) ? 'Tablet' : 'Phone';
+  return { os, model: model.slice(0, 40), kind, mem: navigator.deviceMemory || 0, cores: navigator.hardwareConcurrency || 0, lanes: LANES, app: matchMedia('(display-mode: standalone)').matches ? 'installed' : 'browser' };
 }
 function repSheet(sh) {
   if (S.reports === false) return;
@@ -2673,7 +2697,7 @@ let usageBusy = false;
 async function syncUsage() {
   if (!STANDALONE || usageBusy || !navigator.onLine || !S.stats) return;
   const changed = {}; for (const k in S.stats.days) if (S.stats.sent[k] !== S.stats.days[k]) changed[k] = S.stats.days[k];
-  const meta = { coaching: (S.coaching || '').slice(0, 60), tests: testsUsed(), v: APP_VERSION };
+  const dv = device(), meta = { coaching: (S.coaching || '').slice(0, 60), tests: testsUsed(), v: APP_VERSION, m: dv.model, os: dv.os, app: dv.app };
   const metaSig = JSON.stringify(meta);
   if (!Object.keys(changed).length && S.stats.metaSent === metaSig) return;
   usageBusy = true;
@@ -2691,19 +2715,42 @@ async function loadMgr(pw, quiet) {
     const u = await r.json();
     localStorage.setItem('omr-mgr', pw);
     $('#stMgrLock').style.display = 'none'; body.style.display = '';
-    const p = periodKeys(), all = sumDays(u.days) + (u.adj || 0), act = u.phones.filter(x => x.last >= Date.now() - 30 * 864e5).length;
-    body.innerHTML = `<div class="stgrid">${[[fmtN(all), 'sheets checked (all phones)'], [fmtN(u.days[p.today] || 0), 'today'], [fmtN(sumDays(u.days, p.mo)), 'this month'], [fmtN(u.phones.reduce((a, x) => a + (x.tests || 0), 0)), 'tests'], [fmtN(u.phones.length), 'phones'], [fmtN(act), 'active in 30 days']].map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('')}</div>
-      ${barsHtml(u.days, 30)}
+    // a day counts the bigger of: sheets counted by phones, and students in the Excel files saved to Drive that day
+    const merged = {}, dr = u.drive || {};
+    for (const k of new Set([...Object.keys(u.days), ...Object.keys(dr)])) merged[k] = Math.max(u.days[k] || 0, dr[k] || 0);
+    const fromPhones = sumDays(u.days), fromMerged = sumDays(merged), all = fromMerged + (u.adj || 0);
+    const p = periodKeys(), act = u.phones.filter(x => x.last >= Date.now() - 30 * 864e5).length, me = repId();
+    const label = x => x.nick || x.model || (x.kind && x.os ? `${x.os} ${x.kind.toLowerCase()}` : x.os) || 'Phone';
+    const phones = u.phones.slice().sort((a, b) => (b.id === me) - (a.id === me) || b.total - a.total);
+    body.innerHTML = `<div class="stgrid">${[[fmtN(all), 'sheets checked (all phones)'], [fmtN(merged[p.today] || 0), 'today'], [fmtN(sumDays(merged, p.mo)), 'this month'], [fmtN(u.phones.reduce((a, x) => a + (x.tests || 0), 0)), 'tests'], [fmtN(u.phones.length), 'phones'], [fmtN(act), 'active in 30 days']].map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('')}</div>
+      <p class="hint" style="margin:8px 0 0">Counted by phones <b>${fmtN(fromPhones)}</b> · from Excel saved to Drive <b>+${fmtN(fromMerged - fromPhones)}</b> · before records <b>+${fmtN(u.adj || 0)}</b> = <b>${fmtN(all)}</b></p>
+      ${barsHtml(merged, 30)}
       <h2 class="sec mt">Phones</h2>
-      <div class="scroll"><table><thead><tr><th>Phone</th><th>Coaching</th><th class="num">Sheets</th><th class="num">Tests</th><th>Last used</th></tr></thead><tbody>${u.phones.sort((a, b) => b.total - a.total).map(x => `<tr${x.id === repId() ? ' style="font-weight:700"' : ''}><td>${esc(x.model || x.os || 'Phone')} · ${x.mem || '?'} GB${x.id === repId() ? ' (this phone)' : ''}</td><td>${esc(x.coaching || '-')}</td><td class="num">${fmtN(x.total)}</td><td class="num">${fmtN(x.tests)}</td><td>${x.last ? fmtDate(x.last) : '-'}</td></tr>`).join('')}</tbody></table></div>
+      ${phones.map(x => `<div class="ph${x.id === me ? ' me' : ''}" data-id="${esc(x.id)}">
+        <div class="phh"><b class="phn">${esc(label(x))}</b>${x.id === me ? '<span class="chip c-tpl">This phone</span>' : ''}<button class="btn small ghost phe" title="Give this phone a name">✏️ Name</button></div>
+        <div class="hint">${[x.model && x.nick ? x.model : '', x.os, x.kind, x.mem ? x.mem + ' GB RAM' : '', x.app === 'installed' ? 'installed app' : x.app === 'browser' ? 'in browser' : ''].filter(Boolean).map(esc).join(' · ')}</div>
+        <div class="phs"><span><b>${fmtN(x.total)}</b> sheets</span><span><b>${fmtN(x.tests)}</b> tests</span><span>${esc(x.coaching || 'no coaching name')}</span></div>
+        <div class="hint">First used ${x.first ? fmtDate(x.first) : '-'} · last used ${x.last ? fmtDate(x.last) : '-'}</div>
+      </div>`).join('') || '<p class="hint">No phone has sent its count yet.</p>'}
       <h2 class="sec mt">Sheets checked before these records started</h2>
-      <p class="hint" style="margin-top:0">For sheets checked on deleted tests or old phones. Added to the total above.</p>
+      <p class="hint" style="margin-top:0">For sheets that are in neither count above (old phones, tests deleted before 11 Dec 2026). Added to the total.</p>
       <div class="row" style="gap:8px"><input id="mgrAdj" class="namein" type="number" min="0" value="${u.adj || 0}" style="flex:1"><button class="btn small" id="mgrAdjSave">Save</button></div>
       <p class="mt" style="margin-bottom:0"><a href="${SHARE_URL}/stats?k=${encodeURIComponent(pw)}" target="_blank" rel="noopener">Open detailed problem reports ↗</a> · <button class="btn small ghost" id="mgrOut">Lock</button></p>`;
   } catch (e) { if (!quiet) toast('Could not load the manager view. Check the internet.'); }
 }
 $('#mgrGo').addEventListener('click', () => { const pw = $('#mgrPw').value.trim(); if (pw) loadMgr(pw); });
 $('#stMgr').addEventListener('click', async e => {
+  const pe = e.target.closest('.phe');
+  if (pe) {
+    const card = pe.closest('.ph'), cur = card.querySelector('.phn').textContent;
+    card.querySelector('.phh').innerHTML = `<input class="namein phin" maxlength="40" value="${esc(cur)}" style="flex:1"><button class="btn small pri phs2">Save</button>`;
+    card.querySelector('.phin').focus(); return;
+  }
+  if (e.target.classList.contains('phs2')) {
+    const card = e.target.closest('.ph'), pw = localStorage.getItem('omr-mgr');
+    try { const r = await fetch(SHARE_URL + '/usage-name?k=' + encodeURIComponent(pw), { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ id: card.dataset.id, name: card.querySelector('.phin').value }) }); if (!r.ok) throw 0; loadMgr(pw, true); } catch (err) { toast('Could not save. Check the internet.'); }
+    return;
+  }
   if (e.target.id === 'mgrOut') { localStorage.removeItem('omr-mgr'); $('#stMgrBody').style.display = 'none'; $('#stMgrLock').style.display = ''; $('#mgrPw').value = ''; }
   if (e.target.id === 'mgrAdjSave') {
     const pw = localStorage.getItem('omr-mgr'), v = Math.max(0, Math.round(+$('#mgrAdj').value || 0));
@@ -2789,7 +2836,7 @@ $('#clearRes').addEventListener('click', e => {
   renderTestSel(); renderSettings(); renderAi(); show();
   try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) { }
   setTimeout(autoRemovePhotos, 4000);
-  statsInit(); setTimeout(syncUsage, 3000);
+  statsInit(); loadDevHi().then(() => setTimeout(syncUsage, 2000));
   for (const [id, v] of await DB.entries('thumb')) thumbs[id] = v;
   const pend = new Map(await DB.entries('pending'));
   let resumed = 0;
