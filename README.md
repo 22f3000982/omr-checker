@@ -53,6 +53,18 @@ Everything runs inside the browser. Photos and results stay on the teacher's pho
 **Streams (optional)**
 - For a test given to several streams (e.g. Science, Arts, Commerce): the stream written on the sheet is read together with the name, Results can be filtered by stream, Excel gets one Result sheet per stream, and the PDF follows the chosen stream.
 
+**Bonus and cancelled questions**
+- Tap a question number in the answer key: once for bonus (full marks to everyone), twice for cancelled (not counted), three times for normal. Neither uses up one of the N attempts.
+
+**Sheets list**
+- Filters for long lists: All, To check, Failed, No name, plus a name search and "Delete failed".
+
+**Settings**
+- Gemini keys, OMR designs, My tests, backup and problem reports are on a separate ⚙ Settings page; the Setup page holds only the test itself.
+
+**Problem reports (anonymous)**
+- Counts of failed sheets by kind of problem, time per sheet, app version, phone model and a random app number are sent in small bundles to the share Worker (`/log`). No photos, names or marks. The maker sees them at `/stats?k=ADMIN_KEY`. Teachers can turn this off in Settings.
+
 **Results**
 - Rank list with marks, %, correct, wrong, blank, double filled and questions to check.
 - *Questions most students got wrong.*
