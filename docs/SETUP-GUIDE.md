@@ -148,7 +148,7 @@ Free seemayein: Cloudflare KV 1 GB storage, 1000 writes/din. Google Drive 15 GB.
 
 ---
 
-## 7. Kuch tootе to (troubleshooting)
+## 7. Kuch toote to (troubleshooting)
 
 | Dikkat | Wajah | Kya karein |
 |---|---|---|
