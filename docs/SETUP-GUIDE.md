@@ -61,7 +61,12 @@ Ye sab **Cloudflare account B → Workers & Pages → omr-share → Settings →
 |---|---|---|
 | `DRIVE_URL` | Apps Script ka "Web app URL" (`https://script.google.com/macros/s/…/exec`) | Apps Script → Deploy → Manage deployments |
 | `DRIVE_KEY` | Drive script ka password | Apps Script code ki line 7: `const KEY = '…'` mein **bilkul wahi** |
-| `ADMIN_KEY` | Report page ka password | Aapne khud chuna |
+| `ADMIN_KEY` | Report page ka password (Manager view bhi isi se khulta hai) | Aapne khud chuna |
+| `RZP_KEY_SECRET` | Razorpay ka **Key Secret** (payment ke liye) | Razorpay Dashboard → Account & Settings → API Keys. Secret sirf banate waqt dikhta hai |
+| `RZP_WEBHOOK_SECRET` | Razorpay webhook ka password (backup: app beech mein band ho jaye tab bhi Pro chalu ho) | Aapne khud chuna, Razorpay webhook mein bhi wahi |
+| `RZP_KEY_ID` (sirf agar key badli) | Naya Key ID. Na ho to code wala `rzp_live_TwyNU2xqhwqTrt` chalta hai | Razorpay → API Keys |
+
+> Razorpay **Key ID** public hota hai (app mein dikhta hai), isliye code mein hai. **Key Secret kabhi bhi GitHub, chat ya app mein nahi.** Sirf yahan secret ke roop mein.
 
 Binding (secret nahi, par zaroori):
 
@@ -104,15 +109,15 @@ Problem reports page aisa dikhta hai:
 
 ### 5a. Website / app (account A)
 
-1. Naya `omr-checker-site.zip` laptop par **Extract All** kijiye. Isme **8 files** honi chahiye:
-   `index.html, manifest.webmanifest, sw.js, icon-192.png, icon-512.png, icon-maskable-512.png, about.jpg, README.md`
+1. Naya `omr-checker-site.zip` laptop par **Extract All** kijiye. Isme **9 files** honi chahiye:
+   `index.html, policy.html, manifest.webmanifest, sw.js, icon-192.png, icon-512.png, icon-maskable-512.png, about.jpg, README.md`
 2. Cloudflare **account A** → Workers & Pages → **omr-checker** → **Create deployment**.
-3. Saari 8 files ek saath daaliye → **Save and Deploy**.
+3. Saari 9 files ek saath daaliye → **Save and Deploy**.
 4. List mein sabse upar nayi line aa jayegi.
 
 ![Website deployments](images/cf-website-deployments.png)
 
-> Sirf `index.html` upload ki to app **install nahi hoga** ("This app cannot be installed"). Hamesha saari 8 files.
+> Sirf `index.html` upload ki to app **install nahi hoga** ("This app cannot be installed"). Hamesha saari 9 files.
 > App ka version: app → ⚙ Settings → sabse neeche (jaise `version 2026.12.12`).
 
 ### 5b. Worker ka code (account B)
@@ -182,9 +187,53 @@ Free seemayein: Cloudflare KV 1 GB storage, 1000 writes/din. Google Drive 15 GB.
 
 | File | Kya hai |
 |---|---|
-| `index.html` + `manifest.webmanifest`, `sw.js`, `icon-*.png`, `about.jpg` | Website (yahi 8 files Cloudflare A par jaati hain) |
+| `index.html` + `policy.html`, `manifest.webmanifest`, `sw.js`, `icon-*.png`, `about.jpg` | Website (yahi 9 files Cloudflare A par jaati hain) |
+| `policy.html` | Privacy, Terms, Refund, Contact (Razorpay ko website par chahiye) |
 | `src/app.html`, `src/engine.js` | Asli code (app aur OMR padhne wala engine) |
 | `src/build.py` | `python3 src/build.py` chalane par `index.html` banta hai |
 | `server/share-worker.js` | Cloudflare Worker (account B) ka code |
 | `server/drive-apps-script.gs` | Google Apps Script (account C) ka code |
 | `docs/SETUP-GUIDE.md` | Ye file |
+
+---
+
+## 10. Pro (paid) aur Vidya Kunj
+
+| | Vidya Kunj phones | Baaki coaching |
+|---|---|---|
+| Kitna | **Free** | ₹1,999 / 1 mahina, ₹19,990 / 12 mahine (coupon se kam) |
+| PDF credit | Poora: photo card + neeche maroon patti | Sirf neeche chhoti line: naam + email |
+| Excel Credits sheet | Photo wala card | Chhota: naam + email |
+| Google Drive mein copy | Haan | **Nahi** |
+| Counts / problem reports | Haan | Haan (sirf numbers) |
+
+- **1 payment = 1 phone.** Licence phone ke app ID se juda hai (Settings → Pro mein dikhta hai).
+- **Vidya Kunj kaise pehchana jata hai:** jo phone 14 Dec 2026 se pehle app chala chuke the (unka count Worker tak pahuncha tha), wo apne aap free. Naya Vidya Kunj phone: 📊 → Manager view → ⭐ Pro licences → us phone par **Free (Vidya Kunj)**.
+- **Khatam hone par:** purane results khulte rahte hain, sirf naya scan band. 5 din pehle Scan page par yaad dilata hai. Pehle renew kiya to naya time upar jud jata hai.
+- **Phone badla:** teacher Pro screen → *Already paid? Changed phone?* mein payment ID (`pay_…`) daale. 3 baar tak khud; uske baad aap Manager view se **Move to phone…**.
+- **Manager view → ⭐ Pro licences:** is mahine ki kamai, kul kamai, har phone ki licence (Free / +31 days / Stop Pro / Move), **coupons** (code, % off, kitni baar, kab tak), aur latest payments.
+
+### Pro chalu karne ke steps (ek baar)
+
+**Order zaroori hai: pehle Worker, phir website.** (Ulta hua to bhi koi block nahi hoga, par Pro tab tak band rahega.)
+
+1. **Worker (account B):** naya `server/share-worker.js` paste → Deploy (5b jaisa).
+2. **Secret:** omr-share → Settings → Variables and Secrets → Add → Type **Secret** → Name `RZP_KEY_SECRET` → Value = Razorpay ka Key Secret → Deploy.
+   - Secret yaad nahi? Razorpay → API Keys → **Regenerate**. Isse Key ID bhi badal jayega: naya Key ID ek **Text** variable `RZP_KEY_ID` mein daaliye.
+3. **Webhook (recommended):** Razorpay Dashboard → Account & Settings → **Webhooks → Add New Webhook**
+   - URL: `https://omr-share.ashraj77777.workers.dev/pay/hook`
+   - Secret: koi naya password banaiye
+   - Events: `payment.captured` aur `order.paid` → Create
+   - Wahi password Cloudflare mein secret `RZP_WEBHOOK_SECRET`.
+4. **Website (account A):** naya zip (9 files) upload (5a jaisa).
+5. **Razorpay website details:** Razorpay mein website `https://omr-checker-bzj.pages.dev` aur policy links `…/policy.html#privacy`, `#terms`, `#refund`, `#contact` daaliye (Razorpay inhe check karta hai).
+6. **Test (₹2):** Manager view → Coupons → code `TEST`, 99.9% off, max uses 1 → Save. Ek doosre phone par Pro → `TEST` → ₹2 pay. Pro chalu hona chahiye aur Manager view mein payment dikhna chahiye. Baad mein us phone par **Stop Pro** aur coupon **Delete**.
+
+### Kuch na chale to
+
+| Dikkat | Kya karein |
+|---|---|
+| Pro screen par "Payments are not set up yet" | `RZP_KEY_SECRET` secret omr-share mein nahi hai |
+| Payment hua par Pro chalu nahi | Teacher "Already paid?" mein payment ID daale. Ya Manager view → us phone par **+31 days** |
+| Vidya Kunj teacher ko Pro screen dikh rahi hai | Manager view → us phone par **Free (Vidya Kunj)**. Teacher ⚙ Settings → Pro → *Check again* |
+| Manager view mein "Pro details could not be loaded" | Worker purana hai: naya `share-worker.js` deploy kijiye |

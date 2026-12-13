@@ -10,6 +10,12 @@
 // GET  /usage?k=...      all phones together, for the manager view in the app (ADMIN_KEY)
 // POST /photo            a failed sheet's photo, sent by the teacher on purpose (kept 30 days)
 // GET  /stats?k=...      the maker's report page (secret ADMIN_KEY); /stats/photo/<key>?k=... shows a sent photo
+// Pro (paid) licences, one phone each. Secrets: RZP_KEY_SECRET (Razorpay key secret), optional RZP_WEBHOOK_SECRET.
+// POST /pay/order        {id, plan, coupon, name} -> Razorpay order;  POST /pay/verify {id, order, payment, signature}
+// POST /pay/hook         Razorpay webhook (payment.captured / order.paid), a backup when the app closed during payment
+// GET  /pay/quote        ?plan=&code= -> price after coupon
+// GET  /lic?id=          this phone's licence;  POST /lic/restore {id, payment} moves a paid licence to a new phone
+// GET  /pro?k=           manager: licences, payments, coupons;  POST /pro/grant, /pro/coupon, /pro/move (ADMIN_KEY)
 
 const DAYS = 180, MAX = 3 * 1024 * 1024;
 // Excel files already in Google Drive before this record started (counted on 12 Dec 2026): [day, file, students]
@@ -89,12 +95,197 @@ table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #eee;pad
 <h2>Phones</h2>${tbl(dev, 'Phone', 'Sheets')}
 <h2>App errors (latest 30)</h2>${js.length ? '<table><tr><th>When</th><th>Error</th><th>Version</th><th>Phone</th></tr>' + js.sort((a, b) => b.at - a.at).slice(0, 30).map(e => `<tr><td>${new Date(e.at + 5.5 * 3600e3).toISOString().slice(0, 16).replace('T', ' ')}</td><td>${esc(e.m)}</td><td>${esc(e.v || '')}</td><td>${esc(e.dev)}</td></tr>`).join('') + '</table>' : '<p>No app errors.</p>'}`;
 }
+
+// ---------- Pro licences ----------
+const RZP_KEY_ID = 'rzp_live_TwyNU2xqhwqTrt';                  // public key id (the secret is only in RZP_KEY_SECRET)
+const PLANS = { m: { amt: 199900, days: 31, name: '1 month' }, y: { amt: 1999000, days: 366, name: '12 months' } };
+// Phones that already used the app before Pro started are Vidya Kunj phones: free for ever.
+const VK_BEFORE = Date.parse('2026-12-14T00:00:00+05:30');
+const MAX_MOVES = 3;
+const pidOf = v => String(v || '').replace(/[^a-z0-9]/g, '').slice(0, 40);
+const jres = (req, o, status) => Response.json(o, { status: status || 200, headers: Object.assign({ 'Cache-Control': 'no-store' }, cors(req)) });
+const isAdmin = (env, url) => env.ADMIN_KEY && url.searchParams.get('k') === env.ADMIN_KEY;
+async function hmacHex(secret, msg) {
+  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const sig = await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(msg));
+  return [...new Uint8Array(sig)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+function sameStr(a, b) { a = String(a); b = String(b); if (a.length !== b.length) return false; let x = 0; for (let i = 0; i < a.length; i++) x |= a.charCodeAt(i) ^ b.charCodeAt(i); return x === 0; }
+async function getLic(env, pid) {
+  let lic = await env.RESULTS.get('lic:' + pid, { type: 'json' });
+  if (!lic) {
+    const ph = await env.RESULTS.get('phone:' + pid, { type: 'json' });
+    const cut = +(await env.RESULTS.get('meta:vkbefore')) || VK_BEFORE;
+    if (ph && ph.first && ph.first < cut) { lic = { kind: 'vk', since: Date.now(), auto: 1, name: ph.coaching || '' }; await env.RESULTS.put('lic:' + pid, JSON.stringify(lic)); }
+  }
+  return lic;
+}
+const licView = lic => { lic = lic || {}; const now = Date.now(); return { kind: lic.kind || 'none', plan: lic.plan || '', until: lic.until || 0, name: lic.name || '', active: lic.kind === 'vk' || (lic.kind === 'paid' && lic.until > now), now }; };
+async function couponOf(env, code, plan) {
+  code = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 20); if (!code) return { pct: 0, code: '' };
+  const c = await env.RESULTS.get('coupon:' + code, { type: 'json' });
+  if (!c || (c.until && c.until < Date.now()) || (c.max && (c.used || 0) >= c.max) || (c.plans && plan && !c.plans.includes(plan))) return { bad: true, code };
+  return { pct: c.pct, code };
+}
+const priceOf = (plan, pct) => Math.max(100, Math.round(PLANS[plan].amt * (100 - (pct || 0)) / 100));
+// Turn on (or extend) Pro after a verified payment. Safe to call twice for the same payment.
+async function grantPaid(env, ord, payment) {
+  const done = await env.RESULTS.get('paid:' + payment);
+  if (done) return getLic(env, done);
+  const pid = ord.pid, plan = PLANS[ord.plan] ? ord.plan : 'm', now = Date.now();
+  const lic = (await env.RESULTS.get('lic:' + pid, { type: 'json' })) || {};
+  const pays = (lic.pays || []).concat(payment).slice(-50);
+  let nl;
+  if (lic.kind === 'vk') nl = Object.assign({}, lic, { pays });
+  else { const base = lic.kind === 'paid' && lic.until > now ? lic.until : now; nl = { kind: 'paid', plan, until: base + PLANS[plan].days * 864e5, name: ord.name || lic.name || '', pays, moves: lic.moves || 0, since: lic.since || now }; }
+  await env.RESULTS.put('lic:' + pid, JSON.stringify(nl));
+  await env.RESULTS.put('paid:' + payment, pid);
+  await env.RESULTS.put(`pay:${now}:${payment}`, JSON.stringify({ pid, plan, amt: ord.amt, coupon: ord.coupon || '', name: ord.name || '', order: ord.order, at: now }));
+  if (ord.coupon) { const c = await env.RESULTS.get('coupon:' + ord.coupon, { type: 'json' }); if (c) { c.used = (c.used || 0) + 1; await env.RESULTS.put('coupon:' + ord.coupon, JSON.stringify(c)); } }
+  return nl;
+}
+async function listAll(env, prefix, max) {
+  const out = []; let cur;
+  for (let p = 0; p < 20; p++) {
+    const l = await env.RESULTS.list({ prefix, cursor: cur, limit: 1000 });
+    out.push(...l.keys.map(k => k.name)); if (l.list_complete || out.length >= (max || 1e9)) break; cur = l.cursor;
+  }
+  return out;
+}
+async function proRoutes(req, env, url, ctx) {
+  const P = url.pathname, okOrigin = ALLOW.includes(req.headers.get('Origin') || '');
+  const body = async () => { try { return JSON.parse(await req.text()); } catch (e) { return {}; } };
+
+  if (P === '/lic' && req.method === 'GET') {
+    const pid = pidOf(url.searchParams.get('id')); if (!pid) return jres(req, { error: 'bad id' }, 400);
+    return jres(req, licView(await getLic(env, pid)));
+  }
+  if (P === '/pay/quote' && req.method === 'GET') {
+    const plan = url.searchParams.get('plan'); if (!PLANS[plan]) return jres(req, { error: 'bad plan' }, 400);
+    const c = await couponOf(env, url.searchParams.get('code'), plan);
+    if (c.bad) return jres(req, { error: 'This coupon is not valid or has expired.' }, 404);
+    return jres(req, { plan, pct: c.pct, code: c.code, amount: priceOf(plan, c.pct), full: PLANS[plan].amt });
+  }
+  if (P === '/pay/order' && req.method === 'POST') {
+    if (!okOrigin) return new Response('Not allowed', { status: 403 });
+    if (!env.RZP_KEY_SECRET) return jres(req, { error: 'Payments are not set up yet. Please message on WhatsApp.' }, 503);
+    const d = await body(), pid = pidOf(d.id), plan = d.plan;
+    if (!pid || !PLANS[plan]) return jres(req, { error: 'bad request' }, 400);
+    const c = await couponOf(env, d.coupon, plan); if (c.bad) return jres(req, { error: 'This coupon is not valid or has expired.' }, 400);
+    const amt = priceOf(plan, c.pct), name = String(d.name || '').trim().slice(0, 60);
+    const keyId = env.RZP_KEY_ID || RZP_KEY_ID;
+    const r = await fetch('https://api.razorpay.com/v1/orders', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Basic ' + btoa(keyId + ':' + env.RZP_KEY_SECRET) },
+      body: JSON.stringify({ amount: amt, currency: 'INR', receipt: ('omr_' + pid).slice(0, 40), notes: { pid, plan, coupon: c.code, coaching: name } }) });
+    const o = await r.json().catch(() => ({}));
+    if (!r.ok || !o.id) return jres(req, { error: 'Could not start the payment. Try again in a minute.' }, 502);
+    await env.RESULTS.put('ord:' + o.id, JSON.stringify({ pid, plan, coupon: c.code, amt, name, order: o.id, at: Date.now() }), { expirationTtl: 30 * 86400 });
+    return jres(req, { order: o.id, amount: amt, key: keyId, plan: PLANS[plan].name });
+  }
+  if (P === '/pay/verify' && req.method === 'POST') {
+    if (!okOrigin) return new Response('Not allowed', { status: 403 });
+    if (!env.RZP_KEY_SECRET) return jres(req, { error: 'not set up' }, 503);
+    const d = await body(), pid = pidOf(d.id), order = String(d.order || ''), payment = String(d.payment || '');
+    const ord = await env.RESULTS.get('ord:' + order, { type: 'json' });
+    if (!ord || ord.pid !== pid) return jres(req, { error: 'Unknown order' }, 400);
+    const want = await hmacHex(env.RZP_KEY_SECRET, order + '|' + payment);
+    if (!sameStr(want, String(d.signature || ''))) return jres(req, { error: 'Payment could not be confirmed' }, 400);
+    return jres(req, licView(await grantPaid(env, ord, payment)));
+  }
+  if (P === '/pay/hook' && req.method === 'POST') {
+    if (!env.RZP_WEBHOOK_SECRET) return new Response('off', { status: 503 });
+    const raw = await req.text();
+    const want = await hmacHex(env.RZP_WEBHOOK_SECRET, raw);
+    if (!sameStr(want, req.headers.get('X-Razorpay-Signature') || '')) return new Response('bad signature', { status: 400 });
+    let e = {}; try { e = JSON.parse(raw); } catch (x) { }
+    const pay = e.payload && e.payload.payment && e.payload.payment.entity;
+    if (pay && pay.order_id && (e.event === 'payment.captured' || e.event === 'order.paid')) {
+      const ord = await env.RESULTS.get('ord:' + pay.order_id, { type: 'json' });
+      if (ord && pay.amount >= ord.amt) await grantPaid(env, ord, pay.id);
+    }
+    return new Response('ok');
+  }
+  if (P === '/lic/restore' && req.method === 'POST') {
+    if (!okOrigin) return new Response('Not allowed', { status: 403 });
+    const d = await body(), pid = pidOf(d.id), payment = String(d.payment || '').trim();
+    if (!pid || !/^pay_[A-Za-z0-9]{6,30}$/.test(payment)) return jres(req, { error: 'Type the payment ID exactly as in the Razorpay message (it starts with pay_).' }, 400);
+    const old = await env.RESULTS.get('paid:' + payment);
+    if (!old) return jres(req, { error: 'This payment ID was not found.' }, 404);
+    if (old === pid) return jres(req, licView(await getLic(env, pid)));
+    const lic = await env.RESULTS.get('lic:' + old, { type: 'json' });
+    if (!lic || lic.kind === 'none') return jres(req, { error: 'This licence was already moved. Please message on WhatsApp.' }, 409);
+    if ((lic.moves || 0) >= MAX_MOVES) return jres(req, { error: 'This licence has been moved too many times. Please message on WhatsApp.' }, 409);
+    return jres(req, licView(await moveLic(env, old, pid, lic)));
+  }
+
+  // ----- manager -----
+  if (P === '/pro' && req.method === 'GET') {
+    if (!isAdmin(env, url)) return new Response('Not allowed', { status: 403, headers: cors(req) });
+    const lk = await listAll(env, 'lic:');
+    const lv = await Promise.all(lk.map(k => env.RESULTS.get(k, { type: 'json' })));
+    const lics = [];
+    for (let i = 0; i < lk.length; i++) {
+      const id = lk[i].slice(4), l = lv[i]; if (!l || l.kind === 'none') continue;
+      const [ph, nick] = await Promise.all([env.RESULTS.get('phone:' + id, { type: 'json' }), env.RESULTS.get('name:' + id)]);
+      lics.push(Object.assign(licView(l), { id, moves: l.moves || 0, since: l.since || 0, auto: !!l.auto, model: ph ? (ph.model || ph.os || '') : '', coaching: (ph && ph.coaching) || '', nick: nick || '', last: ph ? ph.last : 0 }));
+    }
+    const pk = (await listAll(env, 'pay:')).sort().reverse().slice(0, 300);
+    const pays = (await Promise.all(pk.map(k => env.RESULTS.get(k, { type: 'json' })))).filter(Boolean).map((p, i) => Object.assign(p, { payment: pk[i].split(':')[2] }));
+    const ck = await listAll(env, 'coupon:');
+    const coupons = (await Promise.all(ck.map(k => env.RESULTS.get(k, { type: 'json' })))).map((c, i) => Object.assign(c || {}, { code: ck[i].slice(7) }));
+    return jres(req, { lics, pays, coupons, plans: PLANS, payments: !!env.RZP_KEY_SECRET, hook: !!env.RZP_WEBHOOK_SECRET });
+  }
+  if (P === '/pro/grant' && req.method === 'POST') {
+    if (!isAdmin(env, url)) return new Response('Not allowed', { status: 403, headers: cors(req) });
+    const d = await body(), pid = pidOf(d.id); if (!pid) return jres(req, { error: 'bad id' }, 400);
+    const lic = (await env.RESULTS.get('lic:' + pid, { type: 'json' })) || {}, now = Date.now();
+    let nl;
+    if (d.kind === 'vk') nl = Object.assign({}, lic, { kind: 'vk', since: lic.since || now, auto: 0 });
+    else if (d.kind === 'none') nl = Object.assign({}, lic, { kind: 'none', until: 0 });
+    else if (d.kind === 'days') { const n = Math.max(-400, Math.min(800, Math.round(+d.days || 0))); const base = lic.kind === 'paid' && lic.until > now ? lic.until : now; nl = Object.assign({}, lic, { kind: 'paid', plan: lic.plan || 'gift', until: base + n * 864e5, since: lic.since || now }); }
+    else return jres(req, { error: 'bad kind' }, 400);
+    if (d.name !== undefined) nl.name = String(d.name).slice(0, 60);
+    await env.RESULTS.put('lic:' + pid, JSON.stringify(nl));
+    return jres(req, licView(nl));
+  }
+  if (P === '/pro/move' && req.method === 'POST') {
+    if (!isAdmin(env, url)) return new Response('Not allowed', { status: 403, headers: cors(req) });
+    const d = await body(), from = pidOf(d.from), to = pidOf(d.to);
+    if (!from || !to || from === to) return jres(req, { error: 'bad ids' }, 400);
+    const lic = await env.RESULTS.get('lic:' + from, { type: 'json' }); if (!lic || lic.kind === 'none') return jres(req, { error: 'no licence' }, 404);
+    return jres(req, licView(await moveLic(env, from, to, lic, true)));
+  }
+  if (P === '/pro/coupon' && req.method === 'POST') {
+    if (!isAdmin(env, url)) return new Response('Not allowed', { status: 403, headers: cors(req) });
+    const d = await body(), code = String(d.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 20);
+    if (!code) return jres(req, { error: 'Give a coupon code' }, 400);
+    if (d.del) { await env.RESULTS.delete('coupon:' + code); return jres(req, { ok: true }); }
+    const pct = Math.round(+d.pct * 10) / 10; if (!(pct > 0 && pct < 100)) return jres(req, { error: 'Discount must be between 1 and 99 %' }, 400);
+    const old = (await env.RESULTS.get('coupon:' + code, { type: 'json' })) || {};
+    const c = { pct, max: Math.max(0, Math.round(+d.max || 0)), until: +d.until || 0, used: old.used || 0, at: old.at || Date.now() };
+    if (Array.isArray(d.plans) && d.plans.length) c.plans = d.plans.filter(p => PLANS[p]);
+    await env.RESULTS.put('coupon:' + code, JSON.stringify(c));
+    return jres(req, Object.assign({ code }, c));
+  }
+  return null;
+}
+async function moveLic(env, from, to, lic, byManager) {
+  const target = (await env.RESULTS.get('lic:' + to, { type: 'json' })) || {};
+  const now = Date.now(); let nl = Object.assign({}, lic, { moves: (lic.moves || 0) + (byManager ? 0 : 1), movedAt: now });
+  // a phone that already has paid days left keeps them on top
+  if (lic.kind === 'paid' && target.kind === 'paid' && target.until > now) nl.until = lic.until + (target.until - now);
+  if (target.kind === 'vk') nl = target;
+  await env.RESULTS.put('lic:' + to, JSON.stringify(nl));
+  await env.RESULTS.put('lic:' + from, JSON.stringify({ kind: 'none', movedTo: to, at: now }));
+  for (const p of lic.pays || []) await env.RESULTS.put('paid:' + p, to);
+  return nl;
+}
 const id = () => { const a = crypto.getRandomValues(new Uint8Array(12)); return [...a].map(b => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join(''); };
 
 export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors(req) });
+    if (/^\/(lic|pay|pro)(\/|$)/.test(url.pathname)) { const r = await proRoutes(req, env, url, ctx); if (r) return r; }
 
     if (req.method === 'POST' && url.pathname === '/drive') {
       const o = req.headers.get('Origin') || '';
@@ -145,7 +336,7 @@ export default {
       for (const k in days) { if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || ++n > 400) continue; const v = Math.max(0, Math.min(100000, Math.round(+days[k] || 0))); await env.RESULTS.put(`use:${pid}:${k}`, String(v)); }
       const old = (await env.RESULTS.get('phone:' + pid, { type: 'json' })) || {};
       const dv = d.dev || {};
-      await env.RESULTS.put('phone:' + pid, JSON.stringify({ id: pid, model: String(dv.model || '').slice(0, 40), os: String(dv.os || '').slice(0, 30), kind: String(dv.kind || '').slice(0, 20), app: String(dv.app || '').slice(0, 12), mem: +dv.mem || 0, coaching: String(d.coaching || '').slice(0, 60), tests: Math.round(+d.tests || 0), v: String(d.v || '').slice(0, 20), first: old.first || Math.min(+d.since || Date.now(), Date.now()), last: Date.now(), country: (req.cf && req.cf.country) || '' }));
+      await env.RESULTS.put('phone:' + pid, JSON.stringify({ id: pid, model: String(dv.model || '').slice(0, 40), os: String(dv.os || '').slice(0, 30), kind: String(dv.kind || '').slice(0, 20), app: String(dv.app || '').slice(0, 12), mem: +dv.mem || 0, coaching: String(d.coaching || '').slice(0, 60), tests: Math.round(+d.tests || 0), v: String(d.v || '').slice(0, 20), first: old.first || Date.now(), last: Date.now(), country: (req.cf && req.cf.country) || '' }));
       return new Response('{"ok":true}', { headers: Object.assign({ 'Content-Type': 'application/json' }, cors(req)) });
     }
 
