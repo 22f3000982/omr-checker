@@ -184,6 +184,25 @@ footer.credit a{color:var(--mute)}
 .ph{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px;background:var(--bg)}.ph.me{border-color:var(--print)}
 .phh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.phh .phn{flex:1;font-size:17px}.ph .hint{margin:3px 0 0}
 .phs{display:flex;gap:14px;flex-wrap:wrap;margin-top:4px;font-size:15px}.phs b{color:var(--print)}
+.pro-bg{position:fixed;inset:0;background:rgba(20,10,14,.55);z-index:60;display:flex;align-items:flex-end;justify-content:center;padding:0}
+.pro-bg[hidden]{display:none}
+.pro-box{background:var(--bg);width:100%;max-width:520px;max-height:94vh;overflow:auto;border-radius:20px 20px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));position:relative}
+@media (min-width:640px){.pro-bg{align-items:center}.pro-box{border-radius:20px}}
+.pro-box h2{margin:0 0 4px;font-size:23px;color:var(--print)}
+.pro-x{position:absolute;right:10px;top:10px;border:0;background:none;font-size:22px;color:var(--mute);cursor:pointer;padding:6px 10px}
+.plans{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.plan{position:relative;border:2px solid var(--line);border-radius:14px;background:var(--bg);padding:16px 8px 12px;text-align:center;cursor:pointer;color:var(--ink);font:inherit}
+.plan b{display:block;font-size:24px}.plan span{font-size:14px;color:var(--mute)}
+.plan em{position:absolute;top:-11px;left:50%;transform:translateX(-50%);background:#1D6F42;color:#fff;font-style:normal;font-size:12px;padding:2px 9px;border-radius:20px;white-space:nowrap}
+.plan.on{border-color:var(--print);background:var(--printSoft)}
+.plan s{display:block;font-size:13px;color:var(--mute)}
+.btn.wa{background:#1fa855;color:#fff;border-color:#1fa855}
+.prolinks{text-align:center;font-size:13px;margin:10px 0 0}.prolinks a{color:var(--mute)}
+#proBar{display:none;align-items:center;gap:10px;flex-wrap:wrap;border-color:var(--print)}#proBar span{flex:1;min-width:180px}
+.lic{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px}.lic .phh .phn{font-size:16px}
+.lic .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.badge{font-size:12px;padding:2px 8px;border-radius:20px;background:#eee;color:#333}.badge.vk{background:#E2EFDA;color:#1D6F42}.badge.paid{background:#f7eef1;color:var(--print)}.badge.end{background:#FFC7CE;color:#9C0006}
+.cpn{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 </style>
 </head>
 <body>
@@ -274,6 +293,12 @@ footer.credit a{color:var(--mute)}
 <section class="view" id="v-settings">
   <h2 style="font-size:24px;margin:6px 0 4px">⚙ Settings</h2>
   <p class="hint" style="margin-top:0">These settings are for the whole app, not for one test.</p>
+  <div class="card mt" id="proCard" style="display:none">
+    <h2 class="sec" style="margin-top:0">⭐ OMR Checker Pro</h2>
+    <p id="proState" style="margin:0"></p>
+    <p class="hint" id="proPayId" style="margin:6px 0 0"></p>
+    <div class="row mt" style="gap:8px;flex-wrap:wrap"><button class="btn small pri" id="proOpen">Get Pro</button><button class="btn small ghost" id="proRefresh">Check again</button></div>
+  </div>
   <div class="card mt" id="aiCard" style="display:none">
     <h2 class="sec">Read student names automatically (optional)</h2>
     <p class="hint" style="margin:0 0 8px">Paste a Google Gemini API key and the site reads the handwritten name on every sheet. Without a key you type names yourself. The key is saved only on this phone.</p>
@@ -311,12 +336,18 @@ footer.credit a{color:var(--mute)}
   </div>
   <div class="card mt" id="coachCard">
     <h2 class="sec" style="margin-top:0">Coaching / school name (optional)</h2>
-    <input id="coachName" class="namein" maxlength="60" placeholder="e.g. Vidya Kunj">
-    <p class="hint" style="margin:6px 0 0">Shown only to the coaching's manager, next to this phone's count of sheets checked.</p>
+    <input id="coachName" class="namein" maxlength="60" placeholder="Your coaching or school name">
+    <p class="hint" style="margin:6px 0 0">Shown to the app maker with this phone's Pro licence and its count of sheets checked. Not printed on results.</p>
   </div>
   <div class="card mt" id="repCard">
     <h2 class="sec" style="margin-top:0">Problem reports</h2>
     <label style="display:flex;gap:10px;align-items:flex-start;cursor:pointer"><input type="checkbox" id="repOn" style="width:22px;height:22px;margin-top:2px"><span>Send anonymous problem reports<br><span class="hint">When a sheet can't be read or the app hits an error, a short note goes to the app's maker: the kind of problem, how long checking took, the app version, the phone model and a random app number. No photos, no student names, no marks.<br>The number of sheets checked per day is always counted (numbers only), for the usage record.</span></span></label>
+  </div>
+  <div class="card mt" id="helpCard">
+    <h2 class="sec" style="margin-top:0">Help</h2>
+    <p class="hint" style="margin-top:0">A question, or a sheet that doesn't read well? Send a message.</p>
+    <div class="row" style="gap:8px;flex-wrap:wrap"><a class="btn small wa wa-link" href="#" target="_blank" rel="noopener">💬 WhatsApp</a><a class="btn small ghost" href="mailto:ashraj77777@gmail.com">✉ Email</a></div>
+    <p class="prolinks" style="text-align:left"><a class="pol" data-p="privacy" href="#" target="_blank" rel="noopener">Privacy policy</a> · <a class="pol" data-p="terms" href="#" target="_blank" rel="noopener">Terms</a> · <a class="pol" data-p="refund" href="#" target="_blank" rel="noopener">Refund policy</a> · <a class="pol" data-p="contact" href="#" target="_blank" rel="noopener">Contact</a></p>
   </div>
   <p class="hint mt2" style="text-align:center" id="verLine"></p>
   <a class="btn pri full mt2" href="#key">← Back to the test</a>
@@ -345,6 +376,7 @@ footer.credit a{color:var(--mute)}
     <h2 class="sec" id="scanTitle">Scan sheets</h2>
     <p class="hint" style="margin:0 0 12px">Each sheet is checked against the answer key of this test.</p>
     <div id="keyWarn" class="card warn" style="display:none"></div>
+    <div id="proBar" class="card mt" style="margin-top:0;margin-bottom:12px"><span id="proBarTxt"></span><button class="btn small pri" id="proBarBtn">Get Pro</button></div>
     <div class="drop">
       <label><span class="ic" aria-hidden="true">📷</span>Scan one sheet<small>Opens the camera. Result in seconds.</small><input type="file" id="camIn" accept="image/*" capture="environment"></label>
       <label><span class="ic" aria-hidden="true">🖼️</span>Upload many sheets<small>Choose 10–50 photos from the gallery.</small><input type="file" id="galIn" accept="image/*" multiple></label>
@@ -388,7 +420,7 @@ footer.credit a{color:var(--mute)}
   </div>
   <div class="card mt2">
     <h2 class="sec">About OMR Checker</h2>
-    <p style="margin:6px 0 0">OMR Checker is a free tool that checks OMR answer sheets from ordinary phone photos. I built it for my own classes at Vidya Kunj, so that checking a stack of mock tests takes minutes instead of hours, and so every student gets a clear result: marks, rank and exactly which questions went wrong.</p>
+    <p style="margin:6px 0 0">OMR Checker checks OMR answer sheets from ordinary phone photos. I built it for my own classes at Vidya Kunj, so that checking a stack of mock tests takes minutes instead of hours, and so every student gets a clear result: marks, rank and exactly which questions went wrong.</p>
   </div>
   <h2 class="sec mt2">What it does</h2>
   <div class="feat">
@@ -401,9 +433,10 @@ footer.credit a{color:var(--mute)}
   </div>
   <div class="card mt2">
     <h2 class="sec">Your data</h2>
-    <p class="hint" style="margin:6px 0 0">Answer keys, photos and results are stored only on this phone. Nothing is uploaded to any server. If you add a Gemini key, only the top part of each sheet (where the name is written) is sent to Google to read the name.</p>
+    <p class="hint" style="margin:6px 0 0">Answer keys, photos and results are stored on this phone, and sheets are checked on this phone. If you add a Gemini key, only the top part of each sheet (where the name is written) is sent to Google to read the name. When a PDF gets the "Open full result" button, a student copy of the Excel (no answer key) is kept online for 180 days. The app also sends counts of sheets checked and anonymous problem reports, with no photos, names or marks. Payments are handled by Razorpay. <a class="pol" data-p="privacy" href="#" target="_blank" rel="noopener">Privacy policy</a></p>
   </div>
-  <p class="hint mt2" style="text-align:center">Feedback or a sheet that doesn't read well? Write to <a href="mailto:ashraj77777@gmail.com">ashraj77777@gmail.com</a>.</p>
+  <div class="row mt2" style="justify-content:center;gap:8px;flex-wrap:wrap"><a class="btn small wa wa-link" href="#" target="_blank" rel="noopener">💬 Ask on WhatsApp</a><a class="btn small ghost" href="mailto:ashraj77777@gmail.com">✉ ashraj77777@gmail.com</a></div>
+  <p class="prolinks"><a class="pol" data-p="privacy" href="#" target="_blank" rel="noopener">Privacy</a> · <a class="pol" data-p="terms" href="#" target="_blank" rel="noopener">Terms</a> · <a class="pol" data-p="refund" href="#" target="_blank" rel="noopener">Refund</a> · <a class="pol" data-p="contact" href="#" target="_blank" rel="noopener">Contact</a></p>
 </section>
 
 <!-- 3. RESULTS -->
@@ -424,7 +457,7 @@ footer.credit a{color:var(--mute)}
   <div class="mt2"><button class="btn ghost" id="clearRes">Delete all results of this test</button></div>
 </section>
 <div class="mt2"></div>
-<footer class="credit">Created by <b>Ashish Maurya</b> · Physics Teacher, Vidya Kunj</footer>
+<footer class="credit" id="appFoot">Created by <b>Ashish Maurya</b> · Physics Teacher, Vidya Kunj</footer>
 </main>
 
 <nav class="tabs">
@@ -432,6 +465,29 @@ footer.credit a{color:var(--mute)}
   <a href="#check" data-t="check"><b>◉</b>2. Scan sheets</a>
   <a href="#report" data-t="report"><b>☰</b>3. Results</a>
 </nav>
+<div class="pro-bg" id="proSheet" hidden>
+  <div class="pro-box" role="dialog" aria-modal="true" aria-labelledby="proTtl">
+    <button class="pro-x" id="proClose" aria-label="Close">✕</button>
+    <h2 id="proTtl">⭐ OMR Checker Pro</h2>
+    <p class="hint" id="proSub" style="margin:0">Check unlimited OMR sheets on this phone: marks, ranks, colour Excel and PDF.</p>
+    <div class="plans">
+      <button class="plan on" data-plan="m"><s id="proWasM"></s><b id="proAmtM">₹1,999</b><span>1 month</span></button>
+      <button class="plan" data-plan="y"><em>2 months free</em><s id="proWasY"></s><b id="proAmtY">₹19,990</b><span>12 months</span></button>
+    </div>
+    <label class="f">Coaching / school name<input id="proName" class="namein" maxlength="60" placeholder="Your coaching name"></label>
+    <div class="row mt" style="gap:8px"><input id="proCoupon" class="namein" placeholder="Coupon code (optional)" autocomplete="off" style="flex:1;text-transform:uppercase"><button class="btn small" id="proApply">Apply</button></div>
+    <p class="hint" id="proCpMsg" style="margin:4px 0 0"></p>
+    <button class="btn pri full mt" id="proPay">Pay ₹1,999</button>
+    <p class="hint" style="margin:8px 0 0">UPI, card or net banking through Razorpay. Pro starts as soon as the payment is done. One payment works on one phone. Your old results always stay open.</p>
+    <details class="mt"><summary>Already paid? Changed phone?</summary>
+      <p class="hint" style="margin:6px 0">Type the payment ID from the Razorpay SMS or email (it starts with <b>pay_</b>). Pro moves to this phone.</p>
+      <div class="row" style="gap:8px"><input id="proRestoreId" class="namein" placeholder="pay_…" autocomplete="off" style="flex:1"><button class="btn small" id="proRestore">Restore</button></div>
+    </details>
+    <p class="hint" style="margin:10px 0 0">This phone's ID: <b id="proPid"></b></p>
+    <div class="row mt" style="gap:8px;flex-wrap:wrap"><a class="btn small wa wa-link" href="#" target="_blank" rel="noopener">💬 Questions? WhatsApp</a></div>
+    <p class="prolinks"><a class="pol" data-p="privacy" href="#" target="_blank" rel="noopener">Privacy</a> · <a class="pol" data-p="terms" href="#" target="_blank" rel="noopener">Terms</a> · <a class="pol" data-p="refund" href="#" target="_blank" rel="noopener">Refund</a> · <a class="pol" data-p="contact" href="#" target="_blank" rel="noopener">Contact</a></p>
+  </div>
+</div>
 <div class="toast" id="toast" role="status"></div>
 <textarea id="copyArea" aria-hidden="true" style="position:absolute;left:-9999px;top:0;width:1px;height:1px"></textarea>
 
@@ -1236,8 +1292,8 @@ const show = () => {
   document.querySelectorAll('section.view').forEach(s => s.classList.toggle('on', s.id === 'v-' + v));
   document.querySelectorAll('nav.tabs a').forEach(a => a.classList.toggle('on', a.dataset.t === v));
   if (v === 'report') { renderReport(); maybePop(); }
-  if (v === 'check') { closeDetail(); renderSheets(); }
-  if (v === 'settings') { renderTests(); $('#repOn').checked = S.reports !== false; $('#coachName').value = S.coaching || ''; }
+  if (v === 'check') { closeDetail(); renderSheets(); renderPro(); }
+  if (v === 'settings') { renderPro(); checkLic(); renderTests(); $('#repOn').checked = S.reports !== false; $('#coachName').value = S.coaching || ''; }
   if (v === 'stats') renderStats();
 };
 addEventListener('hashchange', () => { show(); scrollTo(0, 0); });
@@ -1475,6 +1531,7 @@ const queue = []; let busy = false, done = 0, total = 0;
 // phones (Android gallery / Google Photos) only lend the page a picked file for a short time.
 let importing = Promise.resolve();
 function addFiles(files, inputEl) {
+  if (!proOk()) { if (inputEl) inputEl.value = ''; openPro(); return; }
   const t = T();
   if (!t.key.slice(0, t.n).some(Boolean)) { toast('Fill the answer key first (step 1).'); location.hash = '#key'; if (inputEl) inputEl.value = ''; return; }
   const tid = t.id;
@@ -1541,7 +1598,10 @@ async function shrinkPending() {
     }
   } finally { shrinking = false; }
 }
-for (const id of ['#camIn', '#galIn', '#plainIn']) $(id).addEventListener('change', e => addFiles(e.target.files, e.target));
+for (const id of ['#camIn', '#galIn', '#plainIn']) {
+  $(id).addEventListener('click', e => { if (!proOk()) { e.preventDefault(); openPro(); } });
+  $(id).addEventListener('change', e => addFiles(e.target.files, e.target));
+}
 const MAX_SIDE = 2400;
 // Read width/height (and EXIF rotation) from the file header without decoding the photo
 async function readDims(file) {
@@ -2319,12 +2379,14 @@ $('#pdfBtn').addEventListener('click', async () => {
   const per1 = Math.floor((H - TOP1 - HH - BOT - 150) / RH), per = Math.floor((H - TOP - HH - BOT) / RH);
   const pages = []; let i = 0; pages.push(rs.slice(0, per1)); i = per1; while (i < rs.length) { pages.push(rs.slice(i, i + per)); i += per; }
   // creator card on the last page (on a page of its own when the last page is full)
+  // Vidya Kunj: full creator card + footer band. Other coachings: only a small credit line at the bottom.
+  const full = isVK();
   const BTN = link ? 120 : 0;
-  const CARD = 250, lastEnd = (pages.length === 1 ? TOP1 + 150 : TOP) + HH + pages[pages.length - 1].length * RH;
-  const cardOwn = lastEnd + 50 + BTN + CARD > H - BOT, nPages = pages.length + (cardOwn ? 1 : 0);
+  const CARD = full ? 250 : 0, lastEnd = (pages.length === 1 ? TOP1 + 150 : TOP) + HH + pages[pages.length - 1].length * RH;
+  const cardOwn = BTN + CARD > 0 && lastEnd + 50 + BTN + CARD > H - BOT, nPages = pages.length + (cardOwn ? 1 : 0);
   let linkBox = null;
   if (cardOwn) pages.push(null);
-  let photo = null; if (OWNER_PHOTO) { try { photo = new Image(); photo.src = OWNER_PHOTO; await photo.decode(); } catch (e) { photo = null; } }
+  let photo = null; if (OWNER_PHOTO && full) { try { photo = new Image(); photo.src = OWNER_PHOTO; await photo.decode(); } catch (e) { photo = null; } }
   const circ = (x, img, cx, cy, r, ring, ringW) => { x.save(); x.fillStyle = ring; x.beginPath(); x.arc(cx, cy, r + ringW, 0, Math.PI * 2); x.fill(); x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.clip(); x.drawImage(img, cx - r, cy - r, 2 * r, 2 * r); x.restore(); };
   const sc = rs.map(r => r.score), avg = sc.reduce((a, b) => a + b, 0) / sc.length;
   const pctCol = p => p >= 75 ? ['#C6EFCE', '#006100'] : p >= 40 ? ['#FFEB9C', '#9C5700'] : ['#FFC7CE', '#9C0006'];
@@ -2391,6 +2453,7 @@ $('#pdfBtn').addEventListener('click', async () => {
         linkBox = [bx, by, bw, bh]; y += BTN;
       }
       const cy0 = y + 50, cw = W - 2 * M;
+      if (full) {
       x.fillStyle = '#F7EEF1'; roundRect(x, M, cy0, cw, CARD, 22); x.fill();
       x.fillStyle = '#9b1d43'; roundRect(x, M, cy0, 12, CARD, 6); x.fill();
       const pr = 82, pcx = M + 60 + pr, pcy = cy0 + CARD / 2;
@@ -2402,9 +2465,16 @@ $('#pdfBtn').addEventListener('click', async () => {
       x.fillStyle = '#9b1d43'; x.font = `bold 25px ${F}`; x.fillText('Physics Teacher  ·  Vidya Kunj', tx, cy0 + 150);
       x.fillStyle = '#6D6466'; x.font = `21px ${F}`; x.fillText('B.S. in Data Science & Programming, IIT Madras', tx, cy0 + 184);
       x.fillStyle = '#1F4E9E'; x.font = `bold 21px ${F}`; x.fillText('✉  ashraj77777@gmail.com      🌐  MauryaHub.in', tx, cy0 + 222);
+      }
     }
     // footer band on every page
     x.textBaseline = 'middle'; const fy = H - 92, fh = 56;
+    if (!full) {
+      x.strokeStyle = '#E6DDE0'; x.lineWidth = 2; x.beginPath(); x.moveTo(M, fy + 8); x.lineTo(W - M, fy + 8); x.stroke();
+      x.textAlign = 'left'; x.fillStyle = '#8A8285'; x.font = `19px ${F}`;
+      x.fillText('Made with OMR Checker  ·  by Ashish Maurya  ·  ashraj77777@gmail.com', M, fy + 36);
+      x.textAlign = 'right'; x.fillText(`Page ${p + 1} of ${nPages}`, W - M, fy + 36);
+    } else {
     x.fillStyle = '#9b1d43'; roundRect(x, M, fy, W - 2 * M, fh, 14); x.fill();
     if (photo) circ(x, photo, M + 34, fy + fh / 2, 19, '#fff', 3);
     x.textAlign = 'left'; x.fillStyle = '#fff'; x.font = `bold 21px ${F}`;
@@ -2412,6 +2482,7 @@ $('#pdfBtn').addEventListener('click', async () => {
     const nw = x.measureText('Ashish Maurya').width; x.font = `20px ${F}`; x.fillStyle = '#F6D6E0';
     x.fillText('  ·  Physics Teacher, Vidya Kunj  ·  Made with OMR Checker', fx + nw, fy + fh / 2);
     x.textAlign = 'right'; x.fillStyle = '#fff'; x.font = `bold 20px ${F}`; x.fillText(`Page ${p + 1} of ${nPages}`, W - M - 22, fy + fh / 2);
+    }
     if (p) pdf.addPage();
     pdf.addImage(c.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, pw, ph, undefined, 'FAST');
     if (p === pages.length - 1 && link && linkBox) pdf.link(linkBox[0] * pw / W, linkBox[1] * ph / H, linkBox[2] * pw / W, linkBox[3] * ph / H, { url: link });
@@ -2433,7 +2504,7 @@ $('#xlsxBtn').addEventListener('click', async () => {
 // Every downloaded Excel and PDF is also saved to the coaching's Google Drive (through the share Worker).
 // Folders: OMR Checker Results / Month Year / Date. The same test saved again on the same day replaces its file.
 function toDrive(name, blob, mime, tag, again, count) {
-  if (!STANDALONE) return;
+  if (!STANDALONE || !isVK()) return;     // only Vidya Kunj results go to the manager's Drive
   fetch(SHARE_URL + '/drive', { method: 'POST', body: blob, headers: { 'X-Name': encodeURIComponent(name), 'X-Tag': tag, 'X-Mime': mime, 'X-Count': String(count || 0) } })
     .then(r => { if (!r.ok && r.status !== 503 && !again) setTimeout(() => toDrive(name, blob, mime, tag, true, count), 30000); })
     .catch(() => { if (!again) setTimeout(() => toDrive(name, blob, mime, tag, true, count), 30000); });
@@ -2561,7 +2632,13 @@ async function makeXlsx(t, student) {
   paint(1, 2, 3, MAROON); merge(1, 1, 3);
   put(2, 1, '  Marks, ranks and question analysis from photos of OMR sheets', { font: font({ sz: 10, italic: true, color: { rgb: 'FFFFFF' } }), fill: fill('B8436A'), alignment: { vertical: 'center' } });
   paint(2, 2, 3, 'B8436A'); merge(2, 1, 3);
-  // profile card (rows 4–11): photo in column B, details in C:D
+  // profile card (rows 4–11): photo in column B, details in C:D. Only on Vidya Kunj phones; others get one small line.
+  const full = isVK();
+  if (!full) {
+    put(4, 1, 'Made by Ashish Maurya', { font: font({ sz: 11, bold: true, color: { rgb: '6D6466' } }), alignment: { vertical: 'center', indent: 1 } });
+    put(5, 1, 'ashraj77777@gmail.com', { font: font({ sz: 10, color: { rgb: '1F4E9E' }, underline: true }), alignment: { vertical: 'center', indent: 1 } }, 'mailto:ashraj77777@gmail.com');
+    merge(4, 1, 3); merge(5, 1, 3);
+  } else {
   for (let r = 4; r <= 11; r++) paint(r, 1, 3, SOFT);
   const card = (r, v, sty, link) => { put(r, 2, v, Object.assign({ fill: fill(SOFT), alignment: { vertical: 'center', horizontal: 'left', indent: 1 } }, sty), link); paint(r, 3, 3, SOFT); merge(r, 2, 3); };
   card(4, 'CREATED BY', { font: font({ sz: 9, bold: true, color: { rgb: 'B8436A' } }) });
@@ -2574,6 +2651,7 @@ async function makeXlsx(t, student) {
   };
   linkRow(9, '✉  Email', 'ashraj77777@gmail.com', 'mailto:ashraj77777@gmail.com');
   linkRow(10, '🌐  Also built', 'MauryaHub.in', 'https://mauryahub.in');
+  }
   // about this report
   put(13, 1, '  About this report', { font: font({ sz: 12, bold: true, color: { rgb: 'FFFFFF' } }), fill: fill(NAVY), alignment: { vertical: 'center' } });
   paint(13, 2, 3, NAVY); merge(13, 1, 3);
@@ -2588,16 +2666,16 @@ async function makeXlsx(t, student) {
   put(20, 1, 'Made with OMR Checker. Questions or feedback: ashraj77777@gmail.com', { font: font({ sz: 9, italic: true, color: { rgb: '8A8285' } }), alignment: { horizontal: 'center' } });
   merge(20, 1, 3);
   ws4['!ref'] = 'A1:D21'; ws4['!merges'] = M4; ws4['!cols'] = [{ wch: 2 }, { wch: 24 }, { wch: 16 }, { wch: 40 }];
-  ws4['!rows'] = [{ hpt: 8 }, { hpt: 40 }, { hpt: 22 }, { hpt: 10 }, { hpt: 22 }, { hpt: 36 }, { hpt: 24 }, { hpt: 20 }, { hpt: 10 }, { hpt: 22 }, { hpt: 22 }, { hpt: 22 }, { hpt: 14 }, { hpt: 26 }, { hpt: 24 }, { hpt: 24 }, { hpt: 34 }, { hpt: 24 }, { hpt: 24 }, { hpt: 10 }, { hpt: 20 }];
+  ws4['!rows'] = !full ? [{ hpt: 8 }, { hpt: 40 }, { hpt: 22 }, { hpt: 10 }, { hpt: 20 }, { hpt: 20 }, { hpt: 4 }, { hpt: 4 }, { hpt: 4 }, { hpt: 4 }, { hpt: 4 }, { hpt: 4 }, { hpt: 14 }, { hpt: 26 }, { hpt: 24 }, { hpt: 24 }, { hpt: 34 }, { hpt: 24 }, { hpt: 24 }, { hpt: 10 }, { hpt: 20 }] : [{ hpt: 8 }, { hpt: 40 }, { hpt: 22 }, { hpt: 10 }, { hpt: 22 }, { hpt: 36 }, { hpt: 24 }, { hpt: 20 }, { hpt: 10 }, { hpt: 22 }, { hpt: 22 }, { hpt: 22 }, { hpt: 14 }, { hpt: 26 }, { hpt: 24 }, { hpt: 24 }, { hpt: 34 }, { hpt: 24 }, { hpt: 24 }, { hpt: 10 }, { hpt: 20 }];
   X.utils.book_append_sheet(wb, ws4, 'Credits');
   let out = X.write(wb, { type: 'array', bookType: 'xlsx' });
-  try { out = await addCreditPhoto(out, wb.SheetNames.indexOf('Credits') + 1); } catch (e) { }
+  if (full) try { out = await addCreditPhoto(out, wb.SheetNames.indexOf('Credits') + 1); } catch (e) { }
   return out;
 }
 // ---------- anonymous problem reports ----------
 // Counts per kind of problem (no photos, names or marks) are collected on the phone and sent in small
 // bundles, so a teacher checking one sheet at a time doesn't cause one report per sheet.
-const APP_VERSION = '2026.12.12';
+const APP_VERSION = '2026.12.13';
 const errCode = e => !e ? '' : /bent or tilted/.test(e) ? 'bent' : /doesn't match any saved/.test(e) ? 'design' : /questions, but the test has/.test(e) ? 'too_few_q' : /bubbles could not be found/.test(e) ? 'no_bubbles' : /stopped the page twice/.test(e) ? 'crash_photo' : /not saved before/.test(e) ? 'not_saved' : /Could not open/.test(e) ? 'open_fail' : 'other';
 const REP_KEY = 'omr-rep';
 function repState() { try { return JSON.parse(localStorage.getItem(REP_KEY)) || {}; } catch (e) { return {}; } }
@@ -2730,12 +2808,14 @@ async function loadMgr(pw, quiet) {
         <div class="phh"><b class="phn">${esc(label(x))}</b>${x.id === me ? '<span class="chip c-tpl">This phone</span>' : ''}<button class="btn small ghost phe" title="Give this phone a name">✏️ Name</button></div>
         <div class="hint">${[x.model && x.nick ? x.model : '', x.os, x.kind, x.mem ? x.mem + ' GB RAM' : '', x.app === 'installed' ? 'installed app' : x.app === 'browser' ? 'in browser' : ''].filter(Boolean).map(esc).join(' · ')}</div>
         <div class="phs"><span><b>${fmtN(x.total)}</b> sheets</span><span><b>${fmtN(x.tests)}</b> tests</span><span>${esc(x.coaching || 'no coaching name')}</span></div>
-        <div class="hint">First used ${x.first ? fmtDate(x.first) : '-'} · last used ${x.last ? fmtDate(x.last) : '-'}</div>
+        <div class="hint">First used ${x.first ? fmtDate(x.first) : '-'} · last used ${x.last ? fmtDate(x.last) : '-'} · ID ${String(x.id).slice(-6).toUpperCase()}</div>
       </div>`).join('') || '<p class="hint">No phone has sent its count yet.</p>'}
       <h2 class="sec mt">Sheets checked before these records started</h2>
       <p class="hint" style="margin-top:0">For sheets that are in neither count above (old phones, tests deleted before 11 Dec 2026). Added to the total.</p>
       <div class="row" style="gap:8px"><input id="mgrAdj" class="namein" type="number" min="0" value="${u.adj || 0}" style="flex:1"><button class="btn small" id="mgrAdjSave">Save</button></div>
+      <div id="mgrPro"><p class="hint mt">Loading Pro licences…</p></div>
       <p class="mt" style="margin-bottom:0"><a href="${SHARE_URL}/stats?k=${encodeURIComponent(pw)}" target="_blank" rel="noopener">Open detailed problem reports ↗</a> · <button class="btn small ghost" id="mgrOut">Lock</button></p>`;
+    loadPro(pw, u.phones);
   } catch (e) { if (!quiet) toast('Could not load the manager view. Check the internet.'); }
 }
 $('#mgrGo').addEventListener('click', () => { const pw = $('#mgrPw').value.trim(); if (pw) loadMgr(pw); });
@@ -2760,6 +2840,205 @@ $('#stMgr').addEventListener('click', async e => {
 $('#coachName').addEventListener('change', e => { S.coaching = e.target.value.trim().slice(0, 60); saveNow(); syncUsage(); });
 // ---------- share link: the student copy of the Excel is put online, the PDF gets a button to it ----------
 const SHARE_URL = 'https://omr-share.ashraj77777.workers.dev';
+// ---------- Pro: one paid licence per phone (Vidya Kunj phones are free) ----------
+const WA_NUM = '917677242570';
+const waLink = msg => `https://wa.me/${WA_NUM}?text=${encodeURIComponent(msg || 'Hello, I have a question about OMR Checker.')}`;
+const POLICY_URL = STANDALONE ? 'policy.html' : 'https://omr-checker-bzj.pages.dev/policy.html';
+const PRICE = { m: 1999, y: 19990 };
+const rupees = n => '₹' + Number(n).toLocaleString('en-IN', Number.isInteger(+n) ? {} : { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const LIC_KEY = 'omr-lic';
+let LIC = (() => { try { return JSON.parse(localStorage.getItem(LIC_KEY)) || null; } catch (e) { return null; } })();
+const nowS = () => Date.now() + ((LIC && LIC.skew) || 0);          // server time, so a wrong phone clock doesn't matter
+const isVK = () => !STANDALONE || !!(LIC && LIC.kind === 'vk');
+let oldWorker = false;
+const proOk = () => !STANDALONE || (oldWorker && !LIC) || !!(LIC && (LIC.kind === 'vk' || (LIC.kind === 'paid' && LIC.until > nowS())));
+const daysLeft = () => LIC && LIC.kind === 'paid' ? Math.ceil((LIC.until - nowS()) / 864e5) : null;
+const shortId = id => String(id || '').slice(-6).toUpperCase();
+function setLic(v, payId) {
+  const was = proOk();
+  LIC = { kind: v.kind, plan: v.plan, until: v.until, name: v.name, skew: v.now ? v.now - Date.now() : 0, at: Date.now(), pay: payId || (LIC && LIC.pay) || '' };
+  try { localStorage.setItem(LIC_KEY, JSON.stringify(LIC)); } catch (e) { }
+  renderPro();
+  if (!was && proOk() && !$('#proSheet').hidden) { closePro(); toast(LIC.kind === 'vk' ? '⭐ Pro is on: free for Vidya Kunj' : `⭐ Pro is on till ${fmtDate(LIC.until)}. Tap Scan again.`, 5000); }
+}
+let licBusy = null, licGen = 0;   // licGen: a payment or restore made while a check was on the way wins over that check
+function checkLic() {
+  if (!STANDALONE || !navigator.onLine) return Promise.resolve();
+  if (licBusy) return licBusy;
+  const g = licGen;
+  licBusy = fetch(SHARE_URL + '/lic?id=' + repId(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(txt => {
+    // the old share Worker (before Pro) answers with plain text: then nobody is blocked until it is updated
+    if (/^OMR Checker share service/.test(txt)) { oldWorker = true; renderPro(); return; }
+    let v = null; try { v = JSON.parse(txt); } catch (e) { }
+    oldWorker = false; if (v && v.kind && g === licGen) setLic(v);
+  }).catch(() => { }).finally(() => { licBusy = null; });
+  return licBusy;
+}
+function renderPro() {
+  document.querySelectorAll('.wa-link').forEach(a => { a.href = waLink(); });
+  document.querySelectorAll('a.pol').forEach(a => { a.href = POLICY_URL + '#' + a.dataset.p; });
+  const foot = $('#appFoot');
+  if (foot) foot.innerHTML = isVK() ? 'Created by <b>Ashish Maurya</b> · Physics Teacher, Vidya Kunj' : 'Made by <b>Ashish Maurya</b> · <a href="mailto:ashraj77777@gmail.com">ashraj77777@gmail.com</a>';
+  if (!STANDALONE) return;
+  $('#proCard').style.display = '';
+  const dl = daysLeft(), bar = $('#proBar');
+  let st, btn = 'Get Pro';
+  if (LIC && LIC.kind === 'vk') { st = '✅ Pro is on: <b>free for Vidya Kunj</b>.'; btn = ''; }
+  else if (!LIC && oldWorker) { st = 'Pro is being set up. You can keep scanning.'; btn = ''; }
+  else if (proOk()) { st = `✅ Pro is on till <b>${fmtDate(LIC.until)}</b> (${dl} day${dl === 1 ? '' : 's'} left).`; btn = 'Renew / add time'; }
+  else if (LIC && LIC.kind === 'paid') st = `Pro ended on <b>${fmtDate(LIC.until)}</b>. Old results stay open; scanning new sheets needs Pro.`;
+  else st = 'Pro is not on for this phone. Old results stay open; scanning new sheets needs Pro.';
+  $('#proState').innerHTML = st;
+  $('#proOpen').style.display = btn ? '' : 'none'; $('#proOpen').textContent = btn;
+  $('#proPayId').innerHTML = LIC && LIC.pay ? `Payment ID: <b>${esc(LIC.pay)}</b>. Keep it: with it you can move Pro to a new phone.` : `This phone's ID: <b>${shortId(repId())}</b>`;
+  // banner on the Scan page
+  if (!proOk()) { bar.style.display = 'flex'; $('#proBarTxt').innerHTML = LIC && LIC.kind === 'paid' ? `Pro ended on ${fmtDate(LIC.until)}. Renew to scan new sheets.` : !LIC && !navigator.onLine ? 'Connect to the internet once so the app can check Pro for this phone.' : 'Get <b>OMR Checker Pro</b> to scan sheets on this phone.'; $('#proBarBtn').textContent = LIC && LIC.kind === 'paid' ? 'Renew' : 'Get Pro'; }
+  else if (dl !== null && dl <= 5) { bar.style.display = 'flex'; $('#proBarTxt').innerHTML = `Pro ends in <b>${dl} day${dl === 1 ? '' : 's'}</b> (${fmtDate(LIC.until)}). Renew now; the new time is added on top.`; $('#proBarBtn').textContent = 'Renew'; }
+  else bar.style.display = 'none';
+}
+let proPlan = 'm', proCode = '', proPct = 0;
+function proPrices() {
+  for (const k of ['m', 'y']) {
+    const full = PRICE[k], now = proPct ? Math.max(1, Math.round(full * (100 - proPct)) / 100) : full;
+    $('#proAmt' + k.toUpperCase()).textContent = rupees(now);
+    $('#proWas' + k.toUpperCase()).textContent = proPct ? rupees(full) : '';
+  }
+  document.querySelectorAll('.plan').forEach(b => b.classList.toggle('on', b.dataset.plan === proPlan));
+  const amt = proPct ? Math.max(1, Math.round(PRICE[proPlan] * (100 - proPct)) / 100) : PRICE[proPlan];
+  $('#proPay').textContent = `Pay ${rupees(amt)} · ${proPlan === 'y' ? '12 months' : '1 month'}`;
+}
+function openPro() {
+  if (!STANDALONE) return;
+  $('#proSheet').hidden = false; document.body.style.overflow = 'hidden';
+  $('#proName').value = $('#proName').value || S.coaching || (LIC && LIC.name) || '';
+  $('#proPid').textContent = shortId(repId());
+  $('#proSub').textContent = LIC && LIC.kind === 'paid' && proOk() ? `Pro is on till ${fmtDate(LIC.until)}. Time you buy now is added on top.` : 'Check unlimited OMR sheets on this phone: marks, ranks, colour Excel and PDF.';
+  proPrices(); renderPro(); checkLic();
+}
+function closePro() { $('#proSheet').hidden = true; document.body.style.overflow = ''; $('#proPay').disabled = false; proPrices(); }
+$('#proClose').addEventListener('click', closePro);
+$('#proSheet').addEventListener('click', e => { if (e.target.id === 'proSheet') closePro(); });
+document.querySelectorAll('.plan').forEach(b => b.addEventListener('click', () => { proPlan = b.dataset.plan; proPrices(); }));
+$('#proBarBtn').addEventListener('click', openPro);
+$('#proOpen').addEventListener('click', openPro);
+$('#proRefresh').addEventListener('click', async () => { if (!navigator.onLine) return toast('No internet'); await checkLic(); toast(proOk() ? 'Pro is on' : 'Pro is not on for this phone'); });
+$('#proApply').addEventListener('click', async () => {
+  const code = $('#proCoupon').value.trim().toUpperCase(); const msg = $('#proCpMsg');
+  if (!code) { proCode = ''; proPct = 0; msg.textContent = ''; return proPrices(); }
+  msg.textContent = 'Checking…';
+  try {
+    const r = await fetch(`${SHARE_URL}/pay/quote?plan=${proPlan}&code=${encodeURIComponent(code)}`, { cache: 'no-store' }); const j = await r.json();
+    if (!r.ok) { proCode = ''; proPct = 0; msg.innerHTML = `<span style="color:var(--bad)">${esc(j.error || 'Not valid')}</span>`; }
+    else { proCode = j.code; proPct = j.pct; msg.innerHTML = `<span style="color:var(--ok)">✓ ${esc(j.code)}: ${j.pct}% off</span>`; }
+  } catch (e) { msg.textContent = 'Could not check. Check the internet.'; }
+  proPrices();
+});
+let rzpLoaded = null;
+const loadRzp = () => rzpLoaded || (rzpLoaded = new Promise((res, rej) => { if (window.Razorpay) return res(); const sc = document.createElement('script'); sc.src = 'https://checkout.razorpay.com/v1/checkout.js'; sc.onload = res; sc.onerror = () => { rzpLoaded = null; rej(); }; document.head.appendChild(sc); }));
+async function waitForLic(tries) { for (let i = 0; i < tries; i++) { await checkLic(); if (proOk()) return true; await new Promise(r => setTimeout(r, 3000)); } return false; }
+$('#proPay').addEventListener('click', async () => {
+  const name = $('#proName').value.trim(), btn = $('#proPay');
+  if (!name) { toast('Type your coaching name'); $('#proName').focus(); return; }
+  if (!navigator.onLine) return toast('No internet. Connect and try again.');
+  if (!S.coaching) { S.coaching = name.slice(0, 60); saveNow(); }
+  btn.disabled = true; btn.textContent = 'Opening payment…';
+  try {
+    await loadRzp();
+    const r = await fetch(SHARE_URL + '/pay/order', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ id: repId(), plan: proPlan, coupon: proCode, name }) });
+    const o = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(o.error || 'Could not start the payment.');
+    const rz = new window.Razorpay({
+      key: o.key, order_id: o.order, amount: o.amount, currency: 'INR', name: 'OMR Checker', description: `Pro · ${o.plan} · 1 phone`,
+      notes: { phone_id: shortId(repId()), coaching: name }, theme: { color: '#9b1d43' },
+      handler: async resp => {
+        btn.textContent = 'Turning on Pro…';
+        try {
+          const v = await fetch(SHARE_URL + '/pay/verify', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ id: repId(), order: resp.razorpay_order_id, payment: resp.razorpay_payment_id, signature: resp.razorpay_signature }) });
+          const j = await v.json().catch(() => ({}));
+          if (v.ok && j.kind) { licGen++; setLic(j, resp.razorpay_payment_id); closePro(); toast(`⭐ Payment done. Pro is on till ${fmtDate(j.until)}. Payment ID: ${resp.razorpay_payment_id}`, 8000); return; }
+          throw 0;
+        } catch (e) {
+          if (LIC) { LIC.pay = resp.razorpay_payment_id; try { localStorage.setItem(LIC_KEY, JSON.stringify(LIC)); } catch (x) { } }
+          if (await waitForLic(5)) { setLic(Object.assign({}, LIC, { now: 0 }), resp.razorpay_payment_id); closePro(); return; }
+          btn.disabled = false; proPrices();
+          toast(`Payment received (ID ${resp.razorpay_payment_id}) but Pro is not on yet. Use "Already paid?" with this ID, or message on WhatsApp.`, 12000);
+        }
+      },
+      modal: { ondismiss: () => { btn.disabled = false; proPrices(); } }
+    });
+    rz.on('payment.failed', e => { toast('Payment failed: ' + ((e && e.error && e.error.description) || 'try again'), 6000); });
+    rz.open();
+  } catch (e) { btn.disabled = false; proPrices(); toast(e && e.message ? e.message : 'Could not open the payment page. Check the internet.', 6000); }
+});
+$('#proRestore').addEventListener('click', async () => {
+  const pay = $('#proRestoreId').value.trim();
+  if (!/^pay_/.test(pay)) return toast('The payment ID starts with pay_');
+  try {
+    const r = await fetch(SHARE_URL + '/lic/restore', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ id: repId(), payment: pay }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) return toast(j.error || 'Could not restore', 6000);
+    licGen++; setLic(j, pay); if (proOk()) { closePro(); toast(`⭐ Pro moved to this phone, till ${fmtDate(j.until)}`, 5000); }
+  } catch (e) { toast('Could not restore. Check the internet.'); }
+});
+renderPro();
+if (STANDALONE) { checkLic(); addEventListener('online', checkLic); }
+
+// manager: licences, payments and coupons
+async function loadPro(pw, phones) {
+  const box = $('#mgrPro'); if (!box) return;
+  try {
+    const r = await fetch(SHARE_URL + '/pro?k=' + encodeURIComponent(pw), { cache: 'no-store' });
+    if (!r.ok) throw 0;
+    const d = await r.json(), now = Date.now(), mo = new Date().toISOString().slice(0, 7);
+    const lic = {}; for (const l of d.lics) lic[l.id] = l;
+    const ph = {}; for (const x of phones || []) ph[x.id] = x;
+    const ids = [...new Set([...Object.keys(lic), ...Object.keys(ph)])];
+    const pays = d.pays || [], revMo = pays.filter(p => new Date(p.at + 5.5 * 3600e3).toISOString().slice(0, 7) === mo).reduce((a, p) => a + p.amt, 0) / 100, revAll = pays.reduce((a, p) => a + p.amt, 0) / 100;
+    const paidOn = d.lics.filter(l => l.kind === 'paid' && l.active).length, vk = d.lics.filter(l => l.kind === 'vk').length;
+    const rank = id => { const l = lic[id]; return !l ? 3 : l.kind === 'vk' ? 2 : l.active ? 0 : 1; };
+    const label = id => { const l = lic[id] || {}, x = ph[id] || {}; return x.nick || l.nick || x.coaching || l.name || l.coaching || x.model || l.model || 'Phone'; };
+    const opts = ids.map(id => `<option value="${esc(id)}">${esc(label(id))} · ${shortId(id)}</option>`).join('');
+    box.innerHTML = `<h2 class="sec mt">⭐ Pro licences</h2>
+      ${d.payments ? '' : '<p class="card warn" style="margin:6px 0">Payments are off: add the Razorpay key secret (RZP_KEY_SECRET) in Cloudflare → omr-share → Settings → Variables and Secrets.</p>'}
+      <div class="stgrid">${[[rupees(revMo), 'paid this month'], [rupees(revAll), 'paid in all'], [fmtN(paidOn), 'paid phones now'], [fmtN(vk), 'Vidya Kunj (free)']].map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('')}</div>
+      ${ids.sort((a, b) => rank(a) - rank(b)).map(id => { const l = lic[id], x = ph[id] || {};
+        const b = !l ? '<span class="badge">No Pro</span>' : l.kind === 'vk' ? '<span class="badge vk">Vidya Kunj · free</span>' : l.active ? `<span class="badge paid">Paid till ${fmtDate(l.until)}</span>` : `<span class="badge end">Ended ${fmtDate(l.until)}</span>`;
+        return `<div class="lic" data-id="${esc(id)}"><div class="phh"><b class="phn">${esc(label(id))}</b>${b}</div>
+          <div class="hint">${[x.model || (l && l.model), (l && l.name) ? 'paid as “' + l.name + '”' : '', 'ID ' + shortId(id), l && l.moves ? `moved ${l.moves}×` : ''].filter(Boolean).map(esc).join(' · ')}</div>
+          <div class="acts">${!l || l.kind !== 'vk' ? '<button class="btn small" data-g="vk">Free (Vidya Kunj)</button>' : ''}<button class="btn small ghost" data-g="d31">+31 days</button>${l && (l.active || l.kind === 'vk') ? '<button class="btn small ghost" data-g="none">Stop Pro</button>' : ''}${l && l.active ? `<select class="namein mvto" style="max-width:190px;padding:6px;font-size:14px"><option value="">Move to phone…</option>${opts}</select>` : ''}</div></div>`; }).join('') || '<p class="hint">No phones yet.</p>'}
+      <h2 class="sec mt">Coupons</h2>
+      ${(d.coupons || []).map(c => `<div class="lic"><div class="phh"><b class="phn">${esc(c.code)}</b><span class="badge paid">${c.pct}% off</span><button class="btn small ghost" data-cdel="${esc(c.code)}">Delete</button></div><div class="hint">Used ${c.used || 0}${c.max ? ' of ' + c.max : ''} times${c.until ? ' · valid till ' + fmtDate(c.until) : ''}${c.until && c.until < now ? ' (expired)' : ''}</div></div>`).join('') || '<p class="hint" style="margin-top:0">No coupons yet.</p>'}
+      <div class="cpn mt"><input id="cpCode" class="namein" placeholder="Code (NEW10)" style="text-transform:uppercase"><input id="cpPct" class="namein" type="number" min="1" max="99" placeholder="% off" value="10"><input id="cpMax" class="namein" type="number" min="0" placeholder="Max uses"><input id="cpUntil" class="namein" type="date" title="Valid till (optional)"></div>
+      <button class="btn small pri mt" id="cpSave">Save coupon</button>
+      <h2 class="sec mt">Payments (latest 20)</h2>
+      ${pays.length ? '<div class="scroll"><table><tr><th>Date</th><th>Coaching</th><th>Plan</th><th>₹</th><th>Coupon</th><th>Payment ID</th></tr>' + pays.slice(0, 20).map(p => `<tr><td>${fmtDate(p.at)}</td><td>${esc(p.name)}</td><td>${p.plan === 'y' ? '12 months' : '1 month'}</td><td>${rupees(p.amt / 100)}</td><td>${esc(p.coupon || '-')}</td><td>${esc(p.payment)}</td></tr>`).join('') + '</table></div>' : '<p class="hint" style="margin-top:0">No payments yet.</p>'}`;
+  } catch (e) { box.innerHTML = '<p class="hint">Pro details could not be loaded (update the omr-share Worker first).</p>'; }
+}
+$('#stMgr').addEventListener('click', async e => {
+  const pw = localStorage.getItem('omr-mgr'); if (!pw) return;
+  const post = (path, body) => fetch(SHARE_URL + path + '?k=' + encodeURIComponent(pw), { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(body) }).then(async r => { if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'Could not save'); return r.json(); });
+  const g = e.target.dataset.g;
+  try {
+    if (g) {
+      const id = e.target.closest('.lic').dataset.id;
+      if (g === 'none' && !confirm('Stop Pro on this phone?')) return;
+      await post('/pro/grant', g === 'd31' ? { id, kind: 'days', days: 31 } : { id, kind: g }); toast('Saved'); loadMgr(pw, true);
+      if (id === repId()) checkLic();
+    } else if (e.target.dataset.cdel) {
+      if (!confirm('Delete coupon ' + e.target.dataset.cdel + '?')) return;
+      await post('/pro/coupon', { code: e.target.dataset.cdel, del: 1 }); loadMgr(pw, true);
+    } else if (e.target.id === 'cpSave') {
+      const u = $('#cpUntil').value;
+      await post('/pro/coupon', { code: $('#cpCode').value, pct: +$('#cpPct').value, max: +$('#cpMax').value || 0, until: u ? Date.parse(u + 'T23:59:59+05:30') : 0 }); toast('Coupon saved'); loadMgr(pw, true);
+    }
+  } catch (err) { toast(err.message || 'Could not save. Check the internet.'); }
+});
+$('#stMgr').addEventListener('change', async e => {
+  if (!e.target.classList.contains('mvto') || !e.target.value) return;
+  const pw = localStorage.getItem('omr-mgr'), from = e.target.closest('.lic').dataset.id, to = e.target.value;
+  if (!confirm('Move this Pro licence to the other phone? This phone loses it.')) { e.target.value = ''; return; }
+  try { const r = await fetch(SHARE_URL + '/pro/move?k=' + encodeURIComponent(pw), { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ from, to }) }); if (!r.ok) throw 0; toast('Moved'); loadMgr(pw, true); if (from === repId() || to === repId()) checkLic(); } catch (err) { toast('Could not move. Check the internet.'); }
+});
 function hashStr(x) { let h = 5381; for (let i = 0; i < x.length; i++) h = (h * 33 + x.charCodeAt(i)) | 0; return (h >>> 0).toString(36); }
 async function shareLink(t) {
   if (!STANDALONE || !navigator.onLine) return null;
