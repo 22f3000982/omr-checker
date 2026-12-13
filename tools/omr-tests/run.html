@@ -1,0 +1,9 @@
+<html><body><script src="engine.js"></script><script>
+window.runOne = (url, opts) => new Promise(res => { const im = new Image(); im.onload = () => {
+  const t = performance.now(); let r;
+  try { r = OMR.analyzeImage(im, opts); } catch (e) { return res({ ok: false, error: 'EXC ' + e.message }); }
+  const out = { ok: r.ok, error: r.error, blocks: r.blocks, consistent: r.consistent, synth: r.synth, R: r.R, ms: Math.round(performance.now() - t),
+    qs: r.ok ? r.questions.map(q => [q.status, q.answer]) : [] };
+  if (r.canvas) { r.canvas.width = 0; }
+  res(out); }; im.onerror = () => res({ ok: false, error: 'load' }); im.src = url; });
+</script></body></html>

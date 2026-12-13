@@ -782,7 +782,7 @@ $('#testSel').addEventListener('change', e => { S.active = e.target.value; saveN
 $('#newTest').addEventListener('click', () => { const t = newTest(S.tests.length + 1); const p = T(); if (p) { for (const k of ['n', 'opts', 'plus', 'minus', 'multi', 'strict', 'rule', 'attempt']) t[k] = p[k]; } S.tests.push(t); S.active = t.id; saveNow(); renderTestSel(); renderSettings(); location.hash = '#key'; scrollTo(0, 0); toast('New test created. Settings were copied; fill its answer key.'); });
 
 // ---------- grading ----------
-function decided(t, q) { return OMR.decide(q.scores, Object.assign({ options: t.opts }, STRICT[t.strict]), q.dim); }
+function decided(t, q) { return OMR.decide(q.scores, Object.assign({ options: t.opts }, STRICT[t.strict]), q.dim, q.misfit); }
 function finalOf(t, q) {
   if (q.ov != null) return q.ov === '-' ? { st: 'blank', ans: '' } : { st: 'marked', ans: q.ov, manual: true };
   const d = decided(t, q);
@@ -979,7 +979,7 @@ function marksOf(c, r) {
   if (!r || !r.ok) return { ok: false, error: (r && r.error) || 'The answer bubbles could not be found in this photo.' };
   const cw = c.width, ch = c.height, k = Math.min(1, 1400 / Math.max(cw, ch));
   return { ok: true, consistent: r.consistent, blocks: r.blocks, synth: r.synth || 0, layout: r.blocks.join('+'),
-    questions: r.questions.map(q => ({ q: q.q, scores: q.scores, dim: q.dim, pos: q.pos.map(p => [Math.round(p.x * k), Math.round(p.y * k)]) })) };
+    questions: r.questions.map(q => Object.assign({ q: q.q, scores: q.scores, dim: q.dim, pos: q.pos.map(p => [Math.round(p.x * k), Math.round(p.y * k)]) }, q.misfit ? { misfit: 1 } : {})) };
 }
 async function imagesOf(c, r) {
   // c = the analysed (straightened) canvas, or the photo itself when reading failed

@@ -49,8 +49,12 @@
     const W = img.width, H = img.height, d = img.data, N = W * H;
     const B = Math.max(10, Math.round(Math.max(W, H) / 100));
     const wb = whiteBlocks(d, W, H, B);
-    const rs = []; for (let k = 0; k < 400; k++) { const j = Math.floor((k + 0.5) / 400 * N) * 4; rs.push((d[j] - Math.max(d[j + 1], d[j + 2])) / 255); }
-    const paperRed = median(rs);
+    // colour cast of the paper, measured on bright (paper) pixels only: a coloured table around the sheet must not count
+    const rs = [], lums = [];
+    for (let k = 0; k < 1600; k++) { const j = Math.floor((k + 0.5) / 1600 * N) * 4; lums.push(0.299 * d[j] + 0.587 * d[j + 1] + 0.114 * d[j + 2]); }
+    const lumHi = pct(lums, 0.75) * 0.85;
+    for (let k = 0; k < 1600; k++) { const j = Math.floor((k + 0.5) / 1600 * N) * 4; if (lums[k] >= lumHi) rs.push((d[j] - Math.max(d[j + 1], d[j + 2])) / 255); }
+    const paperRed = rs.length >= 50 ? median(rs) : 0;
     const dk = new Uint8Array(N), dr = new Uint8Array(N);
     const { bw, bh, sm } = wb;
     for (let y = 0; y < H; y++) {
@@ -62,7 +66,7 @@
         const i = y * W + x, j = i * 4, r = d[j], g = d[j + 1], b = d[j + 2];
         let v = 1 - (0.299 * r + 0.587 * g + 0.114 * b) / white; v = v < 0 ? 0 : v > 1 ? 1 : v;
         dk[i] = Math.round(v * 255);
-        const red_ = (r - (g > b ? g : b)) / 255 - paperRed;
+        const red_ = (r - (g > b ? g : b)) / 255 - paperRed * (1 - v);   // the cast fades with darkness: dark neutral ink stays neutral
         const sup = red_ < 0.07 ? 1 : red_ > 0.17 ? 0 : 1 - (red_ - 0.07) / 0.1;
         dr[i] = Math.round(v * sup * 255);
       }
@@ -137,6 +141,16 @@
     return hit / n;
   }
 
+  // darkness just outside the ring (1.5x radius). Printed bars and dark patches are dark there too; real bubbles sit on paper.
+  function outerDark(bin, W, H, cx, cy, rx, ry) {
+    const n = 32; let hit = 0, c = 0;
+    for (let k = 0; k < n; k++) {
+      const a = k * 2 * Math.PI / n, x = Math.round(cx + Math.cos(a) * rx * 1.55), y = Math.round(cy + Math.sin(a) * ry * 1.55);
+      if (x < 0 || y < 0 || x >= W || y >= H) continue; c++; if (bin[y * W + x]) hit++;
+    }
+    return c ? hit / c : 1;
+  }
+
   // ---------- union find ----------
   function UF(n) { const p = new Int32Array(n); for (let i = 0; i < n; i++) p[i] = i; const f = x => { while (p[x] !== x) { p[x] = p[p[x]]; x = p[x]; } return x; }; return { find: f, union: (a, b) => { a = f(a); b = f(b); if (a !== b) p[b] = a; } }; }
 
@@ -163,7 +177,8 @@
   function analyze(img, opts) {
     opts = Object.assign({ options: 4, markT: 0.45, emptyT: 0.2, lenientT: 0.28 }, opts || {});
     const nOpt = opts.options;
-    const { W, H, wb, bin, dr, dk } = prep(img);
+    let RXg = 1, RYg = 1;   // bubble size of the family being read (for innerKind)
+    let { W, H, wb, bin, dr, dk } = prep(img);
 
     const minS = Math.max(5, Math.round(Math.min(W, H) / 170)), maxS = Math.round(Math.min(W, H) / 12);
     const cands = [];
@@ -175,7 +190,7 @@
       const as = c.w / c.h; if (as < 0.6 || as > 1.7) continue;
       const cx = (c.minx + c.maxx) / 2, cy = (c.miny + c.maxy) / 2;
       const sc = circleScore(bin, W, H, cx, cy, c.w / 2, c.h / 2);
-      if (sc >= 0.8) cands.push({ x: cx, y: cy, rx: c.w / 2, ry: c.h / 2, sc });
+      if (sc >= 0.8 && outerDark(bin, W, H, cx, cy, c.w / 2, c.h / 2) < 0.6) cands.push({ x: cx, y: cy, rx: c.w / 2, ry: c.h / 2, sc });
     }
     // b) touching bubbles printed side by side merge into one wide strip: split them
     const strips = comps.filter(c => c.h >= minS && c.h <= maxS && c.w / c.h >= 1.8 && c.w / c.h <= 10 && c.w <= maxS * 6);
@@ -204,7 +219,7 @@
           for (let t = 0; t < k; t++) {
             const cx = c.minx + (t + 0.5) * bw;
             const sc = circleScore(bin, W, H, cx, cy, bw / 2, c.h / 2);
-            if (sc >= 0.78) cands.push({ x: cx, y: cy, rx: bw / 2, ry: c.h / 2, sc, split: true });
+            if (sc >= 0.78 && outerDark(bin, W, H, cx, cy, bw / 2, c.h / 2) < 0.6) cands.push({ x: cx, y: cy, rx: bw / 2, ry: c.h / 2, sc, split: true });
           }
         }
       } }
@@ -212,6 +227,14 @@
     extract(bin);
     // a second, stricter pass separates bubbles that blur or low contrast glued together
     { const b2 = new Uint8Array(W * H); for (let i = 0; i < W * H; i++) b2[i] = dk[i] > 84 ? 1 : 0; extract(b2); }
+    // dotted / dashed rings fall apart into dots: close small gaps (only when the rings found so far are few)
+    const filledFrac = cands.length ? cands.filter(c => dk[Math.round(c.y) * W + Math.round(c.x)] > 140).length / cands.length : 0;
+    if (cands.length < 60 || filledFrac > 0.5) {   // few rings, or nearly all found shapes are filled marks: the empty rings are not solid lines
+      const k = Math.max(1, Math.round(Math.min(W, H) / 700)), b3 = new Uint8Array(W * H);
+      for (let y = 0; y < H; y++) { const row = y * W; for (let x = 0; x < W; x++) { if (!bin[row + x]) continue; for (let dy = -k; dy <= k; dy++) { const yy = y + dy; if (yy < 0 || yy >= H) continue; for (let dx = -k; dx <= k; dx++) { const xx = x + dx; if (xx >= 0 && xx < W) b3[yy * W + xx] = 1; } } } }
+      const n0 = cands.length; extract(b3);
+      if (cands.length > Math.max(30, n0 * 2)) bin = b3;   // a dotted design: read rings on the closed image from here on
+    }
     { // de-duplicate (same bubble found twice)
       cands.sort((a, b) => b.sc - a.sc); const keep = [];
       for (const c of cands) if (!keep.some(k => Math.abs(k.x - c.x) < Math.min(k.rx, c.rx) * 0.6 && Math.abs(k.y - c.y) < Math.min(k.ry, c.ry) * 0.6)) keep.push(c);
@@ -315,9 +338,40 @@
       return built[0].blocks;
     }
 
+    // What is printed inside the empty bubbles of a block? Answer blocks repeat the same letter down a column (A A A…, B B B…);
+    // roll-number grids repeat the same digit across a row (0 0 0…, 1 1 1…). Returns 'grid' for the second kind.
+    function innerKind(b) {
+      const feat = patt;
+      const F = b.rows.map(r => r.bubbles.map(q => feat(q.x, q.y)));
+      const empty = f => f.raw < 0.35;                   // skip filled bubbles
+      const dist = (p, q) => { let d = 0; for (let k = 0; k < p.length; k++) d += Math.abs(p[k] - q[k]); return d / p.length; };
+      const colD = [], rowD = [];
+      for (let i = 0; i + 1 < F.length; i++) for (let o = 0; o < nOpt; o++) if (empty(F[i][o]) && empty(F[i + 1][o])) colD.push(dist(F[i][o], F[i + 1][o]));
+      for (let i = 0; i < F.length; i++) for (let o = 0; o + 1 < nOpt; o++) if (empty(F[i][o]) && empty(F[i][o + 1])) rowD.push(dist(F[i][o], F[i][o + 1]));
+      if (colD.length < 4 || rowD.length < 4) return 'answers';
+      const cd = median(colD), rd = median(rowD);
+      b.cdrd = [Math.round(cd * 1000), Math.round(rd * 1000)];
+      return rd < cd * 0.6 && cd > 0.03 ? 'grid' : 'answers';
+    }
+    // 5x5 darkness pattern inside a bubble, minus its mean (row shading or paper tone don't matter); .raw = mean darkness
+    function patt(x, y) { const f = []; const rx = RXg * 0.62, ry = RYg * 0.62, G = 5;
+        for (let gy = 0; gy < G; gy++) for (let gx = 0; gx < G; gx++) { let s = 0, c = 0;
+          const ya = y - ry + 2 * ry * gy / G, yb = y - ry + 2 * ry * (gy + 1) / G, xa = x - rx + 2 * rx * gx / G, xb = x - rx + 2 * rx * (gx + 1) / G;
+          for (let yy = Math.floor(ya); yy < yb; yy++) for (let xx = Math.floor(xa); xx < xb; xx++) { if (xx >= 0 && yy >= 0 && xx < W && yy < H) { s += dk[yy * W + xx]; c++; } }
+          f.push(c ? s / c / 255 : 0); }
+        const m = f.reduce((a, v) => a + v, 0) / f.length, out = f.map(v => v - m); out.raw = m;
+        return out; }
+    // how much the printed content changes going down a column: option columns repeat (A A A…), question numbers change (41 42 43…)
+    function pdist(p, q) { let d = 0; for (let k = 0; k < p.length; k++) d += Math.abs(p[k] - q[k]); return d / p.length; }
+    function colChange(c) {
+      if (c.chg !== undefined) return c.chg;
+      const P = c.pts.map(q => patt(q.x, q.y)), d = [];
+      for (let k = 1; k < P.length; k++) if (P[k].raw < 0.35 && P[k - 1].raw < 0.35) d.push(pdist(P[k], P[k - 1]));
+      return (c.chg = d.length >= 3 ? median(d) : NaN);   // NaN: not enough empty bubbles to tell
+    }
     function gridFrom(pts) {
       if (pts.length < nOpt * 5) return null;
-      const RX = median(pts.map(p => p.rx)), RY = median(pts.map(p => p.ry));
+      const RX = median(pts.map(p => p.rx)), RY = median(pts.map(p => p.ry)); RXg = RX; RYg = RY;
       const sx = RX * 2, sy = RY * 2;
       const hd = [], vd = [];
       for (const p of pts) {
@@ -352,20 +406,58 @@
       const groups = new Map();
       for (let i = 0; i < n; i++) { const r = uf.find(i); if (!groups.has(r)) groups.set(r, []); groups.get(r).push(pts[i]); }
       const mk = g => { g.sort((a, b) => a.y - b.y); return { pts: g, xm: median(g.map(p => p.x)), y0: g[0].y, y1: g[g.length - 1].y, fx: fitQuad(g.map(p => p.y), g.map(p => p.x)) }; };
-      let cols = [...groups.values()].filter(g => g.length >= 4).map(mk);
+      // split a chain where it jumps much further than its own row step (two grids one above the other, or a gap of missing rows);
+      // the merge step below joins the pieces again only when the gap really belongs to the same column
+      const pieces = [];
+      for (const g0 of groups.values()) {
+        const g = g0.slice().sort((a, b) => a.y - b.y);
+        const st = []; for (let k = 1; k < g.length; k++) st.push(g[k].y - g[k - 1].y);
+        const ms = st.length >= 3 ? median(st) : 0;
+        let cur = [g[0]];
+        for (let k = 1; k < g.length; k++) { if (ms && st[k - 1] > ms * 1.7) { pieces.push(cur); cur = []; } cur.push(g[k]); }
+        pieces.push(cur);
+      }
+      let cols = pieces.filter(g => g.length >= 4).map(mk);
       cols.sort((a, b) => a.xm - b.xm);
-      let merged = true;
+      let merged = true, nid = 0;
+      cols.forEach(c => { c.id = nid++; });
+      const noMerge = new Set();   // pairs already checked and refused (the checks below are costly)
       while (merged) {
         merged = false;
         outer: for (let i = 0; i < cols.length; i++) for (let j = i + 1; j < cols.length; j++) {
-          const a = cols[i], b = cols[j];
+          const a = cols[i], b = cols[j], key = Math.min(a.id, b.id) * 100000 + Math.max(a.id, b.id);
+          if (noMerge.has(key)) continue;
+          noMerge.add(key);   // removed again below if they merge (merged columns get a new id anyway)
           const overlap = Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0);
           if (overlap > py * 0.5) continue;
           const ref = a.pts.length >= b.pts.length ? a : b, oth = ref === a ? b : a;
+          const pitch = c => { const d = []; for (let k = 1; k < c.pts.length; k++) d.push(c.pts[k].y - c.pts[k - 1].y); return median(d); };
+          const pa = pitch(a), pb = pitch(b), pm = Math.max(pa, pb), vgap = Math.max(a.y0, b.y0) - Math.min(a.y1, b.y1);
+          if (a.pts.length >= 4 && b.pts.length >= 4 && Math.abs(pa - pb) > pm * 0.15) continue;   // a grid printed at another pitch is a different column
           const lf = fitLine(ref.pts.map(p => p.y), ref.pts.map(p => p.x));
+          { // the rows missing between the two pieces must really be printed there (a gap between two grids has none)
+            const up = a.y1 < b.y0 ? a : b, dn = up === a ? b : a, m = Math.round((dn.y0 - up.y1) / pm) - 1;
+            // a slot counts if a printed ring is there, or a pen mark on paper (ticked / circled bubbles hide the ring)
+            const ink = (x, y) => { let s = 0, c = 0; for (let yy = Math.round(y - RY * 0.8); yy <= y + RY * 0.8; yy += 2) for (let xx = Math.round(x - RX * 0.8); xx <= x + RX * 0.8; xx += 2) { if (xx >= 0 && yy >= 0 && xx < W && yy < H) { s += bin[yy * W + xx]; c++; } } return c ? s / c : 0; };
+            if (m > 12) continue;
+            // a column broken by pen marks has neighbours running straight through the gap; between two printed grids, all columns stop
+            // (any column at the same row pitch counts: a shadow band across the photo can break a whole block, while the block next to it runs through)
+            if (m > 0 && !cols.some(c => c !== a && c !== b && c.pts.length >= 6 && c.y0 < up.y1 + pm * 0.5 && c.y1 > dn.y0 - pm * 0.5 && (Math.abs(c.xm - (a.xm + b.xm) / 2) < px * 1.6 || Math.abs(pitch(c) / pm - 1) < 0.2))) continue;
+            let good = 0;
+            for (let t = 1; t <= m; t++) {
+              const yy = up.y1 + (dn.y0 - up.y1) * t / (m + 1), xx = lf.a + lf.b * yy;
+              let ok1 = false;
+              for (let oy = -0.3; oy <= 0.31 && !ok1; oy += 0.15) for (let ox = -0.3; ox <= 0.31 && !ok1; ox += 0.15) {
+                const X = xx + ox * RX, Y = yy + oy * RY, od = outerDark(bin, W, H, X, Y, RX, RY);
+                if ((od < 0.5 && circleScore(bin, W, H, X, Y, RX, RY) >= 0.7) || (od < 0.6 && ink(X, Y) >= 0.3)) ok1 = true;
+              }
+              if (ok1) good++;
+            }
+            if (m >= 2 && good < m * 0.5) continue;   // (one missing row with neighbours running through it is enough evidence)
+          }
           const err = median(oth.pts.map(p => Math.abs(lf.a + lf.b * p.y - p.x)));
-          if (err > px * 0.25) continue;
-          cols[i] = mk(a.pts.concat(b.pts)); cols.splice(j, 1); merged = true; break outer;
+          if (err > px * (overlap < -py ? 0.4 : 0.25)) continue;
+          cols[i] = mk(a.pts.concat(b.pts)); cols[i].id = nid++; cols.splice(j, 1); merged = true; break outer;
         }
       }
       // drop off-column points (e.g. a wrongly split strip) and doubles on the same row
@@ -383,42 +475,107 @@
       if (opts.dbg) (opts.dbg.cols = opts.dbg.cols || []).push(cols.map(c => [Math.round(c.xm), c.pts.length, Math.round(c.y0), Math.round(c.y1)]));
       // runs of evenly spaced columns -> answer blocks of exactly nOpt options
       const blocks = [];
-      let i = 0;
-      while (i < cols.length) {
-        const run = [cols[i]]; let j = i + 1;
-        while (j < cols.length) {
-          const prev = run[run.length - 1], c = cols[j];
-          const ym = (Math.max(prev.y0, c.y0) + Math.min(prev.y1, c.y1)) / 2;
-          const gap = c.fx(ym) - prev.fx(ym);
-          const overlap = Math.min(prev.y1, c.y1) - Math.max(prev.y0, c.y0);
-          if (gap > px * 0.7 && gap < px * 1.35 && overlap > py * 3) { run.push(c); j++; } else break;
+      const nextOf = cols.map(() => -1), hasPrev = cols.map(() => false);
+      cols.forEach((a, ia) => {
+        let bj = -1, bg = 1e9;
+        cols.forEach((c, ic) => {
+          if (ic === ia) return;
+          const overlap = Math.min(a.y1, c.y1) - Math.max(a.y0, c.y0);
+          if (overlap <= py * 3 || overlap < 0.6 * Math.min(a.y1 - a.y0, c.y1 - c.y0)) return;
+          const ym = (Math.max(a.y0, c.y0) + Math.min(a.y1, c.y1)) / 2, gap = c.fx(ym) - a.fx(ym);
+          if (gap > px * 0.7 && gap < px * 1.35 && gap < bg) { bg = gap; bj = ic; }
+        });
+        nextOf[ia] = bj;
+      });
+      // keep a link only if it is also the nearest from the right side (mutual)
+      cols.forEach((a, ia) => { const j = nextOf[ia]; if (j < 0) return; const left = cols.map((c, ic) => nextOf[ic] === j ? ic : -1).filter(v => v >= 0); if (left.length > 1) { const keep = left.reduce((p, q) => (cols[j].xm - cols[q].xm < cols[j].xm - cols[p].xm ? q : p)); left.forEach(v => { if (v !== keep) nextOf[v] = -1; }); } });
+      cols.forEach((a, ia) => { if (nextOf[ia] >= 0) hasPrev[nextOf[ia]] = true; });
+      const runs = [];
+      cols.forEach((a, ia) => { if (hasPrev[ia]) return; const run = [a]; let j = nextOf[ia], guard = 0; while (j >= 0 && guard++ < 60) { run.push(cols[j]); j = nextOf[j]; } runs.push(run); });
+      for (const run of runs) {
+        if (run.length < nOpt) continue;
+        if (run.length === nOpt) {
+          // even a run of exactly nOpt columns must be evenly spaced and hold no question-number column
+          // (else a missed option column plus the numbers would shift every answer by one)
+          const gx0 = (p, c) => { const ym = (Math.max(p.y0, c.y0) + Math.min(p.y1, c.y1)) / 2; return c.fx(ym) - p.fx(ym); };
+          const g0 = []; for (let k = 1; k < run.length; k++) g0.push(gx0(run[k - 1], run[k]));
+          const gm0 = median(g0), ch0 = run.map(colChange), kn0 = ch0.filter(v => !isNaN(v)), cm0 = median(kn0);
+          if (g0.every(v => Math.abs(v - gm0) / gm0 <= (nOpt > 2 ? 0.12 : 0.25)) && !(kn0.length >= nOpt && ch0.some(v => v > Math.max(0.03, cm0 * 2.2)))) blocks.push(run);
+          continue;
         }
-        if (run.length === nOpt) blocks.push(run);
-        else if (run.length === nOpt + 1) { // a stray column (e.g. printed question numbers) joined: drop it only if its spacing clearly differs
-          const gx = (p, c) => { const ym = (Math.max(p.y0, c.y0) + Math.min(p.y1, c.y1)) / 2; return c.fx(ym) - p.fx(ym); };
-          const gaps = []; for (let k = 1; k < run.length; k++) gaps.push(gx(run[k - 1], run[k]));
-          const gm = median(gaps.slice(1, -1)), dl = Math.abs(gaps[0] - gm) / gm, dr = Math.abs(gaps[gaps.length - 1] - gm) / gm;
-          if (dl > 0.15 && dr < 0.07) blocks.push(run.slice(1));
-          else if (dr > 0.15 && dl < 0.07) blocks.push(run.slice(0, nOpt));
+        // a longer run: printed question numbers joined, or two blocks close together. Take windows of nOpt
+        // evenly spaced columns whose spacing clearly differs from the column just outside them.
+        // A long even run (a name grid A–Z, roll digits) has no such window and is skipped.
+        const gx = (p, c) => { const ym = (Math.max(p.y0, c.y0) + Math.min(p.y1, c.y1)) / 2; return c.fx(ym) - p.fx(ym); };
+        const gaps = []; for (let k = 1; k < run.length; k++) gaps.push(gx(run[k - 1], run[k]));
+        const chg = run.map(colChange), known = chg.filter(v => !isNaN(v)), chgM = median(known);
+        const numberLike = run.map((c, k) => known.length >= nOpt && chg[k] > Math.max(0.03, chgM * 2.2));
+        for (let s0 = 0; s0 + nOpt <= run.length; s0++) {
+          if (numberLike.slice(s0, s0 + nOpt).some(Boolean)) continue;
+          const g = gaps.slice(s0, s0 + nOpt - 1), gm = median(g);
+          if (g.some(v => Math.abs(v - gm) / gm > (nOpt > 2 ? 0.09 : 0.2))) continue;
+          const lOk = s0 === 0 || Math.abs(gaps[s0 - 1] - gm) / gm > 0.15, rOk = s0 + nOpt === run.length || Math.abs(gaps[s0 + nOpt - 1] - gm) / gm > 0.15;
+          if (lOk && rOk) { blocks.push(run.slice(s0, s0 + nOpt)); s0 += nOpt - 1; }
         }
-        i = j;
       }
       if (!blocks.length) return null;
       // rotation from the column directions (works even when bubbles were split out of touching strips)
       const sl = cols.filter(c => c.pts.length >= 6).map(c => fitLine(c.pts.map(p => p.y), c.pts.map(p => p.x)).b);
       const angleC = sl.length >= 3 ? -Math.atan(median(sl)) * 180 / Math.PI : angle;
       let info = blocks.map(cs => buildBlock(cs, px, py, RX, RY, bin, W, H)).filter(b => b.rows.length >= 3);
+      if (opts.dbg) (opts.dbg.runs = opts.dbg.runs || []).push({ px: Math.round(px), py: Math.round(py), runs: runs.map(r => r.map(c => Math.round(c.xm) + ':' + (isNaN(colChange(c)) ? '-' : Math.round(colChange(c) * 1000)) + ':' + c.pts.length)), blocks: info.map(b => [Math.round(b.xm), b.rows.length, Math.round(b.rows[0].u)]) });
       if (!info.length) return null;
-      // the answer area = blocks whose tops line up; pick the largest such group
-      info.forEach(b => { b.top = median(b.rows[0].bubbles.map(q => q.y)); });
+      // shape of a block: option spacing, row pitch, and what is printed inside its empty bubbles
+      info.forEach(b => {
+        b.top = median(b.rows[0].bubbles.map(q => q.y)); b.bot = median(b.rows[b.rows.length - 1].bubbles.map(q => q.y));
+        b.osp = median(b.rows.map(r => Math.hypot(r.bubbles[nOpt - 1].x - r.bubbles[0].x, r.bubbles[nOpt - 1].y - r.bubbles[0].y) / (nOpt - 1)));
+        b.pit = b.rows.length > 1 ? (b.bot - b.top) / (b.rows.length - 1) : py;
+        b.kind = innerKind(b);
+      });
+      // how the student marked it: answer blocks have one mark per row, roll grids one mark per column
+      info.forEach(b => {
+        const V = b.rows.map(r => r.bubbles.map(q => fillValue(dr, W, H, q.x, q.y, RX, RY)));
+        const all = V.flat(), base = pct(all, 0.3), hi = base + Math.max(0.18, (pct(all, 0.95) - base) * 0.45);
+        const rowsOne = V.filter(r => r.filter(v => v >= hi).length === 1).length, marks = all.filter(v => v >= hi).length;
+        const colsOne = [...Array(nOpt).keys()].filter(o => V.filter(r => r[o] >= hi).length === 1).length;
+        b.rowFrac = rowsOne / b.rows.length;
+        b.rollLike = marks >= 2 && marks <= nOpt + 1 && colsOne >= Math.min(nOpt, marks) - 1 && b.rowFrac < 0.5;
+      });
+      const notAns = b => b.kind === 'grid' || b.rollLike;
+      // families of blocks printed alike (same option spacing and row pitch); a tier = alike blocks whose tops line up
+      const alike = (a, b) => Math.abs(a.osp / b.osp - 1) < 0.1 && Math.abs(a.pit / b.pit - 1) < 0.12;
+      const sameTier = (a, b) => Math.abs(a.top - b.top) <= Math.min(a.pit, b.pit) * 0.6;   // (row pitch may differ: a shorter last block can be spread out)
+      const tierOf = b0 => { // grow left and right from b0, neighbour by neighbour (a tilted photo drifts slowly)
+        const grp = [b0]; let grew = true;
+        while (grew) { grew = false; for (const b of info) if (!grp.includes(b) && Math.abs(b.osp / b0.osp - 1) < 0.1 && grp.some(c => sameTier(b, c) && Math.abs(b.xm - c.xm) < c.osp * (nOpt + 4) * 2.2)) { grp.push(b); grew = true; } }
+        return grp;
+      };
       let bestG = null;
       for (const b0 of info) {
-        const grp = info.filter(b => Math.abs(b.top - b0.top) <= py * 3);
+        const grp = tierOf(b0); if (grp.every(notAns)) continue;
         const tot = grp.reduce((t, b) => t + b.rows.length, 0);
         if (!bestG || tot > bestG.tot) bestG = { grp, tot };
       }
-      const blocksOut = bestG.grp.sort((a, b) => a.xm - b.xm);
-      return { blocks: blocksOut, total: bestG.tot, px, py, RX, RY, angle: angleC };
+      if (!bestG) return null;
+      const ans = info.filter(b => !notAns(b));
+      const chosen = bestG.grp.slice(), ref = bestG.grp[0];
+      const mainRows = median(bestG.grp.map(b => b.rows.length)), mainTop = Math.min(...bestG.grp.map(b => b.top));
+      // more tiers of answer blocks printed alike (e.g. 3 blocks, then 2 more under them). Above the main tier only
+      // when they also look answered row by row (roll numbers usually sit above the answers).
+      for (const b of ans) {
+        if (chosen.includes(b) || !alike(b, ref) || notAns(b)) continue;
+        if (chosen.some(c => b.top <= c.bot + py * 0.5 && b.bot >= c.top - py * 0.5 && Math.abs(b.xm - c.xm) < ref.osp * nOpt)) continue;
+        if (b.top < mainTop && !(b.rowFrac >= 0.5 && b.rows.length === mainRows)) continue;
+        if (chosen.some(c => Math.abs(b.xm - c.xm) < ref.osp * 1.5 && Math.min(Math.abs(b.top - c.bot), Math.abs(c.top - b.bot)) < ref.pit * 2.5)) continue;
+        chosen.push(b);
+      }
+      // reading order: tier by tier (top to bottom), left to right inside a tier
+      const tiersOut = [];
+      for (const b of chosen) { const t = tiersOut.find(t => t.some(c => sameTier(c, b) || (Math.min(c.bot, b.bot) - Math.max(c.top, b.top)) > 0.6 * Math.min(c.bot - c.top, b.bot - b.top))); if (t) t.push(b); else tiersOut.push([b]); }
+      tiersOut.sort((p, q) => median(p.map(b => b.top)) - median(q.map(b => b.top)));
+      const blocksOut = tiersOut.flatMap(t => t.sort((a, b) => a.xm - b.xm));
+      if (opts.dbg) opts.dbg.kinds = info.map(b => [Math.round(b.xm), Math.round(b.top), b.rows.length, b.kind, b.cdrd, Math.round(b.rowFrac * 100), b.rollLike, Math.round(b.osp * 10) / 10, Math.round(b.pit * 10) / 10]);
+      return { blocks: blocksOut, total: blocksOut.reduce((t, b) => t + b.rows.length, 0), px, py, RX, RY, angle: angleC };
     }
 
     // fill measurement
@@ -473,8 +630,9 @@
       let best = { sc: 0, x, y };
       for (let dy = -0.3; dy <= 0.31; dy += 0.15) for (let dx = -0.3; dx <= 0.31; dx += 0.15) {
         const xx = x + dx * RX, yy = y + dy * RY;
-        const sc = circleScore(bin, W, H, xx, yy, RX, RY);
-        if (sc > best.sc + 1e-9) best = { sc, x: xx, y: yy };
+        let sc = circleScore(bin, W, H, xx, yy, RX, RY), od = 0;
+        if (sc > best.sc + 1e-9) { od = outerDark(bin, W, H, xx, yy, RX, RY); if (od > 0.6) sc = 0; }
+        if (sc > best.sc + 1e-9) best = { sc, x: xx, y: yy, od };
       }
       return best;
     };
@@ -500,7 +658,7 @@
           let dx = e1.x - e2.x, dy = e1.y - e2.y; const L = Math.hypot(dx, dy) || 1;
           const st = Math.max(lp * 0.85, Math.min(lp * 1.15, L));
           const ev = evidence(e1.x + dx / L * st, e1.y + dy / L * st);
-          if (ev.sc < 0.86) break;
+          if (ev.sc < 0.86 || ev.od > 0.3) break;   // past the ends only clean rings on paper (not a printed header bar)
           const np = { x: ev.x, y: ev.y, det: false, ev: ev.sc };
           if (dir < 0) out.unshift(np); else out.push(np);
         }
@@ -571,16 +729,39 @@
       const bubbles = rr.map((p, ci) => {
         if (p) return p;
         // predict from present members using column x-fit and slant
-        const yA = rr.u, yg = fromA(ci, yA), xg = cs[ci].fx(yg);
+        const yA = rr.u, yg = fromA(ci, yA);
+        let xg = cs[ci].fx(yg);
+        const out = c => yg < c.y0 - py * 1.5 || yg > c.y1 + py * 1.5;
+        if (out(cs[ci])) { // outside this column's detected range: use a neighbour column that covers this height, plus the usual offset
+          for (const nb of [ci - 1, ci + 1, ci - 2, ci + 2]) {
+            if (nb < 0 || nb >= nOpt || out(cs[nb])) continue;
+            const y0 = Math.max(cs[ci].y0, cs[nb].y0), y1 = Math.min(cs[ci].y1, cs[nb].y1);
+            const ys = y1 > y0 ? [y0, (y0 + y1) / 2, y1] : [(cs[ci].y0 + cs[ci].y1) / 2];
+            const off = median(ys.map(y => cs[ci].fx(y) - cs[nb].fx(y)));
+            xg = cs[nb].fx(yg) + off; break;
+          }
+        }
         const ev = evidence(xg, yg);
         return ev.sc >= 0.7 ? { x: ev.x, y: ev.y, det: false, ev: ev.sc } : { x: xg, y: yg, det: false, ev: ev.sc, guess: true };
       });
-      rows.push({ u: rr.u, bubbles, lone: rr.lone, sup: bubbles.filter(b => b.det || (b.ev || 0) >= 0.86).length });
+      // a bubble placed by guess must sit on the line of the row's found bubbles; if not, this row can't be trusted
+      const dets = bubbles.map((q, k) => ({ q, k })).filter(z => z.q.det);
+      let misfit = false;
+      if (dets.length >= 2) {
+        const ly = fitLine(dets.map(z => z.q.x), dets.map(z => z.q.y));
+        misfit = bubbles.some(q => !q.det && Math.abs(ly.a + ly.b * q.x - q.y) > py * 0.3);
+      }
+      rows.push({ u: rr.u, bubbles, lone: rr.lone, misfit, sup: bubbles.filter(b => b.det || (b.ev || 0) >= 0.86).length });
     }
     // drop lone rows that break the rhythm (closer than 0.6 pitch to a neighbour)
     rows = rows.filter((r, k) => !(r.lone && ((k > 0 && r.u - rows[k - 1].u < py * 0.6) || (k + 1 < rows.length && rows[k + 1].u - r.u < py * 0.6))));
     while (rows.length && rows[0].sup < nOpt - 1) rows.shift();
     while (rows.length && rows[rows.length - 1].sup < nOpt - 1) rows.pop();
+    // a printed header bar (dark, with white text) at either end looks like a row where every option is filled: not a question
+    const inkIn = (x, y) => { let s = 0, c = 0; for (let yy = Math.round(y - RY * 0.55); yy <= y + RY * 0.55; yy++) for (let xx = Math.round(x - RX * 0.55); xx <= x + RX * 0.55; xx++) { if (xx >= 0 && yy >= 0 && xx < W && yy < H) { s += bin[yy * W + xx]; c++; } } return c ? s / c : 0; };
+    const allDark = r => r.bubbles.every(q => inkIn(q.x, q.y) > 0.7);
+    while (rows.length > 3 && allDark(rows[0])) rows.shift();
+    while (rows.length > 3 && allDark(rows[rows.length - 1])) rows.pop();
     // consistency: row spacing must follow the pitch; every row needs most columns supported
     for (let k = 1; k < rows.length; k++) {
       const g = rows[k].u - rows[k - 1].u;
@@ -606,7 +787,7 @@
 
   // Decide one question from normalized fill scores s[] (0 = empty level, 1 = typical filled bubble)
   // Decide one question from normalized fill scores s[] (0 = empty level, 1 = typical filled bubble)
-  function decide(s, opts, dim) {
+  function decide(s, opts, dim, misfit) {
     opts = Object.assign({ markT: 0.45, emptyT: 0.2, lenientT: 0.28 }, opts || {});
     const MARK = opts.markT, EMPTY = opts.emptyT, LEN = opts.lenientT;
     const idx = s.map((v, k) => k).sort((a, b) => s[b] - s[a]);
@@ -629,11 +810,12 @@
     }
     if (status !== 'blank' && status !== 'multiple') answer = L[idx[0]];
     if (dim && status === 'marked' && s1 < 0.7) { status = 'review'; conf = 40; }
+    if (misfit) { status = 'review'; conf = 20; answer = L[idx[0]]; }   // a guessed bubble sat off the row line: the teacher checks
     return { status, answer, conf: Math.round(conf) };
   }
   function classify(qn, s, opts, row) {
-    const d = decide(s, opts, row.dim);
-    return { q: qn, status: d.status, answer: d.answer, conf: d.conf, dim: !!row.dim, scores: s.map(v => Math.round(v * 100) / 100), pos: row.bubbles.map(b => ({ x: Math.round(b.x), y: Math.round(b.y), det: !!b.det })) };
+    const d = decide(s, opts, row.dim, row.misfit);
+    return { q: qn, status: d.status, answer: d.answer, conf: d.conf, dim: !!row.dim, misfit: !!row.misfit, scores: s.map(v => Math.round(v * 100) / 100), pos: row.bubbles.map(b => ({ x: Math.round(b.x), y: Math.round(b.y), det: !!b.det })) };
   }
 
   function _debug(img){ const { W, H, bin } = prep(img);
