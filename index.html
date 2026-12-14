@@ -1633,7 +1633,7 @@ $('#dsgSave').addEventListener('click', () => {
   if (!dsgFound) return;
   const name = $('#dsgName').value.trim().slice(0, 40) || ('Design ' + (S.tpls.length + 1));
   let x = S.tpls.find(y => y.opts === dsgFound.opts && y.blocks.join('+') === dsgFound.blocks.join('+'));
-  if (x) { x.name = name; delete x.given; } else { x = { id: uid(), name, blocks: dsgFound.blocks, opts: dsgFound.opts }; S.tpls.push(x); }
+  if (x) { x.name = name; delete x.given; delete x.shared; } else { x = { id: uid(), name, blocks: dsgFound.blocks, opts: dsgFound.opts }; S.tpls.push(x); }
   S.lastTpl = x.blocks.join('+'); S.tplHidden = (S.tplHidden || []).filter(k => k !== x.opts + ':' + S.lastTpl); saveNow(); renderTpls(); dsgClose();
   toast(`Design "${name}" saved. Sheets of this design are now read straight away.`, 4000);
   // a phone in a coaching shares the design with the coaching's other phones
@@ -1654,6 +1654,13 @@ async function syncDesigns() {
       if (x) { if (/^Design \d+$/.test(x.name) && d.name) x.name = d.name; continue; }
       S.tpls.push({ id: uid(), name: d.name || ('Design ' + (S.tpls.length + 1)), blocks: d.blocks.slice(), opts: d.opts || 4, given: 1 }); added++;
       S.lastTpl = d.blocks.join('+');
+    }
+    // a phone that was just put in a coaching shares the designs it saved before (each once), so the coaching's other phones get them
+    if (j.managed && j.coach) {
+      const live = new Set((j.designs || []).filter(d => Array.isArray(d.blocks)).map(key));
+      for (const x of S.tpls.filter(y => !y.given && !y.shared && !live.has(key(y))).slice(0, 10)) {
+        try { const r2 = await fetch(SHARE_URL + '/designs/mine', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ id: repId(), name: x.name, blocks: x.blocks, opts: x.opts }) }); const k2 = await r2.json(); if (k2 && k2.shared) { x.shared = 1; added = added || 0; saveNow(); } } catch (e) { }
+      }
     }
     if (added || removed) { saveNow(); renderTpls(); }
     if (added) toast(`${added} OMR design${added === 1 ? '' : 's'} added for ${j.coach || 'this coaching'}`, 4000);

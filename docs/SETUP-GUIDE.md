@@ -329,3 +329,13 @@ Admin → More → Google sign-ins mein dikhta hai kaun, kis phone par, kab.
 - Admin → More → Server & names mein roz ke writes ka andaza dikhta hai.
 - **15–20 coachings Pro par aate hi Cloudflare Workers Paid ($5/mahina) le lijiye**, taaki Excel links aur payments kabhi na rukein.
 
+---
+
+## 19. Nayi coaching par jaana: seedha tareeka
+
+**Demo (aapke phone par):** ⚙ Settings → OMR designs → ＋ Add design from photo → unki khaali OMR → naam → Save. Phir test banaiye, key bhariye, 5–10 bhari sheets scan karke Excel / PDF dikhaiye.
+
+**Pro lene par (unke phone par):** app khol kar Pro kharidwaiye (coaching ka naam likhwaiye) → ⚙ Settings → OMR designs → ＋ Add design from photo → wahi khaali OMR → Save. Bas, unka phone taiyaar.
+
+**Sirf tab, jab coaching ke 2+ phone hon:** /admin → Coachings → naam → Add → "Add a phone" se unke phone jodiye. Pehle phone par save kiye design apne aap coaching mein chale jaate hain, aur baaki phones par pahunch jaate hain. Vidya Kunj jaisi free coaching ho to "Make free".
+
