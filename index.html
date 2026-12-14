@@ -177,10 +177,10 @@ footer.credit a{color:var(--mute)}
 .chip.c-bonus{background:light-dark(#fff2cc,#3d3410);color:light-dark(#7f6000,#ffd966)}
 .stgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.stgrid div{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
 .stgrid b{display:block;font-size:22px;color:var(--print)}.stgrid span{font-size:13px;color:var(--mute)}
-.bars{display:flex;align-items:flex-end;gap:3px;height:110px;margin-top:14px;padding-bottom:16px}
-.bars .b{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;position:relative}
-.bars .b i{display:block;width:100%;background:var(--print);border-radius:4px 4px 0 0;min-height:2px}
-.bars .b span{font-size:10px;color:var(--mute);position:absolute;top:-2px}.bars .b em{font-style:normal;font-size:10px;color:var(--mute);position:absolute;bottom:-15px}
+.sbars{display:flex;align-items:flex-end;gap:3px;height:110px;margin-top:14px;padding-bottom:16px}
+.sbars .b{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;position:relative}
+.sbars .b i{display:block;width:100%;background:var(--print);border-radius:4px 4px 0 0;min-height:2px}
+.sbars .b span{font-size:10px;color:var(--mute);position:absolute;top:-2px}.sbars .b em{font-style:normal;font-size:10px;color:var(--mute);position:absolute;bottom:-15px}
 .ph{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px;background:var(--bg)}.ph.me{border-color:var(--print)}
 .phh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.phh .phn{flex:1;font-size:17px}.ph .hint{margin:3px 0 0}
 .phs{display:flex;gap:14px;flex-wrap:wrap;margin-top:4px;font-size:15px}.phs b{color:var(--print)}
@@ -344,7 +344,7 @@ footer.credit a{color:var(--mute)}
   <div class="card mt" id="tplCard">
     <h2 class="sec" style="margin-top:0">OMR designs</h2>
     <p class="hint" style="margin-top:0">Every sheet is matched with these automatically, so you can mix designs in one test. A new design is saved by itself when a full sheet of it is scanned, or add one before the test from a photo (a blank sheet is fine).</p>
-    <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:10px"><label class="btn small pri" style="cursor:pointer">＋ Add design from photo<input type="file" id="dsgIn" accept="image/*" hidden></label>
+    <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:10px"><label class="btn small pri" style="cursor:pointer">＋ Add design from photo<input type="file" id="dsgIn" accept="image/*" hidden></label><button class="btn small ghost" id="tplAllLib" hidden title="Only for the app maker: put every design of this phone in the admin library, to add them to coachings">☁ Send all to library</button>
       <select id="dsgOpts" class="namein" style="width:auto;padding:6px 10px" aria-label="Options per question"><option value="4">4 options (A–D)</option><option value="5">5 options (A–E)</option></select></div>
     <div id="tplList"></div>
   </div>
@@ -1559,6 +1559,7 @@ function maybePop() {
 function renderTestSel() { $('#testSel').innerHTML = S.tests.map(t => `<option value="${esc(t.id)}"${t.id === S.active ? ' selected' : ''}>${esc(t.name)}</option>`).join(''); }
 function renderTpls() {
   const t = T();
+  $('#tplAllLib').hidden = !(STANDALONE && localStorage.getItem('omr-mgr') && S.tpls.length);
   $('#tplList').innerHTML = S.tpls.map(x => {
     const q = x.blocks.reduce((a, b) => a + b, 0), used = Object.values(S.res).some(l => l.some(sh => sh.tpl === x.id));
     return `<div class="tpl${x.opts !== t.opts ? ' off' : ''}" data-id="${esc(x.id)}"><input class="tname" value="${esc(x.name)}" aria-label="Design name" maxlength="40">${STANDALONE && localStorage.getItem('omr-mgr') ? '<button class="btn small ghost tlib" title="Put this design in your admin library, to give it to coachings">☁ Library</button>' : ''}<button class="btn small ghost tdel" title="Delete this design">Delete</button><span class="hint">${x.given ? '🏫 ' : ''}${layTxt(x.blocks)} = <b>${q}</b> questions · ${'ABCDEFGH'.slice(0, x.opts).split('').join(' ')}${used ? ' · in use' : ''}${x.given ? ' · from your coaching' : ''}</span></div>`;
@@ -1579,6 +1580,17 @@ $('#tplList').addEventListener('click', async e => {
   if (gone && gone.given) { S.tplHidden = (S.tplHidden || []).concat(gone.opts + ':' + gone.blocks.join('+')).slice(-100); }
   S.tpls = S.tpls.filter(y => y.id !== b.closest('.tpl').dataset.id); saveNow(); renderTpls();
   toast('Design deleted. Sheets already checked keep their results.');
+});
+// app maker only: every design of this phone into the admin library (then add them to coachings in /admin)
+$('#tplAllLib').addEventListener('click', async () => {
+  const k = localStorage.getItem('omr-mgr'); if (!k || !navigator.onLine) return toast('No internet');
+  const b = $('#tplAllLib'); b.disabled = true; let n = 0;
+  for (const x of S.tpls) {
+    b.textContent = `Sending ${n + 1} of ${S.tpls.length}…`;
+    try { const r = await fetch(SHARE_URL + '/designs/lib?k=' + encodeURIComponent(k), { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ name: x.name, blocks: x.blocks, opts: x.opts }) }); if (r.ok) n++; } catch (e) { }
+  }
+  b.disabled = false; b.textContent = '☁ Send all to library';
+  toast(n ? `${n} design${n === 1 ? '' : 's'} in your admin library. Open /admin → Design library to add them to coachings.` : 'Could not send. Check the internet.', 5000);
 });
 // ---------- add an OMR design from a photo (a blank sheet is enough) ----------
 let dsgFound = null;
@@ -3133,7 +3145,7 @@ function barsHtml(days, n) {
   const out = [], now = Date.now(); let mx = 1;
   const arr = []; for (let i = n - 1; i >= 0; i--) { const k = dayKey(now - i * 864e5); arr.push([k, days[k] || 0]); mx = Math.max(mx, days[k] || 0); }
   const few = n <= 14;
-  return `<div class="bars">${arr.map(([k, v], i) => `<div class="b" title="${k}: ${v}"><i style="height:${Math.round(100 * v / mx)}%"></i>${few ? `<span>${v || ''}</span>` : ''}<em>${few || i % 5 === 4 || i === arr.length - 1 ? +k.slice(8) : ''}</em></div>`).join('')}</div>`;
+  return `<div class="sbars">${arr.map(([k, v], i) => `<div class="b" title="${k}: ${v}"><i style="height:${Math.round(100 * v / mx)}%"></i>${few ? `<span>${v || ''}</span>` : ''}<em>${few || i % 5 === 4 || i === arr.length - 1 ? +k.slice(8) : ''}</em></div>`).join('')}</div>`;
 }
 function renderStats() {
   statsInit();
