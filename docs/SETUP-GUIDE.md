@@ -110,15 +110,15 @@ Problem reports page aisa dikhta hai:
 
 ### 5a. Website / app (account A)
 
-1. Naya `omr-checker-site.zip` laptop par **Extract All** kijiye. Isme **9 files** honi chahiye:
-   `index.html, policy.html, manifest.webmanifest, sw.js, icon-192.png, icon-512.png, icon-maskable-512.png, about.jpg, README.md`
+1. Naya `omr-checker-site.zip` laptop par **Extract All** kijiye. Isme **10 files** honi chahiye:
+   `index.html, admin.html, policy.html, manifest.webmanifest, sw.js, icon-192.png, icon-512.png, icon-maskable-512.png, about.jpg, README.md`
 2. Cloudflare **account A** → Workers & Pages → **omr-checker** → **Create deployment**.
-3. Saari 9 files ek saath daaliye → **Save and Deploy**.
+3. Saari 10 files ek saath daaliye → **Save and Deploy**.
 4. List mein sabse upar nayi line aa jayegi.
 
 ![Website deployments](images/cf-website-deployments.png)
 
-> Sirf `index.html` upload ki to app **install nahi hoga** ("This app cannot be installed"). Hamesha saari 9 files.
+> Sirf `index.html` upload ki to app **install nahi hoga** ("This app cannot be installed"). Hamesha saari 10 files.
 > App ka version: app → ⚙ Settings → sabse neeche (jaise `version 2026.12.12`).
 
 ### 5b. Worker ka code (account B)
@@ -188,7 +188,7 @@ Free seemayein: Cloudflare KV 1 GB storage, 1000 writes/din. Google Drive 15 GB.
 
 | File | Kya hai |
 |---|---|
-| `index.html` + `policy.html`, `manifest.webmanifest`, `sw.js`, `icon-*.png`, `about.jpg` | Website (yahi 9 files Cloudflare A par jaati hain) |
+| `index.html` + `policy.html`, `manifest.webmanifest`, `sw.js`, `icon-*.png`, `about.jpg` | Website (yahi 10 files Cloudflare A par jaati hain) |
 | `policy.html` | Privacy, Terms, Refund, Contact (Razorpay ko website par chahiye) |
 | `src/app.html`, `src/engine.js` | Asli code (app aur OMR padhne wala engine) |
 | `src/build.py` | `python3 src/build.py` chalane par `index.html` banta hai |
@@ -253,3 +253,21 @@ Free seemayein: Cloudflare KV 1 GB storage, 1000 writes/din. Google Drive 15 GB.
 3. Nayi key jodni ho to secret ko **Edit** karke poori list dobara daaliye.
 
 **Dekhna:** 📊 → Manager view → **🔤 Name reading**: har key se aaj kitne naam padhe gaye, kiski limit khatam hui, kaun si key kaam nahi kar rahi. Saath mein **🗄 Server**: storage kitni bhari hai, Excel links, photos, reports.
+
+---
+
+## 12. Admin dashboard
+
+**https://omr-checker-bzj.pages.dev/admin**: manager password (`ADMIN_KEY`) se khulta hai. Laptop par sabse achha dikhta hai.
+
+| Tab | Kya hai |
+|---|---|
+| Overview | Kul / aaj / is mahine sheets, kamai, paid phones, Vidya Kunj phones, storage, 30 din ka graph, mahine-wise kamai, 7 din mein khatam hone wale Pro |
+| Phones & Pro | Har phone: naam (likh kar Enter), coaching, model, ID, sheets, last used, app version, Pro. Free (VK) / +31 days / +1 year / Stop / Move. Search |
+| Payments | Saari payments, mahine ka filter, CSV download |
+| Coupons | Banana, delete, kitni baar use hua |
+| Server & Names | Storage, Excel links, photos, reports, har Gemini key ka 7 din ka use |
+| Problem reports | Fail sheets aur bheji photos (report page) |
+| Settings | "Before records" ginti, links |
+
+App ke andar 📊 → Manager view bhi chalta rahega.
