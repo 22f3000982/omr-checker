@@ -2,84 +2,121 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#9b1d43">
 <title>OMR Checker · Admin</title>
 <link rel="icon" type="image/png" href="icon-192.png">
 <style>
-:root{--print:#9b1d43;--soft:#f7eef1;--ink:#1d1b1c;--mute:#6d6466;--line:#e6dde0;--bg:#fbf8f9;--card:#fff;--ok:#1D6F42;--warn:#b26a00;--bad:#b3261e}
-*{box-sizing:border-box}
-body{margin:0;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
-header{background:var(--print);color:#fff;padding:12px 22px;display:flex;align-items:center;gap:16px;position:sticky;top:0;z-index:5}
-header h1{font-size:18px;margin:0;font-weight:700}header .sp{flex:1}
-header button{background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:8px;padding:6px 12px;cursor:pointer;font:inherit}
-nav{display:flex;gap:4px;padding:10px 22px 0;border-bottom:1px solid var(--line);background:var(--card);overflow-x:auto;position:sticky;top:52px;z-index:4}
-nav button{border:0;background:none;padding:10px 14px;font:inherit;font-weight:600;color:var(--mute);border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
-nav button.on{color:var(--print);border-bottom-color:var(--print)}
-main{max-width:1200px;margin:0 auto;padding:20px 22px 60px}
-.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
-.tile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
-.tile b{display:block;font-size:26px;color:var(--print);line-height:1.2}.tile span{color:var(--mute);font-size:13px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-top:16px}
-.card h2{font-size:16px;margin:0 0 10px}
-table{border-collapse:collapse;width:100%;font-size:14px}
-th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
-th{color:var(--mute);font-weight:600;font-size:13px;background:var(--soft);position:sticky;top:0}
-tr:hover td{background:#fdfafb}
-.scroll{overflow:auto;max-height:70vh;border:1px solid var(--line);border-radius:10px}
-.badge{font-size:12px;padding:2px 8px;border-radius:20px;background:#eee;color:#333;white-space:nowrap}
-.badge.vk{background:#E2EFDA;color:var(--ok)}.badge.paid{background:var(--soft);color:var(--print)}.badge.end{background:#FFC7CE;color:#9C0006}
-.btn{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:5px 10px;font:inherit;font-size:13px;cursor:pointer;color:var(--ink)}
-.btn:hover{border-color:var(--print)}.btn.pri{background:var(--print);color:#fff;border-color:var(--print)}
-input,select{font:inherit;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
-.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+:root{--print:#9b1d43;--soft:#f7eef1;--ink:#1d1b1c;--mute:#6d6466;--line:#ece3e6;--bg:#f6f2f3;--card:#fff;--ok:#1D6F42;--okbg:#E2EFDA;--warn:#a35f00;--warnbg:#fff4dc;--bad:#b3261e;--badbg:#fde4e1}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+button,input,select{font:inherit;color:inherit}
+/* top bar */
+.top{position:sticky;top:0;z-index:10;background:var(--print);color:#fff;padding:10px 16px;padding-top:max(10px,env(safe-area-inset-top));display:flex;align-items:center;gap:10px}
+.top h1{font-size:17px;margin:0;font-weight:700;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top small{opacity:.75;font-size:12px;font-weight:400;margin-left:6px}
+.ib{background:rgba(255,255,255,.16);border:0;color:#fff;border-radius:10px;padding:7px 11px;cursor:pointer}
+/* layout */
+main{max-width:980px;margin:0 auto;padding:14px 14px 96px}
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:10;background:#fff;border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom)}
+.nav button{flex:1;border:0;background:none;padding:8px 2px 9px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11.5px;color:var(--mute);cursor:pointer}
+.nav button i{font-style:normal;font-size:20px;line-height:1.1}
+.nav button.on{color:var(--print);font-weight:700}
+@media (min-width:900px){.nav{position:sticky;top:52px;bottom:auto;border:0;border-bottom:1px solid var(--line);justify-content:center;gap:6px;padding:4px}.nav button{flex:0 0 auto;flex-direction:row;gap:6px;font-size:14px;padding:8px 16px;border-radius:10px}.nav button.on{background:var(--soft)}main{padding-bottom:40px}}
+h2.t{font-size:20px;margin:6px 2px 12px}
+/* blocks */
+.tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+@media (min-width:640px){.tiles{grid-template-columns:repeat(4,1fr)}}
+.tile{background:var(--card);border-radius:16px;padding:12px 14px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.tile b{display:block;font-size:22px;color:var(--print);line-height:1.2}.tile span{color:var(--mute);font-size:12.5px}
+.card{background:var(--card);border-radius:16px;padding:14px 16px;margin-top:12px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.card h3{font-size:15.5px;margin:0 0 8px}
+.alert{border-radius:14px;padding:11px 14px;margin-top:12px;font-size:14px}.alert.w{background:var(--warnbg)}.alert.b{background:var(--badbg)}.alert.g{background:var(--okbg)}
 .mute{color:var(--mute);font-size:13px}
-.bars{display:flex;align-items:flex-end;gap:3px;height:170px;padding-top:10px}
-.bars div{flex:1;background:var(--print);border-radius:3px 3px 0 0;min-height:2px;position:relative}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.grow{flex:1;min-width:0}
+input,select{padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:#fff;min-width:0}
+input:focus,select:focus{outline:2px solid #e8c3cf;border-color:var(--print)}
+.in{width:100%}
+.btn{border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 12px;cursor:pointer;font-size:14px;white-space:nowrap}
+.btn.s{padding:5px 9px;font-size:13px;border-radius:8px}
+.btn.p{background:var(--print);color:#fff;border-color:var(--print)}
+.btn.r{color:var(--bad);border-color:#f2c6c1}
+.btn:active{transform:scale(.97)}
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;padding:3px 9px;border-radius:20px;background:#f0eaec;color:#3a3335;white-space:nowrap}
+.chip.vk{background:var(--okbg);color:var(--ok)}.chip.paid{background:var(--soft);color:var(--print)}.chip.end{background:var(--badbg);color:var(--bad)}.chip.blk{background:#222;color:#fff}
+.chip a{color:inherit;text-decoration:none;font-weight:700;margin-left:2px;cursor:pointer}
+.search{position:sticky;top:52px;z-index:5;background:var(--bg);padding:4px 0 8px}
+@media (min-width:900px){.search{top:100px}}
+/* list cards */
+.it{background:var(--card);border-radius:16px;margin-top:10px;box-shadow:0 1px 2px rgba(0,0,0,.04);overflow:hidden}
+.it>summary{list-style:none;padding:12px 14px;cursor:pointer;display:flex;gap:10px;align-items:center}
+.it>summary::-webkit-details-marker{display:none}
+.it>summary .nm{font-weight:700;font-size:15.5px}
+.it>summary .sub{color:var(--mute);font-size:12.5px;margin-top:2px}
+.it>summary::after{content:'›';font-size:22px;color:#bbb;transition:.15s}
+.it[open]>summary::after{transform:rotate(90deg)}
+.body{padding:2px 14px 14px;border-top:1px solid var(--line)}
+.sec{font-size:12px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.05em;margin:12px 0 6px}
+.list{display:flex;flex-direction:column;gap:6px}
+.li{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:12px}
+.av{width:38px;height:38px;border-radius:12px;background:var(--soft);color:var(--print);display:flex;align-items:center;justify-content:center;font-weight:800;flex:none}
+.bars{display:flex;align-items:flex-end;gap:2px;height:130px;padding-top:8px}
+.bars div{flex:1;background:var(--print);border-radius:3px 3px 0 0;min-height:2px;position:relative;opacity:.9}
 .bars div:hover::after{content:attr(data-t);position:absolute;bottom:100%;left:50%;transform:translateX(-50%);background:#222;color:#fff;font-size:12px;padding:3px 7px;border-radius:6px;white-space:nowrap;margin-bottom:4px}
-.axis{display:flex;justify-content:space-between;color:var(--mute);font-size:12px;margin-top:4px}
-.meter{height:12px;border-radius:7px;background:var(--line);overflow:hidden;margin:8px 0}.meter div{height:100%}
-.warn{background:#fff6e5;border-color:#f0c27a}
-#login{max-width:380px;margin:12vh auto;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:26px}
+.axis{display:flex;justify-content:space-between;color:var(--mute);font-size:11.5px;margin-top:4px}
+.meter{height:10px;border-radius:6px;background:var(--line);overflow:hidden;margin:8px 0}.meter div{height:100%}
+.menu{display:grid;grid-template-columns:1fr;gap:10px}@media (min-width:640px){.menu{grid-template-columns:1fr 1fr}}
+.menu button{display:flex;gap:12px;align-items:center;text-align:left;background:var(--card);border:0;border-radius:16px;padding:14px;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.menu button i{font-style:normal;font-size:24px}.menu button b{display:block}.menu button span{color:var(--mute);font-size:13px}
+.back{border:0;background:none;color:var(--print);font-weight:700;padding:4px 2px;cursor:pointer}
+canvas.dc{width:100%;border-radius:12px;border:1px solid var(--line);margin-top:8px;display:none}
+#login{max-width:380px;margin:14vh auto;background:var(--card);border-radius:20px;padding:26px;box-shadow:0 2px 10px rgba(0,0,0,.06)}
 #login h1{color:var(--print);font-size:22px;margin:0 0 6px}
-#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:10px;display:none;z-index:20}
-iframe{width:100%;height:78vh;border:1px solid var(--line);border-radius:10px;background:#fff}
-.nick{width:150px;padding:4px 8px}
+#toast{position:fixed;bottom:84px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:12px;display:none;z-index:30;max-width:90vw;text-align:center}
+iframe{width:100%;height:75vh;border:0;border-radius:12px;background:#fff}
+table{border-collapse:collapse;width:100%;font-size:13.5px}td,th{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}th{color:var(--mute);font-weight:600;font-size:12.5px}
+.scroll{overflow:auto}
+.empty{color:var(--mute);text-align:center;padding:24px 10px}
 </style>
 </head>
 <body>
 <div id="login">
   <h1>OMR Checker · Admin</h1>
   <p class="mute">Only for the app maker. Type the manager password (ADMIN_KEY).</p>
-  <form id="lf"><input id="pw" type="password" placeholder="Password" style="width:100%" autocomplete="current-password"><button class="btn pri" style="width:100%;margin-top:10px;padding:9px">Open</button></form>
+  <form id="lf"><input id="pw" type="password" class="in" placeholder="Password" autocomplete="current-password"><button class="btn p" style="width:100%;margin-top:10px;padding:11px">Open</button></form>
   <p class="mute" id="lmsg"></p>
 </div>
 <div id="app" hidden>
-  <header><h1>📋 OMR Checker · Admin</h1><span class="mute" style="color:#f3dfe6" id="upd"></span><span class="sp"></span><button id="reload">↻ Refresh</button><button id="logout">Lock</button></header>
-  <nav id="tabs"></nav>
+  <div class="top"><h1>📋 OMR Admin<small id="upd"></small></h1><button class="ib" id="reload" aria-label="Refresh">↻</button><button class="ib" id="logout">Lock</button></div>
+  <nav class="nav" id="nav"></nav>
   <main id="view"></main>
 </div>
 <div id="toast"></div>
 <script src="engine.js"></script>
 <script>
 const API = 'https://omr-share.ashraj77777.workers.dev';
-const $ = s => document.querySelector(s);
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const fmtN = n => Number(n || 0).toLocaleString('en-IN');
 const rs = n => '₹' + Number(n || 0).toLocaleString('en-IN', Number.isInteger(+n) ? {} : { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const dt = t => t ? new Date(t).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '-';
+const ago = t => { if (!t) return '-'; const d = Math.floor((Date.now() - t) / 864e5); return d <= 0 ? 'today' : d === 1 ? 'yesterday' : d < 30 ? d + ' days ago' : dt(t); };
 const ist = t => new Date(t + 5.5 * 3600e3).toISOString().slice(0, 10);
 const sid = id => String(id || '').slice(-6).toUpperCase();
-const toast = m => { const t = $('#toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = 'none', 3000); };
-let PW = localStorage.getItem('omr-mgr') || '', D = {}, TAB = location.hash.slice(1) || 'overview';
+const lay = b => b.join('+'), tot = b => b.reduce((a, c) => a + c, 0);
+const toast = m => { const t = $('#toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = 'none', 3200); };
+let PW = localStorage.getItem('omr-mgr') || '', D = {}, TAB = 'home', SUB = '', Q = '';
+{ const h = location.hash.slice(1).split('/'); if (h[0]) { TAB = h[0]; SUB = h[1] || ''; } }
 const get = p => fetch(API + p + (p.includes('?') ? '&' : '?') + 'k=' + encodeURIComponent(PW), { cache: 'no-store' }).then(r => { if (r.status === 403) throw new Error('pw'); if (!r.ok) throw new Error('net'); return r.json(); });
 const post = (p, b) => fetch(API + p + '?k=' + encodeURIComponent(PW), { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(b) }).then(async r => { if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'Could not save'); return r.json().catch(() => ({})); });
 
 async function load() {
-  $('#upd').textContent = 'Loading…';
-  const [u, pro, met, dsg] = await Promise.all([get('/usage'), get('/pro').catch(() => null), get('/metrics').catch(() => null), get('/designs/all').catch(() => null)]);
-  D = { u, pro, met, dsg };
-  $('#upd').textContent = 'Updated ' + new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+  $('#upd').textContent = 'loading…';
+  const [u, pro, met, dsg, co, ac] = await Promise.all([get('/usage'), get('/pro').catch(() => null), get('/metrics').catch(() => null), get('/designs/all').catch(() => null), get('/coach/all').catch(() => null), get('/acct/all').catch(() => null)]);
+  D = { u, pro, met, dsg, coaches: (co && co.coaches) || [], accts: (ac && ac.accts) || [], newWorker: !!co };
+  $('#upd').textContent = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
   render();
 }
 async function open_(pw) {
@@ -88,210 +125,291 @@ async function open_(pw) {
   catch (e) { $('#lmsg').textContent = e.message === 'pw' ? 'Wrong password.' : 'Could not reach the server. Check the internet.'; }
 }
 $('#lf').addEventListener('submit', e => { e.preventDefault(); open_($('#pw').value.trim()); });
-$('#logout').addEventListener('click', () => { localStorage.removeItem('omr-mgr'); location.reload(); });
-$('#reload').addEventListener('click', () => load().catch(() => toast('Could not refresh')));
+$('#logout').addEventListener('click', () => { localStorage.removeItem('omr-mgr'); location.hash = ''; location.reload(); });
+$('#reload').addEventListener('click', () => load().then(() => toast('Updated')).catch(() => toast('Could not refresh')));
 if (PW) open_(PW);
 
-const TABS = [['overview', 'Overview'], ['phones', 'Phones & Pro'], ['designs', 'OMR designs'], ['payments', 'Payments'], ['coupons', 'Coupons'], ['server', 'Server & Names'], ['reports', 'Problem reports'], ['settings', 'Settings']];
+const NAV = [['home', '🏠', 'Home'], ['coach', '🏫', 'Coachings'], ['phones', '📱', 'Phones'], ['money', '₹', 'Money'], ['more', '☰', 'More']];
+function go(tab, sub) { TAB = tab; SUB = sub || ''; Q = ''; history.replaceState(null, '', '#' + TAB + (SUB ? '/' + SUB : '')); render(); scrollTo(0, 0); }
 function render() {
-  $('#tabs').innerHTML = TABS.map(([k, l]) => `<button data-t="${k}" class="${k === TAB ? 'on' : ''}">${l}</button>`).join('');
-  $('#view').innerHTML = (VIEWS[TAB] || VIEWS.overview)();
-  if (AFTER[TAB]) AFTER[TAB]();
+  $('#nav').innerHTML = NAV.map(([k, i, l]) => `<button data-nav="${k}" class="${k === TAB ? 'on' : ''}"><i>${i}</i>${l}</button>`).join('');
+  const v = (VIEWS[TAB + (SUB ? '/' + SUB : '')] || VIEWS[TAB] || VIEWS.home);
+  $('#view').innerHTML = v();
+  if (Q) { const q = $('#q'); if (q) { q.value = Q; filter(); } }
 }
-$('#tabs').addEventListener('click', e => { const t = e.target.dataset.t; if (!t) return; TAB = t; history.replaceState(null, '', '#' + t); render(); });
+$('#nav').addEventListener('click', e => { const b = e.target.closest('[data-nav]'); if (b) go(b.dataset.nav); });
 
-// ---- helpers over the data ----
+// ---------- data helpers ----------
 const lics = () => (D.pro && D.pro.lics) || [], pays = () => (D.pro && D.pro.pays) || [], coupons = () => (D.pro && D.pro.coupons) || [];
+const blocked = () => new Set((D.pro && D.pro.blocked) || []);
 const licOf = id => lics().find(l => l.id === id);
+const coachOf = id => D.coaches.find(c => (c.phones || []).includes(id));
+const acctOf = id => D.accts.find(a => (a.pids || []).includes(id));
 const daysMerged = () => { const u = D.u, dr = u.drive || {}, m = {}; for (const k of new Set([...Object.keys(u.days), ...Object.keys(dr)])) m[k] = Math.max(u.days[k] || 0, dr[k] || 0); return m; };
 const phoneName = x => x.nick || x.coaching || (licOf(x.id) || {}).name || x.model || 'Phone';
+function allPhones() {
+  const by = {};
+  for (const x of D.u.phones) by[x.id] = Object.assign({}, x);
+  for (const l of lics()) if (!by[l.id]) by[l.id] = { id: l.id, model: l.model, coaching: l.coaching || l.name, nick: l.nick, total: 0, last: l.since };
+  for (const c of D.coaches) for (const p of c.phones || []) if (!by[p]) by[p] = { id: p, total: 0 };
+  for (const a of D.accts) for (const p of a.pids || []) if (!by[p]) by[p] = { id: p, total: 0, last: a.last };
+  return Object.values(by).sort((a, b) => (b.last || 0) - (a.last || 0));
+}
+function proChip(id) {
+  const l = licOf(id), c = coachOf(id);
+  if (blocked().has(id)) return '<span class="chip blk">⛔ Blocked</span>';
+  if (l && l.kind === 'vk') return '<span class="chip vk">Free · Vidya Kunj</span>';
+  if (l && l.kind === 'paid' && l.active) return `<span class="chip paid">⭐ Pro till ${dt(l.until)}</span>`;
+  if (c && c.vk) return `<span class="chip vk">Free · ${esc(c.name)}</span>`;
+  if (l && l.kind === 'paid') return `<span class="chip end">Ended ${dt(l.until)}</span>`;
+  return '<span class="chip">No Pro</span>';
+}
 function bars(vals, labels, fmt) {
   const mx = Math.max(1, ...vals);
   return `<div class="bars">${vals.map((v, i) => `<div style="height:${v / mx * 100}%" data-t="${esc(labels[i])}: ${fmt(v)}"></div>`).join('')}</div><div class="axis"><span>${esc(labels[0])}</span><span>${esc(labels[labels.length - 1])}</span></div>`;
 }
-const AFTER = {};
+const searchBox = ph => `<div class="search"><input id="q" class="in" placeholder="${ph}" autocomplete="off"></div>`;
+function filter() { Q = ($('#q') || {}).value || ''; const q = Q.toLowerCase().trim(); $$('[data-s]').forEach(el => el.style.display = !q || el.dataset.s.includes(q) ? '' : 'none'); }
+document.addEventListener('input', e => { if (e.target.id === 'q') filter(); });
+
+// ---------- views ----------
 const VIEWS = {
-  overview() {
+  home() {
     const m = daysMerged(), now = Date.now(), today = ist(now), mo = today.slice(0, 7);
     const all = Object.values(m).reduce((a, v) => a + v, 0) + (D.u.adj || 0);
     const month = Object.entries(m).filter(([d]) => d.startsWith(mo)).reduce((a, [, v]) => a + v, 0);
     const P = pays(), revMo = P.filter(p => ist(p.at).startsWith(mo)).reduce((a, p) => a + p.amt, 0) / 100, revAll = P.reduce((a, p) => a + p.amt, 0) / 100;
-    const L = lics(), paidOn = L.filter(l => l.kind === 'paid' && l.active).length, vk = L.filter(l => l.kind === 'vk').length;
+    const L = lics(), paidOn = L.filter(l => l.kind === 'paid' && l.active).length;
     const soon = L.filter(l => l.kind === 'paid' && l.active && l.until - now < 7 * 864e5);
     const active30 = D.u.phones.filter(x => now - x.last < 30 * 864e5).length;
     const st = D.met ? D.met.storage / D.met.limit * 100 : null;
     const d30 = [], l30 = []; for (let k = 29; k >= 0; k--) { const d = ist(now - k * 864e5); d30.push(m[d] || 0); l30.push(new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })); }
     const months = [...new Set(P.map(p => ist(p.at).slice(0, 7)))].sort().slice(-12), mrev = months.map(x => P.filter(p => ist(p.at).startsWith(x)).reduce((a, p) => a + p.amt, 0) / 100);
-    return `<div class="tiles">${[
-      [fmtN(all), 'sheets checked (all time)'], [fmtN(m[today] || 0), 'sheets today'], [fmtN(month), 'sheets this month'],
-      [rs(revMo), 'earned this month'], [rs(revAll), 'earned in all'], [fmtN(paidOn), 'paid phones now'], [fmtN(vk), 'Vidya Kunj (free)'],
-      [fmtN(active30), 'phones used in 30 days'], [st === null ? '-' : st.toFixed(st < 1 ? 1 : 0) + '%', 'server storage used']
+    const al = [];
+    if (!D.newWorker) al.push(['b', 'The omr-share Worker is old: paste the new share-worker.js in Cloudflare to get coachings, sign-in, block and ads.']);
+    if (D.pro && !D.pro.payments) al.push(['b', 'Payments are off: add the secret RZP_KEY_SECRET in Cloudflare.']);
+    if (D.pro && D.pro.login === false) al.push(['w', 'Google sign-in is off: add the secret GOOGLE_CLIENT_SECRET in Cloudflare.']);
+    if (D.met && D.met.aiNone && D.met.aiNone[D.met.days[0]]) al.push(['w', `Name reading: every Gemini key hit its limit ${D.met.aiNone[D.met.days[0]]} time(s) today. Add a key from another Google account.`]);
+    if (st !== null && st > 60) al.push([st > 80 ? 'b' : 'w', `Server storage ${st.toFixed(0)}% full.`]);
+    for (const l of soon) al.push(['w', `⏰ Pro of <b>${esc(l.nick || l.name || l.coaching || l.model)}</b> (${sid(l.id)}) ends ${dt(l.until)}.`]);
+    return `<h2 class="t">Today</h2><div class="tiles">${[
+      [fmtN(m[today] || 0), 'sheets today'], [fmtN(month), 'sheets this month'], [rs(revMo), 'earned this month'], [fmtN(paidOn), 'paid phones now'],
+      [fmtN(D.coaches.length), 'coachings'], [fmtN(active30), 'phones used (30 days)'], [fmtN(D.accts.length), 'Google sign-ins'], [fmtN(all), 'sheets all time']
     ].map(([v, l]) => `<div class="tile"><b>${v}</b><span>${l}</span></div>`).join('')}</div>
-    ${soon.length ? `<div class="card warn"><h2>⏰ Pro ending within 7 days</h2>${soon.map(l => `<div>${esc(l.nick || l.name || l.coaching || l.model)} · ID ${sid(l.id)} · ends ${dt(l.until)}</div>`).join('')}</div>` : ''}
-    <div class="card"><h2>Sheets checked, last 30 days</h2>${bars(d30, l30, fmtN)}</div>
-    <div class="card"><h2>Earnings by month</h2>${months.length ? bars(mrev, months, rs) : '<p class="mute">No payments yet.</p>'}</div>`;
+    ${al.map(([k, t]) => `<div class="alert ${k}">${t}</div>`).join('')}
+    <div class="card"><h3>Sheets checked · last 30 days</h3>${bars(d30, l30, fmtN)}</div>
+    <div class="card"><h3>Earnings by month · ${rs(revAll)} in all</h3>${months.length ? bars(mrev, months, rs) : '<p class="mute">No payments yet.</p>'}</div>`;
+  },
+  coach() {
+    if (!D.newWorker) return '<div class="alert b">Update the omr-share Worker first (new share-worker.js).</div>';
+    const ph = allPhones(), lib = (D.dsg && D.dsg.lib) || [];
+    const card = c => {
+      const ps = (c.phones || []).map(id => ph.find(x => x.id === id) || { id });
+      const proN = ps.filter(x => { const l = licOf(x.id); return l && l.active; }).length, sheets = ps.reduce((a, x) => a + (x.total || 0), 0);
+      const s = [c.name, ...(c.emails || []), ...ps.map(x => phoneName(x) + ' ' + sid(x.id))].join(' ').toLowerCase();
+      return `<details class="it" data-s="${esc(s)}" data-c="${esc(c.id)}"${SUB === c.id ? ' open' : ''}><summary><div class="av">${esc(c.name.slice(0, 1).toUpperCase())}</div><div class="grow"><div class="nm">${esc(c.name)} ${c.vk ? '<span class="chip vk">Free</span>' : ''}</div>
+        <div class="sub">${(c.designs || []).length} design${(c.designs || []).length === 1 ? '' : 's'} · ${ps.length} phone${ps.length === 1 ? '' : 's'}${proN ? ` · ${proN} Pro` : ''} · ${fmtN(sheets)} sheets</div></div></summary>
+        <div class="body">
+          <div class="sec">OMR designs</div>
+          <div class="list">${(c.designs || []).map((d, i) => `<div class="li"><div class="grow"><b>${esc(d.name)}</b><div class="mute">${lay(d.blocks)} = ${tot(d.blocks)} Q · ${d.opts} options${d.by ? ' · made on phone ' + sid(d.by) : ''}</div></div><button class="btn s r" data-cdd="${i}">Remove</button></div>`).join('') || '<p class="mute" style="margin:0">No designs yet. Every phone of this coaching gets the designs added here.</p>'}</div>
+          <div class="row" style="margin-top:8px"><label class="btn s p" style="cursor:pointer">📷 From photo<input type="file" class="cph" accept="image/*" hidden></label>
+            <select class="cop"><option value="4">4 options</option><option value="5">5 options</option></select>
+            ${lib.length ? `<select class="clib"><option value="">＋ From library…</option>${lib.map((d, i) => `<option value="${i}">${esc(d.name)} (${lay(d.blocks)})</option>`).join('')}</select>` : ''}</div>
+          <p class="mute cmsg" style="margin:6px 0 0"></p><canvas class="dc"></canvas>
+          <div class="cform" hidden style="margin-top:8px"><input class="cname in" placeholder="Design name" value="${esc(c.name)}"><div class="row" style="margin-top:6px"><input class="clay grow" placeholder="10+10+10+10+10"><button class="btn p" data-cds="1">Save design</button></div></div>
+          <div class="row" style="margin-top:6px"><input class="clay2 grow" placeholder="or type blocks: 25+25+25+25"><button class="btn s" data-cdt="1">Add</button></div>
+          <div class="sec">Phones</div>
+          <div class="list">${ps.map(x => `<div class="li"><div class="grow"><b>${esc(phoneName(x))}</b> <span class="mute">· ${sid(x.id)}</span><div class="mute">${esc(x.model || '')} ${x.last ? '· used ' + ago(x.last) : ''} · ${fmtN(x.total)} sheets</div></div>${proChip(x.id)}<button class="btn s r" data-cpr="${esc(x.id)}" title="Take out of this coaching">✕</button></div>`).join('') || '<p class="mute" style="margin:0">No phones yet.</p>'}</div>
+          <div class="row" style="margin-top:8px"><select class="cadd grow"><option value="">＋ Add a phone…</option>${ph.filter(x => !(c.phones || []).includes(x.id)).map(x => `<option value="${esc(x.id)}">${esc(phoneName(x))} · ${sid(x.id)}${coachOf(x.id) ? ' (in ' + esc(coachOf(x.id).name) + ')' : ''}</option>`).join('')}</select></div>
+          <div class="sec">Gmail accounts</div>
+          <p class="mute" style="margin:0 0 6px">A teacher who signs in with one of these joins this coaching on every phone.</p>
+          <div class="row">${(c.emails || []).map(e => `<span class="chip">${esc(e)} <a data-cer="${esc(e)}" title="Remove">✕</a></span>`).join('') || '<span class="mute">None yet.</span>'}</div>
+          <div class="row" style="margin-top:8px"><input class="cem grow" type="email" placeholder="teacher@gmail.com"><button class="btn s" data-cea="1">Add</button></div>
+          <div class="sec">Coaching</div>
+          <div class="row"><input class="cren grow" value="${esc(c.name)}"><button class="btn s" data-cren="1">Rename</button></div>
+          <div class="row" style="margin-top:8px"><button class="btn s" data-cvk="1">${c.vk ? 'Stop free (Vidya Kunj)' : 'Make free (like Vidya Kunj)'}</button><button class="btn s r" data-cdel="1">Delete coaching</button></div>
+        </div></details>`;
+    };
+    return `<h2 class="t">Coachings</h2>
+      <div class="card"><h3>＋ New coaching</h3><div class="row"><input id="ncName" class="grow" placeholder="Coaching name, e.g. Sharma Classes"><button class="btn p" id="ncAdd">Add</button></div></div>
+      ${D.coaches.length ? searchBox('Search coaching, Gmail or phone') : ''}
+      ${D.coaches.map(card).join('') || '<p class="empty">No coachings yet. Add one above, then give it designs and phones.</p>'}`;
   },
   phones() {
-    const now = Date.now(), byId = {};
-    for (const x of D.u.phones) byId[x.id] = Object.assign({}, x);
-    for (const l of lics()) byId[l.id] = Object.assign(byId[l.id] || { id: l.id, model: l.model, coaching: l.coaching, total: 0 }, {});
-    const rows = Object.values(byId).map(x => ({ x, l: licOf(x.id) }));
-    const rank = r => !r.l ? 3 : r.l.kind === 'vk' ? 2 : r.l.active ? 0 : 1;
-    rows.sort((a, b) => rank(a) - rank(b) || (b.x.last || 0) - (a.x.last || 0));
-    const opts = rows.map(r => `<option value="${esc(r.x.id)}">${esc(phoneName(r.x))} · ${sid(r.x.id)}</option>`).join('');
-    return `<div class="card"><div class="row"><h2 style="margin:0;flex:1">Phones (${rows.length})</h2><input id="q" placeholder="Search name, coaching, model, ID" style="min-width:260px"></div>
-      <p class="mute">Edit a name and press Enter to save it. Pro: Free (Vidya Kunj) / add days / stop / move to another phone.</p>
-      <div class="scroll"><table id="ptab"><tr><th>Name</th><th>Coaching</th><th>Phone</th><th>ID</th><th>Sheets</th><th>Last used</th><th>App</th><th>Pro</th><th>Actions</th></tr>
-      ${rows.map(({ x, l }) => { const b = !l ? '<span class="badge">No Pro</span>' : l.kind === 'vk' ? '<span class="badge vk">Vidya Kunj · free</span>' : l.active ? `<span class="badge paid">Paid till ${dt(l.until)}</span>` : `<span class="badge end">Ended ${dt(l.until)}</span>`;
-        return `<tr data-id="${esc(x.id)}" data-s="${esc((phoneName(x) + ' ' + (x.coaching || '') + ' ' + (x.model || '') + ' ' + sid(x.id) + ' ' + (l && l.name || '')).toLowerCase())}">
-          <td><input class="nick" value="${esc(x.nick || '')}" placeholder="${esc(phoneName(x))}"></td><td>${esc(x.coaching || (l && l.name) || '-')}</td>
-          <td>${esc([x.model, x.os, x.mem ? x.mem + ' GB' : ''].filter(Boolean).join(' · ') || '-')}</td><td>${sid(x.id)}</td><td>${fmtN(x.total)}</td>
-          <td>${x.last ? dt(x.last) : '-'}</td><td>${esc(x.v || '-')}</td><td>${b}${l && l.moves ? `<div class="mute">moved ${l.moves}×</div>` : ''}</td>
-          <td><div class="row" style="gap:4px">${!l || l.kind !== 'vk' ? '<button class="btn" data-g="vk">Free (VK)</button>' : ''}<button class="btn" data-g="d31">+31 days</button><button class="btn" data-g="d366">+1 year</button>${l && (l.active || l.kind === 'vk') ? '<button class="btn" data-g="none">Stop</button>' : ''}${l && l.active ? `<select class="mv"><option value="">Move to…</option>${opts}</select>` : ''}</div></td></tr>`; }).join('')}
-      </table></div></div>`;
+    const ph = allPhones(), bl = blocked();
+    const rank = x => bl.has(x.id) ? 4 : (() => { const l = licOf(x.id); return !l ? 3 : l.kind === 'vk' ? 2 : l.active ? 0 : 1; })();
+    ph.sort((a, b) => rank(a) - rank(b) || (b.last || 0) - (a.last || 0));
+    const opts = ph.map(x => `<option value="${esc(x.id)}">${esc(phoneName(x))} · ${sid(x.id)}</option>`).join('');
+    const copts = D.coaches.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
+    return `<h2 class="t">Phones (${ph.length})</h2>${searchBox('Search name, coaching, model, ID, Gmail')}
+    ${ph.map(x => { const l = licOf(x.id), c = coachOf(x.id), a = acctOf(x.id), isB = bl.has(x.id);
+      const s = [phoneName(x), x.coaching, x.model, sid(x.id), l && l.name, c && c.name, a && a.email].join(' ').toLowerCase();
+      return `<details class="it" data-s="${esc(s)}" data-id="${esc(x.id)}"><summary><div class="av">📱</div><div class="grow"><div class="nm">${esc(phoneName(x))} <span class="mute" style="font-weight:400">${sid(x.id)}</span></div>
+        <div class="sub">${c ? '🏫 ' + esc(c.name) + ' · ' : ''}${fmtN(x.total)} sheets · ${x.last ? 'used ' + ago(x.last) : 'not used yet'}</div></div>${proChip(x.id)}</summary>
+        <div class="body">
+          <div class="mute" style="margin-top:10px">${esc([x.model, x.os, x.mem ? x.mem + ' GB' : '', x.v ? 'app ' + x.v : ''].filter(Boolean).join(' · ') || 'No details yet')}${a ? '<br>🔐 Signed in: <b>' + esc(a.email) + '</b>' : ''}${x.coaching ? '<br>Coaching name typed in the app: ' + esc(x.coaching) : ''}${l && l.moves ? `<br>Pro moved ${l.moves}×` : ''}</div>
+          <div class="sec">Name</div><div class="row"><input class="nick grow" value="${esc(x.nick || '')}" placeholder="${esc(phoneName(x))}"><button class="btn s" data-nick="1">Save</button></div>
+          <div class="sec">Coaching</div><div class="row"><select class="pco grow"><option value="">— none —</option>${copts.replace(`value="${esc(c && c.id)}"`, `value="${esc(c && c.id)}" selected`)}</select></div>
+          <div class="sec">Pro</div><div class="row">${!l || l.kind !== 'vk' ? '<button class="btn s" data-g="vk">Free (VK)</button>' : ''}<button class="btn s" data-g="d31">+31 days</button><button class="btn s" data-g="d366">+1 year</button>${l && (l.active || l.kind === 'vk') ? '<button class="btn s r" data-g="none">Stop Pro</button>' : ''}</div>
+          ${l && l.active ? `<div class="row" style="margin-top:8px"><select class="mv grow"><option value="">Move Pro to another phone…</option>${opts}</select></div>` : ''}
+          <div class="sec">Block</div><div class="row"><button class="btn s ${isB ? '' : 'r'}" data-blk="${isB ? 0 : 1}">${isB ? '✅ Unblock this phone' : '⛔ Block this phone'}</button><span class="mute">${isB ? 'The app shows a blocked screen.' : 'Stops the app on this phone.'}</span></div>
+        </div></details>`; }).join('') || '<p class="empty">No phones yet.</p>'}`;
   },
-  payments() {
-    const P = pays(), months = [...new Set(P.map(p => ist(p.at).slice(0, 7)))].sort().reverse();
-    const sel = AFTER._pm || '', rows = P.filter(p => !sel || ist(p.at).startsWith(sel)), tot = rows.reduce((a, p) => a + p.amt, 0) / 100;
-    return `<div class="card"><div class="row"><h2 style="margin:0;flex:1">Payments</h2>
-      <select id="pm"><option value="">All months</option>${months.map(m => `<option ${m === sel ? 'selected' : ''}>${m}</option>`).join('')}</select>
-      <button class="btn" id="csv">⬇ Download CSV</button></div>
-      <p class="mute">${rows.length} payment${rows.length === 1 ? '' : 's'} · total ${rs(tot)}${D.pro && !D.pro.payments ? ' · <b style="color:var(--bad)">Payments are off: add RZP_KEY_SECRET in Cloudflare</b>' : ''}${D.pro && !D.pro.hook ? ' · webhook not set (optional)' : ''}</p>
-      <div class="scroll"><table><tr><th>Date</th><th>Coaching</th><th>Plan</th><th>Amount</th><th>Coupon</th><th>Phone ID</th><th>Payment ID</th></tr>
-      ${rows.map(p => `<tr><td>${dt(p.at)}</td><td>${esc(p.name)}</td><td>${p.plan === 'y' ? '12 months' : '1 month'}</td><td>${rs(p.amt / 100)}</td><td>${esc(p.coupon || '-')}</td><td>${sid(p.pid)}</td><td>${esc(p.payment)}</td></tr>`).join('') || '<tr><td colspan="7" class="mute">No payments yet.</td></tr>'}</table></div></div>`;
+  money() {
+    const P = pays(), months = [...new Set(P.map(p => ist(p.at).slice(0, 7)))].sort().reverse(), now = Date.now();
+    const sel = VIEWS._pm || '', rows = P.filter(p => !sel || ist(p.at).startsWith(sel)), total = rows.reduce((a, p) => a + p.amt, 0) / 100;
+    return `<h2 class="t">Money</h2>
+      <div class="card"><div class="row"><h3 style="margin:0" class="grow">Payments · ${rs(total)}</h3><select id="pm"><option value="">All months</option>${months.map(m => `<option ${m === sel ? 'selected' : ''}>${m}</option>`).join('')}</select><button class="btn s" id="csv">⬇ CSV</button></div>
+      ${D.pro && !D.pro.hook ? '<p class="mute">Webhook not set (optional).</p>' : ''}
+      <div class="list" style="margin-top:10px">${rows.map(p => `<div class="li"><div class="grow"><b>${esc(p.name || 'Coaching')}</b> <span class="mute">· ${p.plan === 'y' ? '12 months' : '1 month'}${p.coupon ? ' · ' + esc(p.coupon) : ''}</span><div class="mute">${dt(p.at)} · phone ${sid(p.pid)} · ${esc(p.payment)}</div></div><b>${rs(p.amt / 100)}</b></div>`).join('') || '<p class="mute">No payments yet.</p>'}</div></div>
+      <div class="card"><h3>Coupons</h3>
+      <div class="list">${coupons().map(c => `<div class="li"><div class="grow"><b>${esc(c.code)}</b> · ${c.pct}% off<div class="mute">used ${c.used || 0}${c.max ? ' of ' + c.max : ''} · ${c.until ? 'till ' + dt(c.until) + (c.until < now ? ' (expired)' : '') : 'no end'}</div></div><button class="btn s r" data-del="${esc(c.code)}">Delete</button></div>`).join('') || '<p class="mute" style="margin:0">No coupons yet.</p>'}</div>
+      <div class="sec">New coupon</div>
+      <div class="row"><input id="cc" placeholder="CODE" style="text-transform:uppercase;width:120px"><input id="cp" type="number" min="1" max="99" value="10" style="width:76px"><span class="mute">% off</span><input id="cm" type="number" min="0" placeholder="Max uses" style="width:110px"><input id="cu" type="date" title="Valid till"><button class="btn p" id="csave">Save</button></div></div>`;
   },
-  coupons() {
-    const now = Date.now();
-    return `<div class="card"><h2>New coupon</h2><div class="row">
-      <input id="cc" placeholder="Code, e.g. NEW10" style="text-transform:uppercase"><input id="cp" type="number" min="1" max="99" value="10" style="width:90px"> % off
-      <input id="cm" type="number" min="0" placeholder="Max uses (blank = any)" style="width:190px"><label class="mute">Valid till <input id="cu" type="date"></label>
-      <button class="btn pri" id="csave">Save coupon</button></div></div>
-      <div class="card"><h2>Coupons</h2><div class="scroll"><table><tr><th>Code</th><th>Off</th><th>Used</th><th>Valid till</th><th></th></tr>
-      ${coupons().map(c => `<tr><td><b>${esc(c.code)}</b></td><td>${c.pct}%</td><td>${c.used || 0}${c.max ? ' of ' + c.max : ''}</td><td>${c.until ? dt(c.until) + (c.until < now ? ' (expired)' : '') : 'no end'}</td><td><button class="btn" data-del="${esc(c.code)}">Delete</button></td></tr>`).join('') || '<tr><td colspan="5" class="mute">No coupons yet.</td></tr>'}</table></div></div>`;
+  more() {
+    const it = [['library', '📚', 'Design library', 'Designs to give to coachings or phones'], ['accounts', '🔐', 'Google sign-ins', 'Who signed in, on which phones'], ['ads', '🎬', 'Free sheets by ad', 'Rewarded ad for phones without Pro'], ['server', '🗄', 'Server & names', 'Storage, daily writes, Gemini keys'], ['reports', '🩺', 'Problem reports', 'Failed sheets and photos sent'], ['settings', '⚙', 'Settings', 'Counts, links, password']];
+    return `<h2 class="t">More</h2><div class="menu">${it.map(([k, i, b, s]) => `<button data-sub="${k}"><i>${i}</i><div><b>${b}</b><span>${s}</span></div></button>`).join('')}</div>`;
   },
-  server() {
-    const m = D.met; if (!m) return '<div class="card warn">Server details could not be loaded. Update the omr-share Worker.</div>';
+  'more/library'() {
+    const lib = (D.dsg && D.dsg.lib) || [], given = (D.dsg && D.dsg.given) || {}, ph = allPhones();
+    const popts = ph.map(x => `<option value="p:${esc(x.id)}">📱 ${esc(phoneName(x))} · ${sid(x.id)}</option>`).join(''), copts = D.coaches.map(c => `<option value="c:${esc(c.id)}">🏫 ${esc(c.name)}</option>`).join('');
+    return `${back()}<h2 class="t">Design library</h2>
+      <div class="card"><h3>＋ Add a design</h3><p class="mute" style="margin-top:0">A photo of the coaching's OMR (a blank sheet is fine), or type the questions in each block in reading order.</p>
+        <div class="row"><label class="btn p" style="cursor:pointer">📷 Read a photo<input type="file" id="dph" accept="image/*" hidden></label><select id="dop"><option value="4">4 options</option><option value="5">5 options</option></select><input id="dlay" placeholder="10+10+10+10+10" style="width:160px"></div>
+        <p class="mute" id="dmsg"></p><canvas id="dcv" class="dc"></canvas>
+        <div class="row" style="margin-top:8px"><input id="dname" class="grow" placeholder="Name, e.g. Sharma 100Q"><button class="btn p" id="dadd">Save to library</button></div></div>
+      ${lib.map((d, i) => `<div class="card" data-i="${i}"><div class="row"><div class="grow"><b>${esc(d.name)}</b><div class="mute">${lay(d.blocks)} = ${tot(d.blocks)} Q · ${d.opts} options</div></div><button class="btn s r" data-dl="${i}">Delete</button></div>
+        <div class="row" style="margin-top:8px"><select class="give grow"><option value="">Give to a coaching or phone…</option>${copts ? `<optgroup label="Coachings">${copts}</optgroup>` : ''}<optgroup label="Phones">${popts}</optgroup></select></div></div>`).join('') || '<p class="empty">No designs in the library yet.</p>'}
+      ${Object.keys(given).length ? `<div class="card"><h3>Given to single phones</h3><div class="list">${Object.entries(given).map(([id, list]) => { const x = ph.find(p => p.id === id) || { id }; return `<div class="li" data-id="${esc(id)}"><div class="grow"><b>${esc(phoneName(x))}</b> <span class="mute">${sid(id)}</span><div class="row" style="margin-top:4px">${list.map((d, i) => `<span class="chip paid">${esc(d.name)} (${lay(d.blocks)}) <a data-ug="${i}" title="Remove">✕</a></span>`).join('')}</div></div></div>`; }).join('')}</div></div>` : ''}`;
+  },
+  'more/accounts'() {
+    return `${back()}<h2 class="t">Google sign-ins (${D.accts.length})</h2>
+      ${D.pro && D.pro.login === false ? '<div class="alert w">Sign-in is off until you add the secret GOOGLE_CLIENT_SECRET in Cloudflare.</div>' : ''}
+      ${D.accts.length ? searchBox('Search Gmail or name') : ''}
+      ${D.accts.sort((a, b) => (b.last || 0) - (a.last || 0)).map(a => { const c = D.coaches.find(x => x.id === a.cid); return `<div class="card" data-s="${esc((a.email + ' ' + a.name + ' ' + (c ? c.name : '')).toLowerCase())}"><div class="row"><div class="av">${esc((a.name || a.email).slice(0, 1).toUpperCase())}</div><div class="grow"><b>${esc(a.name || a.email)}</b><div class="mute">${esc(a.email)}</div></div>${a.lic ? proChip(a.lic) : ''}</div>
+        <div class="mute" style="margin-top:8px">${c ? '🏫 ' + esc(c.name) + ' · ' : ''}${a.pids.length} phone${a.pids.length === 1 ? '' : 's'} (${a.pids.map(sid).join(', ')}) · last sign-in ${ago(a.last)} · Drive backup ${a.drive ? 'allowed' : 'not allowed'}</div></div>`; }).join('') || '<p class="empty">Nobody has signed in yet. Sign-in is optional in the app (⚙ Settings).</p>'}`;
+  },
+  'more/ads'() {
+    const a = (D.pro && D.pro.ads) || {};
+    return `${back()}<h2 class="t">Free sheets by ad</h2>
+      <div class="card"><p class="mute" style="margin-top:0">For phones <b>without Pro</b>: they tap "Watch a short ad", your Adsterra <b>Smartlink</b> opens in a new tab, and after the seconds below they get free sheets. Pro and Vidya Kunj phones never see ads. Leave the link empty to turn ads off (then phones without Pro must buy Pro).</p>
+        <label class="mute">Adsterra Smartlink</label><input id="adl" class="in" placeholder="https://…" value="${esc(a.link || '')}">
+        <div class="row" style="margin-top:10px"><label class="mute">Sheets per ad <input id="adp" type="number" min="1" max="100" value="${a.per || 5}" style="width:80px"></label>
+        <label class="mute">Seconds <input id="ads" type="number" min="10" max="120" value="${a.sec || 30}" style="width:80px"></label>
+        <label class="mute">Free sheets a day without an ad <input id="adf" type="number" min="0" max="500" value="${a.free || 0}" style="width:80px"></label></div>
+        <div class="row" style="margin-top:12px"><button class="btn p" id="adsave">Save</button><span class="mute">${a.link ? '✅ Ads are on' : 'Ads are off'}</span></div></div>
+      <div class="alert w">In the Adsterra dashboard, ask for mainstream ads only (no adult or gambling), so a coaching never sees such an ad in a demo.</div>`;
+  },
+  'more/server'() {
+    const m = D.met; if (!m) return back() + '<div class="alert b">Server details could not be loaded. Update the omr-share Worker.</div>';
     const mb = b => (b / 1048576).toFixed(b < 10485760 ? 1 : 0) + ' MB', pc = Math.min(100, m.storage / m.limit * 100), today = m.days[0];
     const sum7 = (a, f) => m.days.reduce((s, d) => s + a.days[d][f], 0);
-    return `<div class="card"><h2>🗄 Storage</h2><div class="row"><b style="font-size:22px">${mb(m.storage)}</b><span class="mute">of 1 GB (${pc.toFixed(pc < 1 ? 1 : 0)}%)</span></div>
+    const phones = D.u.phones.filter(x => Date.now() - x.last < 2 * 864e5).length, est = Math.round(phones * 2.5 + m.linksToday + 10);
+    return `${back()}<h2 class="t">Server & names</h2>
+      <div class="card"><h3>🗄 Storage</h3><div class="row"><b style="font-size:22px">${mb(m.storage)}</b><span class="mute">of 1 GB (${pc.toFixed(pc < 1 ? 1 : 0)}%)</span></div>
       <div class="meter"><div style="width:${Math.max(1, pc)}%;background:${pc > 80 ? 'var(--bad)' : pc > 60 ? 'var(--warn)' : 'var(--ok)'}"></div></div>
-      <p class="mute">Free Cloudflare plan: 1 GB in all and 1,000 new files a day. Files delete themselves: Excel links after 180 days, photos after 30, reports after 90. Older Excel files without a saved size are counted as 90 KB${m.oldLinks ? ` (${fmtN(m.oldLinks)} such files)` : ''}; photos as about 0.25 MB.</p></div>
-      <div class="tiles" style="margin-top:16px">${[[fmtN(m.links), 'Excel links now (' + mb(m.linkBytes) + ')'], [fmtN(m.linksToday), 'Excel links made today'], [fmtN(m.photos), 'photos sent to you'], [fmtN(m.logs), 'problem reports'], [fmtN(m.keys), 'Gemini keys added']].map(([v, l]) => `<div class="tile"><b>${v}</b><span>${l}</span></div>`).join('')}</div>
-      <div class="card"><h2>🔤 Name reading with your Gemini keys</h2>
-      ${!m.keys ? '<p class="warn" style="padding:10px;border-radius:8px">No keys yet. Cloudflare → omr-share → Settings → Variables and Secrets → Secret <b>GEMINI_KEYS</b> = key1,key2,key3</p>' :
-      `<div class="scroll"><table><tr><th>Key</th><th>Today: requests read</th><th>Today: daily limit hit</th><th>Today: not working</th>${m.days.slice(1).map(d => `<th>${d.slice(5)}</th>`).join('')}<th>7 days</th></tr>
-      ${m.ai.map(a => `<tr><td>Key ${a.key} (…${esc(a.ends)})</td><td>${fmtN(a.days[today].ok)}</td><td>${a.days[today].limit ? '⏸ yes' : '-'}</td><td>${a.days[today].bad ? '✗ ' + a.days[today].bad : '-'}</td>${m.days.slice(1).map(d => `<td>${fmtN(a.days[d].ok)}</td>`).join('')}<td><b>${fmtN(sum7(a, 'ok'))}</b></td></tr>`).join('')}</table></div>
-      <p class="mute">One request reads up to 8 names. ${m.aiNone[today] ? `<b style="color:var(--bad)">${fmtN(m.aiNone[today])}</b> request(s) today found every key used up: add a key from a different Google project.` : 'No request was turned away today.'}</p>`}</div>`;
+      <p class="mute">Excel links delete themselves after 180 days, photos after 30, reports after 90.</p></div>
+      <div class="card"><h3>✍️ Server writes per day (free plan: 1,000)</h3><div class="row"><b style="font-size:22px">~${fmtN(est)}</b><span class="mute">estimated today (${phones} active phones, ${fmtN(m.linksToday)} Excel links)</span></div>
+      <div class="meter"><div style="width:${Math.min(100, est / 10)}%;background:${est > 800 ? 'var(--bad)' : est > 600 ? 'var(--warn)' : 'var(--ok)'}"></div></div>
+      <p class="mute">${est > 600 ? '<b>Getting close.</b> Take Cloudflare Workers Paid ($5 a month) so links and payments never stop.' : 'Plenty left. With about 15–20 coachings on Pro, take Cloudflare Workers Paid ($5 a month).'}</p></div>
+      <div class="tiles" style="margin-top:12px">${[[fmtN(m.links), 'Excel links (' + mb(m.linkBytes) + ')'], [fmtN(m.linksToday), 'Excel links today'], [fmtN(m.photos), 'photos sent to you'], [fmtN(m.keys), 'Gemini keys']].map(([v, l]) => `<div class="tile"><b>${v}</b><span>${l}</span></div>`).join('')}</div>
+      <div class="card"><h3>🔤 Name reading with your Gemini keys</h3>
+      ${!m.keys ? '<div class="alert w">No keys yet. Cloudflare → omr-share → Settings → Variables and Secrets → Secret <b>GEMINI_KEYS</b> = key1,key2,key3</div>' :
+      `<div class="scroll"><table><tr><th>Key</th><th>Today</th><th>Limit</th><th>Errors</th><th>7 days</th></tr>
+      ${m.ai.map(a => `<tr><td>Key ${a.key} …${esc(a.ends)}</td><td>${fmtN(a.days[today].ok)}</td><td>${a.days[today].limit ? '⏸ hit' : '-'}</td><td>${a.days[today].bad ? '✗ ' + a.days[today].bad : '-'}</td><td><b>${fmtN(sum7(a, 'ok'))}</b></td></tr>`).join('')}</table></div>
+      <p class="mute">One request reads up to 8 names. ${m.aiNone[today] ? `<b style="color:var(--bad)">${fmtN(m.aiNone[today])}</b> request(s) today found every key used up.` : 'No request was turned away today.'}</p>`}</div>`;
   },
-  designs() {
-    const lib = (D.dsg && D.dsg.lib) || [], given = (D.dsg && D.dsg.given) || {}, lt = b => b.join('+'), tot = b => b.reduce((a, c) => a + c, 0);
-    const phones = D.u.phones.slice();
-    for (const l of lics()) if (!phones.some(x => x.id === l.id)) phones.push({ id: l.id, model: l.model, coaching: l.coaching || l.name, nick: l.nick, last: l.since });   // a phone with Pro that has not sent counts yet
-    phones.sort((a, b) => (b.last || 0) - (a.last || 0));
-    const popts = phones.map(x => `<option value="${esc(x.id)}">${esc(phoneName(x))} · ${sid(x.id)}</option>`).join('');
-    return `<div class="card"><h2>Add a design</h2>
-      <p class="mute">From a photo of the coaching's OMR (a blank sheet is fine), or type the number of questions in each block, in reading order.</p>
-      <div class="row"><label class="btn pri" style="cursor:pointer">📷 Read a photo<input type="file" id="dph" accept="image/*" hidden></label>
-        <select id="dop"><option value="4">4 options</option><option value="5">5 options</option></select>
-        <span class="mute">or</span><input id="dlay" placeholder="e.g. 10+10+10+10+10" style="width:200px"></div>
-      <p class="mute" id="dmsg"></p><canvas id="dcv" style="max-width:100%;border:1px solid var(--line);border-radius:10px;display:none"></canvas>
-      <div class="row" style="margin-top:8px"><input id="dname" placeholder="Name (e.g. Sharma Coaching)" style="width:260px"><button class="btn pri" id="dadd">Save to library</button></div></div>
-    <div class="card"><h2>Library (${lib.length})</h2><p class="mute">Give a design to a coaching's phone: the app on that phone gets it the next time it opens, and reads that design straight away.</p>
-      <div class="scroll"><table><tr><th>Name</th><th>Blocks</th><th>Questions</th><th>Options</th><th>Give to phone</th><th></th></tr>
-      ${lib.map((d, i) => `<tr data-i="${i}"><td><b>${esc(d.name)}</b></td><td>${lt(d.blocks)}</td><td>${tot(d.blocks)}</td><td>${d.opts}</td><td><select class="give"><option value="">Choose phone…</option>${popts}</select></td><td><button class="btn" data-dl="${i}">Delete</button></td></tr>`).join('') || '<tr><td colspan="6" class="mute">No designs yet.</td></tr>'}</table></div></div>
-    <div class="card"><h2>Given to phones</h2><div class="scroll"><table><tr><th>Phone</th><th>Designs</th></tr>
-      ${Object.entries(given).map(([id, list]) => { const x = D.u.phones.find(p => p.id === id) || { id }; return `<tr data-id="${esc(id)}"><td>${esc(phoneName(x))} · ${sid(id)}</td><td>${list.map((d, i) => `<span class="badge paid" style="margin:2px;display:inline-block">${esc(d.name)} (${lt(d.blocks)}) <a href="#" data-ug="${i}" title="Remove" style="color:inherit;text-decoration:none">✕</a></span>`).join(' ')}</td></tr>`; }).join('') || '<tr><td colspan="2" class="mute">None yet.</td></tr>'}</table></div></div>`;
+  'more/reports'() {
+    return `${back()}<div class="row"><h2 class="t grow">Problem reports</h2><a class="btn s" target="_blank" rel="noopener" href="${API}/stats?k=${encodeURIComponent(PW)}">Open ↗</a></div>
+      <iframe src="${API}/stats?k=${encodeURIComponent(PW)}" title="Problem reports"></iframe>`;
   },
-  reports() {
-    return `<div class="card"><div class="row"><h2 style="margin:0;flex:1">Problem reports, failed sheets and photos sent</h2><a class="btn" target="_blank" rel="noopener" href="${API}/stats?k=${encodeURIComponent(PW)}">Open in a new tab ↗</a></div>
-      <iframe src="${API}/stats?k=${encodeURIComponent(PW)}" title="Problem reports"></iframe></div>`;
-  },
-  settings() {
-    return `<div class="card"><h2>Sheets checked before records began</h2><p class="mute">Added to the all-time total (sheets checked before the app started counting).</p>
-      <div class="row"><input id="adj" type="number" min="0" value="${D.u.adj || 0}" style="width:160px"><button class="btn pri" id="adjs">Save</button></div></div>
-      <div class="card"><h2>Links</h2><p><a href="./" target="_blank">Open the app</a> · <a href="policy.html" target="_blank">Policy page</a> · <a href="${API}/stats?k=${encodeURIComponent(PW)}" target="_blank" rel="noopener">Report page</a></p>
+  'more/settings'() {
+    return `${back()}<h2 class="t">Settings</h2><div class="card"><h3>Sheets checked before records began</h3><p class="mute" style="margin-top:0">Added to the all-time total.</p>
+      <div class="row"><input id="adj" type="number" min="0" value="${D.u.adj || 0}" style="width:140px"><button class="btn p" id="adjs">Save</button></div></div>
+      <div class="card"><h3>Links</h3><p><a href="./" target="_blank">Open the app</a> · <a href="policy.html" target="_blank">Policy page</a></p>
       <p class="mute">The password is the ADMIN_KEY secret of the omr-share Worker. To change it, edit that secret in Cloudflare and open this page again.</p></div>`;
   }
 };
-let dFound = null;
-AFTER.designs = () => {
-  $('#dph').addEventListener('change', async e => {
-    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-    const n = +$('#dop').value; $('#dmsg').textContent = 'Reading the sheet…'; $('#dcv').style.display = 'none'; dFound = null;
-    await new Promise(r => setTimeout(r, 50));
-    let r = null;
-    try { const bm = await createImageBitmap(f); const k = Math.min(1, 2400 / Math.max(bm.width, bm.height)); const b2 = await createImageBitmap(f, { resizeWidth: Math.round(bm.width * k), resizeHeight: Math.round(bm.height * k), resizeQuality: 'high' }); bm.close(); r = OMR.analyzeImage(b2, { options: n }); b2.close(); } catch (err) { r = null; }
-    if (!r || !r.ok) { $('#dmsg').textContent = 'Could not find the answer bubbles' + (r && r.error ? ': ' + r.error : '.') + ' Try a straighter photo, or type the blocks.'; return; }
-    const c = r.canvas, cv = $('#dcv'), k = Math.min(1, 900 / c.width); cv.width = Math.round(c.width * k); cv.height = Math.round(c.height * k);
-    const x = cv.getContext('2d'); x.drawImage(c, 0, 0, cv.width, cv.height);
-    const cols = ['#d81b60', '#1e88e5', '#43a047', '#fb8c00', '#8e24aa', '#00897b', '#e53935', '#3949ab']; let qi = 0;
-    r.blocks.forEach((nb, bi) => { const qs = r.questions.slice(qi, qi + nb); qi += nb; const ps = qs.flatMap(q => q.pos), xs = ps.map(p => p.x * k), ys = ps.map(p => p.y * k), pad = r.R * k * 1.4;
-      x.strokeStyle = cols[bi % 8]; x.lineWidth = 3; x.strokeRect(Math.min(...xs) - pad, Math.min(...ys) - pad, Math.max(...xs) - Math.min(...xs) + 2 * pad, Math.max(...ys) - Math.min(...ys) + 2 * pad);
-      x.font = `bold ${Math.max(10, Math.round(r.R * k * 1.6))}px sans-serif`; x.textAlign = 'right'; x.textBaseline = 'middle';
-      qs.forEach(q => { const p = q.pos[0], t = 'Q' + q.q, w = x.measureText(t).width; x.fillStyle = 'rgba(255,255,255,.85)'; x.fillRect(p.x * k - pad - w - 4, p.y * k - 8, w + 4, 16); x.fillStyle = cols[bi % 8]; x.fillText(t, p.x * k - pad - 2, p.y * k); }); });
-    c.width = 0; cv.style.display = '';
-    const tot = r.blocks.reduce((a, b) => a + b, 0);
-    if (!r.consistent || r.synth) { $('#dmsg').textContent = `Found ${r.blocks.join('+')} = ${tot} questions, but some rows were not clear. Try a better photo, or type the blocks.`; return; }
-    dFound = { blocks: r.blocks.slice(), opts: n }; $('#dlay').value = r.blocks.join('+');
-    $('#dmsg').innerHTML = `Found <b>${r.blocks.join('+')} = ${tot} questions</b>, ${n} options. Check that Q1, Q2… follow the sheet's numbering, give it a name and save.`;
-  });
-};
-AFTER.phones = () => {
-  $('#q').addEventListener('input', e => { const q = e.target.value.toLowerCase().trim(); document.querySelectorAll('#ptab tr[data-id]').forEach(tr => tr.style.display = !q || tr.dataset.s.includes(q) ? '' : 'none'); });
-};
-AFTER.payments = () => {
-  $('#pm').addEventListener('change', e => { AFTER._pm = e.target.value; render(); });
-  $('#csv').addEventListener('click', () => {
-    const sel = AFTER._pm || '', rows = pays().filter(p => !sel || ist(p.at).startsWith(sel));
-    const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+const back = () => `<button class="back" data-nav="more">‹ More</button>`;
+
+// ---------- read a design from a photo (library and coachings) ----------
+async function readPhoto(f, n, cv, msg) {
+  msg.textContent = 'Reading the sheet… (up to a minute)'; cv.style.display = 'none';
+  await new Promise(r => setTimeout(r, 50));
+  let r = null;
+  try { const bm = await createImageBitmap(f); const k = Math.min(1, 2400 / Math.max(bm.width, bm.height)); const b2 = await createImageBitmap(f, { resizeWidth: Math.round(bm.width * k), resizeHeight: Math.round(bm.height * k), resizeQuality: 'high' }); bm.close(); r = OMR.analyzeImage(b2, { options: n }); b2.close(); } catch (err) { r = null; }
+  if (!r || !r.ok) { msg.textContent = 'Could not find the answer bubbles' + (r && r.error ? ': ' + r.error : '.') + ' Try a straighter photo, or type the blocks.'; return null; }
+  const c = r.canvas, k = Math.min(1, 900 / c.width); cv.width = Math.round(c.width * k); cv.height = Math.round(c.height * k);
+  const x = cv.getContext('2d'); x.drawImage(c, 0, 0, cv.width, cv.height);
+  const cols = ['#d81b60', '#1e88e5', '#43a047', '#fb8c00', '#8e24aa', '#00897b', '#e53935', '#3949ab']; let qi = 0;
+  r.blocks.forEach((nb, bi) => { const qs = r.questions.slice(qi, qi + nb); qi += nb; const ps = qs.flatMap(q => q.pos), xs = ps.map(p => p.x * k), ys = ps.map(p => p.y * k), pad = r.R * k * 1.4;
+    x.strokeStyle = cols[bi % 8]; x.lineWidth = 3; x.strokeRect(Math.min(...xs) - pad, Math.min(...ys) - pad, Math.max(...xs) - Math.min(...xs) + 2 * pad, Math.max(...ys) - Math.min(...ys) + 2 * pad);
+    x.font = `bold ${Math.max(10, Math.round(r.R * k * 1.6))}px sans-serif`; x.textAlign = 'right'; x.textBaseline = 'middle';
+    qs.forEach(q => { const p = q.pos[0], t = 'Q' + q.q, w = x.measureText(t).width; x.fillStyle = 'rgba(255,255,255,.85)'; x.fillRect(p.x * k - pad - w - 4, p.y * k - 8, w + 4, 16); x.fillStyle = cols[bi % 8]; x.fillText(t, p.x * k - pad - 2, p.y * k); }); });
+  c.width = 0; cv.style.display = 'block';
+  if (!r.consistent || r.synth) { msg.textContent = `Found ${lay(r.blocks)} = ${tot(r.blocks)} questions, but some rows were not clear. Try a better photo, or type the blocks.`; return null; }
+  msg.innerHTML = `Found <b>${lay(r.blocks)} = ${tot(r.blocks)} questions</b>, ${n} options. Check that Q1, Q2… follow the sheet's numbering, then save.`;
+  return r.blocks.slice();
+}
+
+// ---------- actions ----------
+const cidOf = el => { const d = el.closest('[data-c]'); return d && d.dataset.c; };
+async function act(fn, ok, keep) { try { await fn(); if (ok) toast(ok); if (keep) SUB = keep; await load(); } catch (err) { toast(err.message || 'Could not save'); } }
+document.addEventListener('click', e => {
+  const t = e.target.closest('button,a[data-cer],a[data-ug]'); if (!t) return;
+  const d = t.dataset;
+  if (d.sub) return go('more', d.sub);
+  if (d.nav) return go(d.nav);
+  const cid = cidOf(t), pid = t.closest('[data-id]') && t.closest('[data-id]').dataset.id;
+  if (t.id === 'ncAdd') { const name = $('#ncName').value.trim(); if (!name) return toast('Type the coaching name'); return act(async () => { const c = await post('/coach/save', { name }); SUB = c.id; }, 'Coaching added. Now add its designs and phones.'); }
+  if (d.cdd !== undefined) { const c = D.coaches.find(x => x.id === cid), x = c.designs[+d.cdd]; if (!confirm(`Remove "${x.name}" from ${c.name}? Its phones drop it the next time the app opens.`)) return; return act(() => post('/coach/design', Object.assign({ cid }, x, { del: 1 })), 'Removed', cid); }
+  if (d.cds) { const box = t.closest('.body'), l = box.querySelector('.clay').value.replace(/\s/g, ''); if (!/^\d+(\+\d+)*$/.test(l)) return toast('Blocks like 10+10+10+10+10'); return act(() => post('/coach/design', { cid, name: box.querySelector('.cname').value.trim() || 'Design', blocks: l, opts: +box.querySelector('.cop').value }), 'Design saved. Every phone of this coaching gets it.', cid); }
+  if (d.cdt) { const box = t.closest('.body'), l = box.querySelector('.clay2').value.replace(/\s/g, ''); if (!/^\d+(\+\d+)*$/.test(l)) return toast('Blocks like 25+25+25+25'); const c = D.coaches.find(x => x.id === cid); return act(() => post('/coach/design', { cid, name: c.name + ' ' + tot(l.split('+').map(Number)) + 'Q', blocks: l, opts: +box.querySelector('.cop').value }), 'Design saved', cid); }
+  if (d.cpr) { if (!confirm('Take this phone out of the coaching?')) return; return act(() => post('/coach/phone', { cid, pid: d.cpr, del: 1 }), 'Removed', cid); }
+  if (t.matches('a[data-cer]')) { e.preventDefault(); return act(() => post('/coach/email', { cid, email: d.cer, del: 1 }), 'Removed', cid); }
+  if (d.cea) { const em = t.closest('.body').querySelector('.cem').value.trim(); return act(() => post('/coach/email', { cid, email: em }), 'Gmail added', cid); }
+  if (d.cren) { const nm = t.closest('.body').querySelector('.cren').value.trim(); return act(() => post('/coach/save', { id: cid, name: nm }), 'Renamed', cid); }
+  if (d.cvk) { const c = D.coaches.find(x => x.id === cid); if (!confirm(c.vk ? `Stop free Pro for every phone of ${c.name}?` : `Make every phone of ${c.name} free (like Vidya Kunj)?`)) return; return act(() => post('/coach/save', { id: cid, name: c.name, vk: !c.vk }), 'Saved', cid); }
+  if (d.cdel) { const c = D.coaches.find(x => x.id === cid); if (!confirm(`Delete ${c.name}? Its phones keep their Pro and the designs they already have.`)) return; return act(() => post('/coach/del', { id: cid }), 'Deleted'); }
+  if (d.g) { if (d.g === 'none' && !confirm('Stop Pro on this phone?')) return; return act(() => post('/pro/grant', d.g === 'vk' ? { id: pid, kind: 'vk' } : d.g === 'none' ? { id: pid, kind: 'none' } : { id: pid, kind: 'days', days: d.g === 'd31' ? 31 : 366 }), 'Saved'); }
+  if (d.blk !== undefined) { const b = d.blk === '1'; if (b && !confirm('Block this phone? The app stops working on it until you unblock it.')) return; return act(() => post('/pro/block', { id: pid, block: b }), b ? 'Blocked' : 'Unblocked'); }
+  if (d.nick) return act(() => post('/usage-name', { id: pid, name: t.closest('.body').querySelector('.nick').value.trim() }), 'Name saved');
+  if (d.del) { if (!confirm('Delete coupon ' + d.del + '?')) return; return act(() => post('/pro/coupon', { code: d.del, del: 1 }), 'Deleted'); }
+  if (t.id === 'csave') { const u = $('#cu').value; return act(() => post('/pro/coupon', { code: $('#cc').value, pct: +$('#cp').value, max: +$('#cm').value || 0, until: u ? Date.parse(u + 'T23:59:59+05:30') : 0 }), 'Coupon saved'); }
+  if (t.id === 'csv') {
+    const sel = VIEWS._pm || '', rows = pays().filter(p => !sel || ist(p.at).startsWith(sel)), q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
     const csv = ['Date,Coaching,Plan,Amount (Rs),Coupon,Phone ID,Payment ID,Order ID'].concat(rows.map(p => [ist(p.at), p.name, p.plan === 'y' ? '12 months' : '1 month', (p.amt / 100).toFixed(2), p.coupon || '', sid(p.pid), p.payment, p.order].map(q).join(','))).join('\n');
-    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv' })); a.download = `OMR Checker payments ${sel || 'all'}.csv`; a.click();
-  });
-};
-document.addEventListener('click', async e => {
-  const t = e.target;
-  try {
-    if (t.dataset.g) {
-      const id = t.closest('tr').dataset.id, g = t.dataset.g;
-      if (g === 'none' && !confirm('Stop Pro on this phone?')) return;
-      await post('/pro/grant', g === 'vk' ? { id, kind: 'vk' } : g === 'none' ? { id, kind: 'none' } : { id, kind: 'days', days: g === 'd31' ? 31 : 366 });
-      toast('Saved'); await load();
-    } else if (t.dataset.del) {
-      if (!confirm('Delete coupon ' + t.dataset.del + '?')) return;
-      await post('/pro/coupon', { code: t.dataset.del, del: 1 }); toast('Deleted'); await load();
-    } else if (t.id === 'csave') {
-      const u = $('#cu').value;
-      await post('/pro/coupon', { code: $('#cc').value, pct: +$('#cp').value, max: +$('#cm').value || 0, until: u ? Date.parse(u + 'T23:59:59+05:30') : 0 }); toast('Coupon saved'); await load();
-    } else if (t.id === 'dadd') {
-      const lay = $('#dlay').value.replace(/\s/g, ''); if (!/^\d+(\+\d+)*$/.test(lay)) return toast('Read a photo, or type the blocks like 10+10+10+10+10');
-      await post('/designs/lib', { name: $('#dname').value.trim() || 'Design', blocks: lay, opts: +$('#dop').value }); toast('Saved to library'); await load();
-    } else if (t.dataset.dl !== undefined) {
-      const d = D.dsg.lib[+t.dataset.dl]; if (!confirm('Delete "' + d.name + '" from the library? (Phones that have it keep it.)')) return;
-      await post('/designs/lib', Object.assign({}, d, { del: 1 })); await load();
-    } else if (t.dataset.ug !== undefined) {
-      e.preventDefault(); const id = t.closest('tr').dataset.id, d = D.dsg.given[id][+t.dataset.ug];
-      if (!confirm('Remove "' + d.name + '" from this phone\'s list? (A phone that already got it keeps it.)')) return;
-      await post('/designs/give', Object.assign({ id }, d, { del: 1 })); await load();
-    } else if (t.id === 'adjs') {
-      await post('/usage-adj', { adj: Math.max(0, Math.round(+$('#adj').value || 0)) }); toast('Saved'); await load();
-    }
-  } catch (err) { toast(err.message || 'Could not save'); }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv' })); a.download = `OMR Checker payments ${sel || 'all'}.csv`; a.click(); return;
+  }
+  if (t.id === 'dadd') { const l = $('#dlay').value.replace(/\s/g, ''); if (!/^\d+(\+\d+)*$/.test(l)) return toast('Read a photo, or type the blocks like 10+10+10+10+10'); return act(() => post('/designs/lib', { name: $('#dname').value.trim() || 'Design', blocks: l, opts: +$('#dop').value }), 'Saved to library', 'library'); }
+  if (d.dl !== undefined) { const x = D.dsg.lib[+d.dl]; if (!confirm('Delete "' + x.name + '" from the library? (Coachings and phones that have it keep it.)')) return; return act(() => post('/designs/lib', Object.assign({}, x, { del: 1 })), 'Deleted', 'library'); }
+  if (t.matches('a[data-ug]')) { e.preventDefault(); const x = D.dsg.given[pid][+d.ug]; if (!confirm('Remove "' + x.name + '" from this phone?')) return; return act(() => post('/designs/give', Object.assign({ id: pid }, x, { del: 1 })), 'Removed', 'library'); }
+  if (t.id === 'adsave') return act(() => post('/ads', { link: $('#adl').value.trim(), per: +$('#adp').value, sec: +$('#ads').value, free: +$('#adf').value }), 'Saved', 'ads');
+  if (t.id === 'adjs') return act(() => post('/usage-adj', { adj: Math.max(0, Math.round(+$('#adj').value || 0)) }), 'Saved', 'settings');
 });
 document.addEventListener('change', async e => {
-  if (e.target.classList.contains('give') && e.target.value) {
-    const d = D.dsg.lib[+e.target.closest('tr').dataset.i], id = e.target.value;
-    try { await post('/designs/give', Object.assign({ id }, d)); toast(`"${d.name}" given. That phone gets it when the app opens next.`); await load(); } catch (err) { toast(err.message); }
+  const t = e.target, cid = cidOf(t), pid = t.closest('[data-id]') && t.closest('[data-id]').dataset.id;
+  if (t.id === 'pm') { VIEWS._pm = t.value; return render(); }
+  if (t.id === 'dph') { const f = t.files[0]; t.value = ''; if (!f) return; const b = await readPhoto(f, +$('#dop').value, $('#dcv'), $('#dmsg')); if (b) $('#dlay').value = lay(b); return; }
+  if (t.classList.contains('cph')) {
+    const f = t.files[0]; t.value = ''; if (!f) return; const box = t.closest('.body');
+    const b = await readPhoto(f, +box.querySelector('.cop').value, box.querySelector('canvas'), box.querySelector('.cmsg'));
+    if (b) { box.querySelector('.cform').hidden = false; box.querySelector('.clay').value = lay(b); }
     return;
   }
-  if (!e.target.classList.contains('mv') || !e.target.value) return;
-  const from = e.target.closest('tr').dataset.id, to = e.target.value;
-  if (!confirm('Move this Pro licence to the other phone? This phone loses it.')) { e.target.value = ''; return; }
-  try { await post('/pro/move', { from, to }); toast('Moved'); await load(); } catch (err) { toast(err.message); }
+  if (t.classList.contains('clib') && t.value) { const x = D.dsg.lib[+t.value]; return act(() => post('/coach/design', Object.assign({ cid }, x)), `"${x.name}" added to this coaching`, cid); }
+  if (t.classList.contains('cadd') && t.value) return act(() => post('/coach/phone', { cid, pid: t.value }), 'Phone added. It gets the designs the next time the app opens.', cid);
+  if (t.classList.contains('pco')) { const old = coachOf(pid); return act(() => t.value ? post('/coach/phone', { cid: t.value, pid }) : post('/coach/phone', { cid: old.id, pid, del: 1 }), 'Saved'); }
+  if (t.classList.contains('give') && t.value) {
+    const x = D.dsg.lib[+t.closest('[data-i]').dataset.i], [k, id] = [t.value.slice(0, 1), t.value.slice(2)];
+    return act(() => k === 'c' ? post('/coach/design', Object.assign({ cid: id }, x)) : post('/designs/give', Object.assign({ id }, x)), `"${x.name}" given. It arrives the next time the app opens.`, 'library');
+  }
+  if (t.classList.contains('mv') && t.value) { if (!confirm('Move this Pro licence to the other phone? This phone loses it.')) { t.value = ''; return; } return act(() => post('/pro/move', { from: pid, to: t.value }), 'Moved'); }
 });
-document.addEventListener('keydown', async e => {
-  if (e.key !== 'Enter' || !e.target.classList.contains('nick')) return;
-  try { await post('/usage-name', { id: e.target.closest('tr').dataset.id, name: e.target.value.trim() }); toast('Name saved'); await load(); } catch (err) { toast('Could not save'); }
-});
+// cards that were open stay open after a save
+const _render = render;
+render = function () { const open = $$('details[open]').map(d => d.dataset.id || d.dataset.c); _render(); for (const k of open) { const el = document.querySelector(`details[data-id="${k}"],details[data-c="${k}"]`); if (el) el.open = true; } };
 </script>
 </body>
 </html>
