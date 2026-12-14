@@ -20,6 +20,13 @@
 // GET  /metrics?k=       manager: storage, links, photos, reports, Gemini use per key
 // GET  /designs?id=       OMR designs the maker gave this phone;  GET /designs/all?k=  library + designs given to every phone
 // POST /designs/lib?k=    {name, blocks, opts, del}  the maker's design library;  POST /designs/give?k= {id, name, blocks, opts, del}
+// POST /designs/mine      {id, name, blocks, opts}  a design a teacher saved on a phone that belongs to a coaching (shared with that coaching)
+// Coachings (a name, its OMR designs, its phones and Gmail accounts, Vidya Kunj = free):
+// GET /coach/all?k=   POST /coach/save?k= {id?, name, vk}   /coach/del?k= {id}   /coach/phone?k= {cid, pid, del}
+//     /coach/email?k= {cid, email, del}   /coach/design?k= {cid, name, blocks, opts, del}
+// Optional Google sign-in (secret GOOGLE_CLIENT_SECRET): POST /acct/login {id, code}, /acct/token {id, email, sess}, /acct/logout
+//     GET /acct/all?k=   Backups go to the user's own Google Drive (hidden app folder), never to this Worker.
+// POST /pro/block?k= {id, block}   block a phone;   POST /ads?k= {link, free, per, sec}  rewarded ad for phones without Pro
 
 const DAYS = 180, MAX = 3 * 1024 * 1024;
 // Excel files already in Google Drive before this record started (counted on 12 Dec 2026): [day, file, students]
@@ -124,6 +131,19 @@ async function getLic(env, pid) {
   }
   return lic;
 }
+const GOOGLE_CLIENT_ID = '296950846848-dhb3a0u3jifr2oag4n2obj69tugg6kkj.apps.googleusercontent.com';   // public
+// What a phone gets: its licence, plus free (Vidya Kunj) when its coaching is marked free, and blocked when the maker blocked it.
+async function effView(env, pid, full) {
+  const [lic, cid, blk, em] = await Promise.all([getLic(env, pid), env.RESULTS.get('pc:' + pid), env.RESULTS.get('blk:' + pid), full ? env.RESULTS.get('ac:' + pid) : null]);
+  const v = licView(lic); let coach = null;
+  if (cid) {
+    const c = await env.RESULTS.get('coach:' + cid, { type: 'json' });
+    if (c) { coach = { id: c.id, name: c.name, vk: !!c.vk }; if (c.vk && !v.active) { v.kind = 'vk'; v.active = true; v.name = v.name || c.name; } }
+  }
+  v.blocked = !!blk; if (blk) v.active = false;
+  if (full) { v.coach = coach; v.email = em || ''; v.ads = (await env.RESULTS.get('meta:ads', { type: 'json' })) || null; }
+  return v;
+}
 const licView = lic => { lic = lic || {}; const now = Date.now(); return { kind: lic.kind || 'none', plan: lic.plan || '', until: lic.until || 0, name: lic.name || '', active: lic.kind === 'vk' || (lic.kind === 'paid' && lic.until > now), now }; };
 async function couponOf(env, code, plan) {
   code = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 20); if (!code) return { pct: 0, code: '' };
@@ -146,6 +166,9 @@ async function grantPaid(env, ord, payment) {
   await env.RESULTS.put('paid:' + payment, pid);
   await env.RESULTS.put(`pay:${now}:${payment}`, JSON.stringify({ pid, plan, amt: ord.amt, coupon: ord.coupon || '', name: ord.name || '', order: ord.order, at: now }));
   if (ord.coupon) { const c = await env.RESULTS.get('coupon:' + ord.coupon, { type: 'json' }); if (c) { c.used = (c.used || 0) + 1; await env.RESULTS.put('coupon:' + ord.coupon, JSON.stringify(c)); } }
+  // a signed-in phone: the Pro now belongs to that Gmail account and follows it to a new phone
+  const em = await env.RESULTS.get('ac:' + pid);
+  if (em) { const a = await env.RESULTS.get('acct:' + em, { type: 'json' }); if (a && a.lic !== pid) { a.lic = pid; await env.RESULTS.put('acct:' + em, JSON.stringify(a)); } }
   return nl;
 }
 async function listAll(env, prefix, max) {
@@ -162,7 +185,7 @@ async function proRoutes(req, env, url, ctx) {
 
   if (P === '/lic' && req.method === 'GET') {
     const pid = pidOf(url.searchParams.get('id')); if (!pid) return jres(req, { error: 'bad id' }, 400);
-    return jres(req, licView(await getLic(env, pid)));
+    return jres(req, await effView(env, pid, true));
   }
   if (P === '/pay/quote' && req.method === 'GET') {
     const plan = url.searchParams.get('plan'); if (!PLANS[plan]) return jres(req, { error: 'bad plan' }, 400);
@@ -236,7 +259,9 @@ async function proRoutes(req, env, url, ctx) {
     const pays = (await Promise.all(pk.map(k => env.RESULTS.get(k, { type: 'json' })))).filter(Boolean).map((p, i) => Object.assign(p, { payment: pk[i].split(':')[2] }));
     const ck = await listAll(env, 'coupon:');
     const coupons = (await Promise.all(ck.map(k => env.RESULTS.get(k, { type: 'json' })))).map((c, i) => Object.assign(c || {}, { code: ck[i].slice(7) }));
-    return jres(req, { lics, pays, coupons, plans: PLANS, payments: !!env.RZP_KEY_SECRET, hook: !!env.RZP_WEBHOOK_SECRET });
+    const blocked = (await listAll(env, 'blk:')).map(k => k.slice(4));
+    const ads = (await env.RESULTS.get('meta:ads', { type: 'json' })) || null;
+    return jres(req, { lics, pays, coupons, plans: PLANS, payments: !!env.RZP_KEY_SECRET, hook: !!env.RZP_WEBHOOK_SECRET, blocked, ads, login: !!env.GOOGLE_CLIENT_SECRET });
   }
   if (P === '/pro/grant' && req.method === 'POST') {
     if (!isAdmin(env, url)) return new Response('Not allowed', { status: 403, headers: cors(req) });
@@ -258,6 +283,13 @@ async function proRoutes(req, env, url, ctx) {
     const lic = await env.RESULTS.get('lic:' + from, { type: 'json' }); if (!lic || lic.kind === 'none') return jres(req, { error: 'no licence' }, 404);
     return jres(req, licView(await moveLic(env, from, to, lic, true)));
   }
+  if (P === '/pro/block' && req.method === 'POST') {
+    if (!isAdmin(env, url)) return new Response('Not allowed', { status: 403, headers: cors(req) });
+    const d = await body(), pid = pidOf(d.id); if (!pid) return jres(req, { error: 'bad id' }, 400);
+    if (d.block) await env.RESULTS.put('blk:' + pid, JSON.stringify({ at: Date.now(), why: String(d.why || '').slice(0, 100) })); else await env.RESULTS.delete('blk:' + pid);
+    aiMem.lic.delete(pid);
+    return jres(req, { ok: true, blocked: !!d.block });
+  }
   if (P === '/pro/coupon' && req.method === 'POST') {
     if (!isAdmin(env, url)) return new Response('Not allowed', { status: 403, headers: cors(req) });
     const d = await body(), code = String(d.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 20);
@@ -275,12 +307,12 @@ async function proRoutes(req, env, url, ctx) {
 
 // ---------- Gemini names with the maker's keys ----------
 // No KV write per request (the free plan allows 1,000 writes a day): use counts are kept in memory and
-// written at most once a minute; licences are cached in memory for 5 minutes.
+// written at most once in 15 minutes; licences are cached in memory for 5 minutes.
 const AI_MODEL = 'gemini-flash-lite-latest';
 const aiMem = { lic: new Map(), bad: new Map(), next: Math.floor(Math.random() * 16), cnt: {}, flushed: 0 };
 const istDayAi = t => new Date(t + 5.5 * 3600e3).toISOString().slice(0, 10);
 async function aiFlush(env, force) {
-  const now = Date.now(); if (!force && now - aiMem.flushed < 60000) return; aiMem.flushed = now;
+  const now = Date.now(); if (!force && now - aiMem.flushed < 15 * 60000) return; aiMem.flushed = now;
   const cnt = aiMem.cnt; aiMem.cnt = {};
   for (const k in cnt) { const old = +(await env.RESULTS.get(k)) || 0; await env.RESULTS.put(k, String(old + cnt[k]), { expirationTtl: 40 * 86400 }); }
 }
@@ -323,8 +355,8 @@ async function aiRoutes(req, env, url, ctx) {
   if (!keys.length) return jres(req, { error: 'Name reading is not set up yet.', kind: 'off' }, 503);
   const pid = pidOf(url.searchParams.get('id')); if (!pid) return jres(req, { error: 'bad id' }, 400);
   let lc = aiMem.lic.get(pid);
-  if (!lc || Date.now() - lc.at > 5 * 60000) { lc = { v: licView(await getLic(env, pid)), at: Date.now() }; aiMem.lic.set(pid, lc); }
-  if (!lc.v.active) return jres(req, { error: 'Automatic names need Pro on this phone.', kind: 'pro' }, 402);
+  if (!lc || Date.now() - lc.at > 5 * 60000) { lc = { v: await effView(env, pid), at: Date.now() }; aiMem.lic.set(pid, lc); }
+  if (!lc.v.active) return jres(req, { error: lc.v.blocked ? 'This phone is blocked.' : 'Automatic names need Pro on this phone.', kind: 'pro' }, 402);
   const body = await req.text();
   if (body.length > 4 * 1024 * 1024) return jres(req, { error: 'Too big' }, 413);
   const day = istDayAi(Date.now());
@@ -358,8 +390,22 @@ const sameD = (a, b) => a.opts === b.opts && a.blocks.join('+') === b.blocks.joi
 async function designRoutes(req, env, url) {
   const P = url.pathname;
   if (P === '/designs' && req.method === 'GET') {
+    // designs given to this phone + every design of its coaching. managed: the app may drop given designs that are no longer here.
     const pid = pidOf(url.searchParams.get('id')); if (!pid) return jres(req, { error: 'bad id' }, 400);
-    return jres(req, { designs: (await env.RESULTS.get('dsg:' + pid, { type: 'json' })) || [] });
+    const [own, cid] = await Promise.all([env.RESULTS.get('dsg:' + pid, { type: 'json' }), env.RESULTS.get('pc:' + pid)]);
+    const list = (own || []).slice(); let coach = null;
+    if (cid) { const c = await env.RESULTS.get('coach:' + cid, { type: 'json' }); if (c) { coach = c.name; for (const d of c.designs || []) if (!list.some(y => sameD(y, d))) list.push(Object.assign({ coach: 1 }, d)); } }
+    return jres(req, { designs: list, coach, managed: true });
+  }
+  if (P === '/designs/mine' && req.method === 'POST') {
+    if (!ALLOW.includes(req.headers.get('Origin') || '')) return new Response('Not allowed', { status: 403 });
+    let d = {}; try { d = JSON.parse(await req.text()); } catch (e) { }
+    const pid = pidOf(d.id), x = cleanDesign(d); if (!pid || !x) return jres(req, { error: 'bad request' }, 400);
+    const cid = await env.RESULTS.get('pc:' + pid); if (!cid) return jres(req, { shared: false });
+    const c = await env.RESULTS.get('coach:' + cid, { type: 'json' }); if (!c) return jres(req, { shared: false });
+    c.designs = c.designs || [];
+    if (!c.designs.some(y => sameD(y, x))) { if (c.designs.length >= 30) return jres(req, { shared: false, full: true }); c.designs.push(Object.assign(x, { by: pid })); await env.RESULTS.put('coach:' + cid, JSON.stringify(c)); }
+    return jres(req, { shared: true, coach: c.name });
   }
   if (!isAdmin(env, url)) return new Response('Not allowed', { status: 403, headers: cors(req) });
   if (P === '/designs/all' && req.method === 'GET') {
@@ -385,6 +431,150 @@ async function designRoutes(req, env, url) {
   }
   return new Response('Not found', { status: 404, headers: cors(req) });
 }
+// ---------- Coachings: a name, its OMR designs, its phones and Gmail accounts ----------
+const cleanEmail = e => { e = String(e || '').trim().toLowerCase().slice(0, 100); return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e) ? e : ''; };
+const getJ = (env, k) => env.RESULTS.get(k, { type: 'json' });
+const putJ = (env, k, v) => env.RESULTS.put(k, JSON.stringify(v));
+// put a phone in a coaching (a phone is in one coaching at a time)
+async function linkPhone(env, cid, pid, c) {
+  const old = await env.RESULTS.get('pc:' + pid);
+  if (old && old !== cid) { const o = await getJ(env, 'coach:' + old); if (o) { o.phones = (o.phones || []).filter(x => x !== pid); await putJ(env, 'coach:' + old, o); } }
+  c = c || await getJ(env, 'coach:' + cid); if (!c) return null;
+  if (!(c.phones || []).includes(pid)) { c.phones = (c.phones || []).concat(pid).slice(-200); await putJ(env, 'coach:' + cid, c); }
+  if (old !== cid) await env.RESULTS.put('pc:' + pid, cid);
+  aiMem.lic.delete(pid);
+  return c;
+}
+async function coachRoutes(req, env, url) {
+  if (!isAdmin(env, url)) return new Response('Not allowed', { status: 403, headers: cors(req) });
+  const P = url.pathname;
+  if (P === '/coach/all' && req.method === 'GET') {
+    const keys = await listAll(env, 'coach:');
+    const coaches = (await Promise.all(keys.map(k => getJ(env, k)))).filter(Boolean).sort((a, b) => a.name.localeCompare(b.name));
+    return jres(req, { coaches });
+  }
+  if (req.method !== 'POST') return new Response('Not found', { status: 404, headers: cors(req) });
+  let d = {}; try { d = JSON.parse(await req.text()); } catch (e) { }
+  if (P === '/coach/save') {
+    const name = String(d.name || '').trim().slice(0, 60); if (!name) return jres(req, { error: 'Give the coaching a name' }, 400);
+    const cid = String(d.id || '').replace(/[^a-z0-9]/g, '').slice(0, 20) || id().slice(0, 10);
+    const c = (await getJ(env, 'coach:' + cid)) || { id: cid, name, designs: [], phones: [], emails: [], at: Date.now() };
+    c.name = name; if (d.vk !== undefined) c.vk = !!d.vk;
+    await putJ(env, 'coach:' + cid, c);
+    for (const p of c.phones || []) aiMem.lic.delete(p);
+    return jres(req, c);
+  }
+  const cid = String(d.cid || d.id || '').replace(/[^a-z0-9]/g, '').slice(0, 20);
+  const c = cid && await getJ(env, 'coach:' + cid); if (!c) return jres(req, { error: 'No such coaching' }, 404);
+  if (P === '/coach/del') {
+    for (const p of c.phones || []) if ((await env.RESULTS.get('pc:' + p)) === cid) await env.RESULTS.delete('pc:' + p);
+    for (const e of c.emails || []) if ((await env.RESULTS.get('ce:' + e)) === cid) await env.RESULTS.delete('ce:' + e);
+    await env.RESULTS.delete('coach:' + cid);
+    return jres(req, { ok: true });
+  }
+  if (P === '/coach/phone') {
+    const pid = pidOf(d.pid); if (!pid) return jres(req, { error: 'bad phone' }, 400);
+    if (d.del) { c.phones = (c.phones || []).filter(x => x !== pid); await putJ(env, 'coach:' + cid, c); if ((await env.RESULTS.get('pc:' + pid)) === cid) await env.RESULTS.delete('pc:' + pid); aiMem.lic.delete(pid); return jres(req, c); }
+    return jres(req, await linkPhone(env, cid, pid, c));
+  }
+  if (P === '/coach/email') {
+    const em = cleanEmail(d.email); if (!em) return jres(req, { error: 'Type a full Gmail address' }, 400);
+    if (d.del) { c.emails = (c.emails || []).filter(x => x !== em); await putJ(env, 'coach:' + cid, c); if ((await env.RESULTS.get('ce:' + em)) === cid) await env.RESULTS.delete('ce:' + em); return jres(req, c); }
+    if (!(c.emails || []).includes(em)) { c.emails = (c.emails || []).concat(em).slice(-50); await putJ(env, 'coach:' + cid, c); }
+    await env.RESULTS.put('ce:' + em, cid);
+    // that account's phones join the coaching now
+    const a = await getJ(env, 'acct:' + em);
+    if (a) { a.cid = cid; await putJ(env, 'acct:' + em, a); let cc = await getJ(env, 'coach:' + cid); for (const p of a.pids || []) cc = await linkPhone(env, cid, p, cc); return jres(req, cc); }
+    return jres(req, c);
+  }
+  if (P === '/coach/design') {
+    const x = cleanDesign(d); if (!x) return jres(req, { error: 'Give the design as block sizes, e.g. 10+10+10+10+10' }, 400);
+    c.designs = (c.designs || []).filter(y => !sameD(y, x)); if (!d.del) c.designs.unshift(x);
+    await putJ(env, 'coach:' + cid, c);
+    return jres(req, c);
+  }
+  return new Response('Not found', { status: 404, headers: cors(req) });
+}
+
+// ---------- Optional Google sign-in ----------
+// The app gets a one-time code from Google; this Worker swaps it for tokens with the client secret (Worker secret
+// GOOGLE_CLIENT_SECRET). The account keeps: name, Gmail, phones, coaching, which phone holds the Pro, and a refresh
+// token that only allows the app's own hidden folder in that user's Drive (for daily backups). No backup is kept here.
+const b64urlJson = s => { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; const bin = atob(s); return JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0)))); };
+async function sha(s) { const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)); return [...new Uint8Array(h)].map(b => b.toString(16).padStart(2, '0')).join(''); }
+async function googleToken(env, params) {
+  const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(Object.assign({ client_id: GOOGLE_CLIENT_ID, client_secret: env.GOOGLE_CLIENT_SECRET }, params)) });
+  const j = await r.json().catch(() => ({})); return { ok: r.ok, j };
+}
+async function acctRoutes(req, env, url) {
+  const P = url.pathname;
+  if (P === '/acct/all' && req.method === 'GET') {
+    if (!isAdmin(env, url)) return new Response('Not allowed', { status: 403, headers: cors(req) });
+    const keys = await listAll(env, 'acct:');
+    const accts = (await Promise.all(keys.map(k => getJ(env, k)))).filter(Boolean).map(a => ({ email: a.email, name: a.name, pids: a.pids || [], cid: a.cid || '', lic: a.lic || '', since: a.since, last: a.last, drive: !!a.rt }));
+    return jres(req, { accts });
+  }
+  if (req.method !== 'POST') return new Response('Not found', { status: 404, headers: cors(req) });
+  if (!ALLOW.includes(req.headers.get('Origin') || '')) return new Response('Not allowed', { status: 403 });
+  if (!env.GOOGLE_CLIENT_SECRET) return jres(req, { error: 'Google sign-in is not set up yet.' }, 503);
+  let d = {}; try { d = JSON.parse(await req.text()); } catch (e) { }
+  const pid = pidOf(d.id); if (!pid) return jres(req, { error: 'bad id' }, 400);
+  if (await env.RESULTS.get('blk:' + pid)) return jres(req, { error: 'This phone is blocked.' }, 403);
+  const now = Date.now();
+  if (P === '/acct/login') {
+    const { ok, j } = await googleToken(env, { code: String(d.code || ''), redirect_uri: 'postmessage', grant_type: 'authorization_code' });
+    if (!ok || !j.id_token) return jres(req, { error: 'Google sign-in did not finish. Try again.' }, 400);
+    let tk = {}; try { tk = b64urlJson(j.id_token.split('.')[1]); } catch (e) { }
+    const email = cleanEmail(tk.email);
+    if (tk.aud !== GOOGLE_CLIENT_ID || !email || tk.email_verified === false) return jres(req, { error: 'Google sign-in could not be checked.' }, 400);
+    const a = (await getJ(env, 'acct:' + email)) || { email, since: now, pids: [], ph: {} };
+    const sess = id() + id();
+    a.name = String(tk.name || a.name || '').slice(0, 60); a.last = now; if (j.refresh_token) a.rt = j.refresh_token;
+    a.pids = [pid].concat((a.pids || []).filter(x => x !== pid)).slice(0, 10);
+    a.ph = a.ph || {}; a.ph[pid] = await sha(sess); for (const k in a.ph) if (!a.pids.includes(k)) delete a.ph[k];
+    // coaching: the account's, or one that lists this Gmail, or the one this phone is already in
+    const cid = a.cid || (await env.RESULTS.get('ce:' + email)) || (await env.RESULTS.get('pc:' + pid));
+    if (cid) { const c = await linkPhone(env, cid, pid); if (c) { a.cid = cid; if (!(c.emails || []).includes(email)) { c.emails = (c.emails || []).concat(email).slice(-50); await putJ(env, 'coach:' + cid, c); await env.RESULTS.put('ce:' + email, cid); } } }
+    // Pro follows the account: a paid licence on another phone of this account moves here
+    const here = await getLic(env, pid), hereOn = !!(here && here.kind === 'paid' && here.until > now);
+    if (a.lic && a.lic !== pid) {
+      const L = await getJ(env, 'lic:' + a.lic);
+      // (at most once a day, so one account can't keep two phones going by signing in turn by turn)
+      if (L && L.kind === 'paid' && L.until > now) { if (now - (a.mv || 0) > 864e5) { await moveLic(env, a.lic, pid, L, true); a.lic = pid; a.mv = now; } }
+      else if (hereOn) a.lic = pid;
+    } else if (hereOn) a.lic = pid;
+    await putJ(env, 'acct:' + email, a);
+    if ((await env.RESULTS.get('ac:' + pid)) !== email) await env.RESULTS.put('ac:' + pid, email);
+    aiMem.lic.delete(pid);
+    return jres(req, { email, name: a.name, sess, token: j.access_token || '', exp: now + ((+j.expires_in || 3600) - 120) * 1000, drive: !!a.rt, lic: await effView(env, pid, true) });
+  }
+  const email = cleanEmail(d.email), a = email && await getJ(env, 'acct:' + email);
+  if (!a || !a.ph || a.ph[pid] !== await sha(String(d.sess || ''))) return jres(req, { error: 'Please sign in again.', relogin: true }, 401);
+  if (P === '/acct/token') {
+    if (!a.rt) return jres(req, { error: 'Please sign in again to allow Drive backup.', relogin: true }, 409);
+    const { ok, j } = await googleToken(env, { refresh_token: a.rt, grant_type: 'refresh_token' });
+    if (!ok || !j.access_token) { if (j.error === 'invalid_grant') { delete a.rt; await putJ(env, 'acct:' + email, a); } return jres(req, { error: 'Please sign in again to allow Drive backup.', relogin: true }, 409); }
+    return jres(req, { token: j.access_token, exp: now + ((+j.expires_in || 3600) - 120) * 1000 });
+  }
+  if (P === '/acct/logout') {
+    delete a.ph[pid]; a.pids = (a.pids || []).filter(x => x !== pid);
+    await putJ(env, 'acct:' + email, a);
+    if ((await env.RESULTS.get('ac:' + pid)) === email) await env.RESULTS.delete('ac:' + pid);
+    return jres(req, { ok: true });
+  }
+  return new Response('Not found', { status: 404, headers: cors(req) });
+}
+// rewarded ad for phones without Pro: { link (Adsterra Smartlink), free (sheets a day without an ad), per (sheets per ad), sec (seconds) }
+async function adsRoute(req, env, url) {
+  if (!isAdmin(env, url)) return new Response('Not allowed', { status: 403, headers: cors(req) });
+  let d = {}; try { d = JSON.parse(await req.text()); } catch (e) { }
+  const link = String(d.link || '').trim();
+  if (link && !/^https:\/\/[^\s"'<>]+$/.test(link)) return jres(req, { error: 'The ad link must start with https://' }, 400);
+  const n = (v, lo, hi, def) => { v = Math.round(+v); return Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : def; };
+  const ads = { link: link.slice(0, 500), free: n(d.free, 0, 500, 0), per: n(d.per, 1, 100, 5), sec: n(d.sec, 10, 120, 30), at: Date.now() };
+  await putJ(env, 'meta:ads', ads);
+  return jres(req, ads);
+}
 async function moveLic(env, from, to, lic, byManager) {
   const target = (await env.RESULTS.get('lic:' + to, { type: 'json' })) || {};
   const now = Date.now(); let nl = Object.assign({}, lic, { moves: (lic.moves || 0) + (byManager ? 0 : 1), movedAt: now });
@@ -405,6 +595,9 @@ export default {
     if (/^\/(lic|pay|pro)(\/|$)/.test(url.pathname)) { const r = await proRoutes(req, env, url, ctx); if (r) return r; }
     if (url.pathname === '/ai' || url.pathname === '/metrics') return aiRoutes(req, env, url, ctx);
     if (/^\/designs(\/|$)/.test(url.pathname)) return designRoutes(req, env, url);
+    if (/^\/coach\//.test(url.pathname)) return coachRoutes(req, env, url);
+    if (/^\/acct\//.test(url.pathname)) return acctRoutes(req, env, url);
+    if (url.pathname === '/ads' && req.method === 'POST') return adsRoute(req, env, url);
 
     if (req.method === 'POST' && url.pathname === '/drive') {
       const o = req.headers.get('Origin') || '';
@@ -451,27 +644,34 @@ export default {
       if (!ALLOW.includes(o)) return new Response('Not allowed', { status: 403 });
       let d; try { d = JSON.parse(await req.text()); } catch (e) { return new Response('Bad', { status: 400, headers: cors(req) }); }
       const pid = String(d.id || '').replace(/[^a-z0-9]/g, '').slice(0, 40); if (!pid) return new Response('Bad', { status: 400, headers: cors(req) });
+      // one write per phone (the per-day counts live inside the phone's record), and none when nothing changed today
       const days = d.days || {}; let n = 0;
-      for (const k in days) { if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || ++n > 400) continue; const v = Math.max(0, Math.min(100000, Math.round(+days[k] || 0))); await env.RESULTS.put(`use:${pid}:${k}`, String(v)); }
       const old = (await env.RESULTS.get('phone:' + pid, { type: 'json' })) || {};
-      const dv = d.dev || {};
-      await env.RESULTS.put('phone:' + pid, JSON.stringify({ id: pid, model: String(dv.model || '').slice(0, 40), os: String(dv.os || '').slice(0, 30), kind: String(dv.kind || '').slice(0, 20), app: String(dv.app || '').slice(0, 12), mem: +dv.mem || 0, coaching: String(d.coaching || '').slice(0, 60), tests: Math.round(+d.tests || 0), v: String(d.v || '').slice(0, 20), first: old.first || Date.now(), last: Date.now(), country: (req.cf && req.cf.country) || '' }));
+      const pd = Object.assign({}, old.days || {});
+      for (const k in days) { if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || ++n > 400) continue; pd[k] = Math.max(0, Math.min(100000, Math.round(+days[k] || 0))); }
+      const dk = Object.keys(pd).sort(); for (const k of dk.slice(0, Math.max(0, dk.length - 800))) delete pd[k];
+      const dv = d.dev || {}, now = Date.now();
+      const rec = { id: pid, model: String(dv.model || '').slice(0, 40), os: String(dv.os || '').slice(0, 30), kind: String(dv.kind || '').slice(0, 20), app: String(dv.app || '').slice(0, 12), mem: +dv.mem || 0, coaching: String(d.coaching || '').slice(0, 60), tests: Math.round(+d.tests || 0), v: String(d.v || '').slice(0, 20), first: old.first || now, last: now, country: (req.cf && req.cf.country) || '', days: pd };
+      const same = JSON.stringify(Object.assign({}, rec, { last: 0 })) === JSON.stringify(Object.assign({}, old, { last: 0 })) && istDay(old.last || 0) === istDay(now);
+      if (!same) await env.RESULTS.put('phone:' + pid, JSON.stringify(rec));
       return new Response('{"ok":true}', { headers: Object.assign({ 'Content-Type': 'application/json' }, cors(req)) });
     }
 
     if (url.pathname === '/usage' && req.method === 'GET') {
       if (!env.ADMIN_KEY || url.searchParams.get('k') !== env.ADMIN_KEY) return new Response('Not allowed', { status: 403, headers: cors(req) });
-      const days = {}, per = {}, phones = [];
+      const days = {}, per = {}, phones = [], lp = {};
       let cur;
       for (let p = 0; p < 20; p++) {
         const l = await env.RESULTS.list({ prefix: 'use:', cursor: cur, limit: 1000 });
         const vals = await Promise.all(l.keys.map(k => env.RESULTS.get(k.name)));
-        l.keys.forEach((k, i) => { const [, pid, day] = k.name.split(':'); const v = +vals[i] || 0; days[day] = (days[day] || 0) + v; per[pid] = (per[pid] || 0) + v; });
+        l.keys.forEach((k, i) => { const [, pid, day] = k.name.split(':'); const v = +vals[i] || 0; days[day] = (days[day] || 0) + v; per[pid] = (per[pid] || 0) + v; (lp[pid] = lp[pid] || {})[day] = v; });
         if (l.list_complete) break; cur = l.cursor;
       }
       const pl = await env.RESULTS.list({ prefix: 'phone:', limit: 1000 });
       const pv = await Promise.all(pl.keys.map(k => env.RESULTS.get(k.name, { type: 'json' })));
-      for (const x of pv) if (x) phones.push(Object.assign(x, { total: per[x.id] || 0 }));
+      // newer phones keep their per-day counts in their record; older counts are in use: keys (the record wins for the same day)
+      for (const x of pv) if (x && x.days) for (const day in x.days) { const v = +x.days[day] || 0, was = (lp[x.id] || {})[day] || 0; days[day] = (days[day] || 0) - was + v; per[x.id] = (per[x.id] || 0) - was + v; }
+      for (const x of pv) if (x) { delete x.days; phones.push(Object.assign(x, { total: per[x.id] || 0 })); }
       const adj = +(await env.RESULTS.get('meta:adj')) || 0;
       const files = {};                                                // day:file -> students
       for (const [d, f, n] of DRIVE_BASE) files[`${d}:${normName(f)}`] = n;

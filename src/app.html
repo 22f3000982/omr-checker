@@ -200,11 +200,17 @@ footer.credit a{color:var(--mute)}
 .lic .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 .badge{font-size:12px;padding:2px 8px;border-radius:20px;background:#eee;color:#333}.badge.vk{background:#E2EFDA;color:#1D6F42}.badge.paid{background:#f7eef1;color:var(--print)}.badge.end{background:#FFC7CE;color:#9C0006}
 .cpn{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+/* Pro badge in the header */
+.probadge[hidden]{display:none}
+.probadge{display:inline-block;margin-left:8px;padding:2px 9px;border-radius:20px;font-size:12px;font-weight:800;letter-spacing:.08em;vertical-align:middle;color:#5a3a00;background:linear-gradient(135deg,#ffe58a,#f6b93b 55%,#ffd86b);box-shadow:0 1px 4px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.6)}
+.probadge.vk{color:#0f4a2a;background:linear-gradient(135deg,#c9f3d8,#6fd39a 60%,#b8f0cb)}
+#blockScreen{position:fixed;inset:0;z-index:100;background:#fbf8f9;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center}
+#blockScreen[hidden]{display:none}#blockScreen h2{color:var(--print);font-size:22px}#blockScreen>div{max-width:360px}
 </style>
 </head>
 <body>
 <header class="top"><div class="wrap">
-  <h1><span class="dot" aria-hidden="true"></span>OMR Checker</h1>
+  <h1><span class="dot" aria-hidden="true"></span>OMR Checker<span id="proBadge" class="probadge" hidden>PRO</span></h1>
   <div class="testpick"><label for="testSel">Test</label><select id="testSel"></select><button class="btn small" id="newTest" aria-label="New test">+ New</button><a class="btn small" id="statBtn" href="#stats" aria-label="Stats">📊</a><a class="btn small" id="setBtn" href="#settings" aria-label="Settings">⚙</a><a class="btn small" id="aboutBtn" href="#about" aria-label="About">ⓘ</a></div>
 </div></header>
 
@@ -295,6 +301,21 @@ footer.credit a{color:var(--mute)}
     <p id="proState" style="margin:0"></p>
     <p class="hint" id="proPayId" style="margin:6px 0 0"></p>
     <div class="row mt" style="gap:8px;flex-wrap:wrap"><button class="btn small pri" id="proOpen">Get Pro</button><button class="btn small ghost" id="proRefresh">Check again</button></div>
+    <p class="hint" id="proCoach" style="margin:8px 0 0"></p>
+  </div>
+  <div class="card mt" id="acctCard" style="display:none">
+    <h2 class="sec" style="margin-top:0">🔐 Google account (optional)</h2>
+    <div id="acctOut">
+      <p class="hint" style="margin:0">Sign in once and nothing is lost when you change phone or reinstall the app:</p>
+      <ul class="hint" style="margin:6px 0 0;padding-left:18px"><li>Pro moves with your Gmail to a new phone</li><li>Your coaching's OMR designs come back by themselves</li><li>Tests, keys and marks are backed up every day to <b>your own</b> Google Drive (a hidden app folder; we can't see your other files)</li></ul>
+      <button class="btn pri mt" id="acctIn">Sign in with Google</button>
+      <p class="hint" style="margin:6px 0 0">Not needed to use the app. You can sign out any time.</p>
+    </div>
+    <div id="acctOn" hidden>
+      <p style="margin:0">Signed in as <b id="acctMail"></b></p>
+      <p class="hint" id="acctBk" style="margin:4px 0 0"></p>
+      <div class="row mt" style="gap:8px;flex-wrap:wrap"><button class="btn small" id="acctBkNow">☁ Back up now</button><button class="btn small ghost" id="acctRestore">Restore from Drive</button><button class="btn small ghost" id="acctOutBtn">Sign out</button></div>
+    </div>
   </div>
   <div class="card mt" id="aiCard" style="display:none">
     <h2 class="sec">Read student names automatically</h2>
@@ -433,7 +454,20 @@ footer.credit a{color:var(--mute)}
   </div>
   <div class="card mt2">
     <h2 class="sec">Your data</h2>
-    <p class="hint" style="margin:6px 0 0">Answer keys, photos and results are stored on this phone, and sheets are checked on this phone. If you add a Gemini key, only the top part of each sheet (where the name is written) is sent to Google to read the name. When a PDF gets the "Open full result" button, a student copy of the Excel (no answer key) is kept online for 180 days. The app also sends counts of sheets checked and anonymous problem reports, with no photos, names or marks. Payments are handled by Razorpay. <a class="pol" data-p="privacy" href="#" target="_blank" rel="noopener">Privacy policy</a></p>
+    <p class="hint" style="margin:6px 0 0">Answer keys, photos and results are stored on this phone, and sheets are checked on this phone. If you add a Gemini key, only the top part of each sheet (where the name is written) is sent to Google to read the name. When a PDF gets the "Open full result" button, a student copy of the Excel (no answer key) is kept online for 180 days. The app also sends counts of sheets checked and anonymous problem reports, with no photos, names or marks. If you sign in with Google (optional), your tests are backed up once a day to a hidden folder in your own Google Drive. Payments are handled by Razorpay. <a class="pol" data-p="privacy" href="#" target="_blank" rel="noopener">Privacy policy</a></p>
+  </div>
+  <div class="card mt2">
+    <h2 class="sec">Questions (FAQ)</h2>
+    <details class="mt"><summary><b>I uninstalled the app or changed phone. Is Pro gone?</b></summary><p class="hint" style="margin:6px 0 0">No. Sign in with the same Google account (⚙ Settings) and Pro comes back by itself. Or open Get Pro → &quot;Already paid?&quot; and type the payment ID (it starts with pay_, it is in the Razorpay SMS or email). Pro works on one phone at a time.</p></details>
+    <details class="mt"><summary><b>Are my tests and results lost when I uninstall?</b></summary><p class="hint" style="margin:6px 0 0">Tests, keys and marks are kept on the phone. If you signed in with Google, they are backed up every day to your own Google Drive and come back when you sign in again. Without sign-in, use ⚙ Settings → My tests → Download backup before uninstalling. Sheet photos are never part of a backup.</p></details>
+    <details class="mt"><summary><b>Do I have to sign in?</b></summary><p class="hint" style="margin:6px 0 0">No. Sign-in is optional. Everything works without it; signing in only keeps Pro, designs and a daily backup safe with your Gmail.</p></details>
+    <details class="mt"><summary><b>Can the app see my Google Drive?</b></summary><p class="hint" style="margin:6px 0 0">No. The backup goes to a hidden folder that only this app can use. The app cannot see or change any other file in your Drive.</p></details>
+    <details class="mt"><summary><b>Our coaching uses 2 or 3 OMR designs. Do I add each one?</b></summary><p class="hint" style="margin:6px 0 0">Ask the app maker to save them for your coaching once: every phone of your coaching gets them by itself. You can also add one yourself: ⚙ Settings → OMR designs → Add design from photo (a blank sheet is enough). If your phone belongs to a coaching, that design also reaches its other phones.</p></details>
+    <details class="mt"><summary><b>Why did the first sheet of a new design take 30 seconds?</b></summary><p class="hint" style="margin:6px 0 0">The app is learning where the bubbles are on a design it has not seen. Once the design is saved, every sheet of it takes about 2 seconds. Save the design from a blank sheet before the test to make even the first sheet fast.</p></details>
+    <details class="mt"><summary><b>Will updating the app remove anything?</b></summary><p class="hint" style="margin:6px 0 0">No. An update keeps Pro, tests, designs and settings.</p></details>
+    <details class="mt"><summary><b>Does one payment cover all our teachers&#x27; phones?</b></summary><p class="hint" style="margin:6px 0 0">One payment is for one phone. Each teacher&#x27;s phone needs its own Pro.</p></details>
+    <details class="mt"><summary><b>Paid but Pro did not start?</b></summary><p class="hint" style="margin:6px 0 0">Close and open the app once. If it is still off, send the payment ID on WhatsApp and it will be turned on, or refunded.</p></details>
+    <details class="mt"><summary><b>Is student data sent anywhere?</b></summary><p class="hint" style="margin:6px 0 0">Sheets are checked on your phone. Only the name strip goes to Google if names are read automatically, and a student copy of the Excel is kept online for 180 days for the &quot;Open full result&quot; link. Details are in the privacy policy.</p></details>
   </div>
   <div class="row mt2" style="justify-content:center;gap:8px;flex-wrap:wrap"><a class="btn small wa wa-link" href="#" target="_blank" rel="noopener">💬 Ask on WhatsApp</a><a class="btn small ghost" href="mailto:ashraj77777@gmail.com">✉ ashraj77777@gmail.com</a></div>
   <p class="prolinks"><a class="pol" data-p="privacy" href="#" target="_blank" rel="noopener">Privacy</a> · <a class="pol" data-p="terms" href="#" target="_blank" rel="noopener">Terms</a> · <a class="pol" data-p="refund" href="#" target="_blank" rel="noopener">Refund</a> · <a class="pol" data-p="contact" href="#" target="_blank" rel="noopener">Contact</a></p>
@@ -483,10 +517,24 @@ footer.credit a{color:var(--mute)}
       <p class="hint" style="margin:6px 0">Type the payment ID from the Razorpay SMS or email (it starts with <b>pay_</b>). Pro moves to this phone.</p>
       <div class="row" style="gap:8px"><input id="proRestoreId" class="namein" placeholder="pay_…" autocomplete="off" style="flex:1"><button class="btn small" id="proRestore">Restore</button></div>
     </details>
+    <p class="hint" id="proAcctHint" style="margin:8px 0 0"></p>
     <p class="hint" style="margin:10px 0 0">This phone's ID: <b id="proPid"></b></p>
     <div class="row mt" style="gap:8px;flex-wrap:wrap"><a class="btn small wa wa-link" href="#" target="_blank" rel="noopener">💬 Questions? WhatsApp</a></div>
     <p class="prolinks"><a class="pol" data-p="privacy" href="#" target="_blank" rel="noopener">Privacy</a> · <a class="pol" data-p="terms" href="#" target="_blank" rel="noopener">Terms</a> · <a class="pol" data-p="refund" href="#" target="_blank" rel="noopener">Refund</a> · <a class="pol" data-p="contact" href="#" target="_blank" rel="noopener">Contact</a></p>
   </div>
+</div>
+<div class="pro-bg" id="adSheet" hidden>
+  <div class="pro-box" role="dialog" aria-modal="true" aria-labelledby="adTtl">
+    <button class="pro-x" id="adClose" aria-label="Close">✕</button>
+    <h2 id="adTtl">🎬 Free sheets</h2>
+    <p id="adTxt" style="margin:0"></p>
+    <button class="btn pri full mt" id="adGo">▶ Watch a short ad</button>
+    <p class="hint" id="adMsg" style="margin:8px 0 0"></p>
+    <button class="btn full mt" id="adPro">⭐ Get Pro: no ads, no limit</button>
+  </div>
+</div>
+<div id="blockScreen" hidden>
+  <div><h2>This phone is blocked</h2><p>The app's maker has stopped OMR Checker on this phone. Your old results are safe.</p><p>If you think this is a mistake, please message on WhatsApp.</p><a class="btn wa wa-link" href="#" target="_blank" rel="noopener">💬 WhatsApp</a><p class="hint" style="margin-top:14px">Phone ID: <b id="blkPid"></b></p></div>
 </div>
 <div class="pro-bg" id="dsgSheet" hidden>
   <div class="pro-box" role="dialog" aria-modal="true" aria-labelledby="dsgTtl" style="max-width:640px">
@@ -603,7 +651,7 @@ const show = () => {
   document.querySelectorAll('nav.tabs a').forEach(a => a.classList.toggle('on', a.dataset.t === v));
   if (v === 'report') { renderReport(); maybePop(); }
   if (v === 'check') { closeDetail(); renderSheets(); renderPro(); }
-  if (v === 'settings') { renderPro(); checkLic(); renderTests(); $('#repOn').checked = S.reports !== false; $('#coachName').value = S.coaching || ''; }
+  if (v === 'settings') { renderPro(); renderAcct(); checkLic(); renderTests(); $('#repOn').checked = S.reports !== false; $('#coachName').value = S.coaching || ''; }
   if (v === 'stats') renderStats();
 };
 addEventListener('hashchange', () => { show(); scrollTo(0, 0); });
@@ -626,7 +674,7 @@ function renderTpls() {
   const t = T();
   $('#tplList').innerHTML = S.tpls.map(x => {
     const q = x.blocks.reduce((a, b) => a + b, 0), used = Object.values(S.res).some(l => l.some(sh => sh.tpl === x.id));
-    return `<div class="tpl${x.opts !== t.opts ? ' off' : ''}" data-id="${esc(x.id)}"><input class="tname" value="${esc(x.name)}" aria-label="Design name" maxlength="40">${STANDALONE && localStorage.getItem('omr-mgr') ? '<button class="btn small ghost tlib" title="Put this design in your admin library, to give it to coachings">☁ Library</button>' : ''}<button class="btn small ghost tdel" title="Delete this design">Delete</button><span class="hint">${layTxt(x.blocks)} = <b>${q}</b> questions · ${'ABCDEFGH'.slice(0, x.opts).split('').join(' ')}${used ? ' · in use' : ''}</span></div>`;
+    return `<div class="tpl${x.opts !== t.opts ? ' off' : ''}" data-id="${esc(x.id)}"><input class="tname" value="${esc(x.name)}" aria-label="Design name" maxlength="40">${STANDALONE && localStorage.getItem('omr-mgr') ? '<button class="btn small ghost tlib" title="Put this design in your admin library, to give it to coachings">☁ Library</button>' : ''}<button class="btn small ghost tdel" title="Delete this design">Delete</button><span class="hint">${x.given ? '🏫 ' : ''}${layTxt(x.blocks)} = <b>${q}</b> questions · ${'ABCDEFGH'.slice(0, x.opts).split('').join(' ')}${used ? ' · in use' : ''}${x.given ? ' · from your coaching' : ''}</span></div>`;
   }).join('') || '<p class="hint">No designs yet. The first full sheet you scan is saved as a design.</p>';
 }
 $('#tplList').addEventListener('change', e => { if (!e.target.classList.contains('tname')) return; const x = S.tpls.find(y => y.id === e.target.closest('.tpl').dataset.id); if (x) { x.name = e.target.value.trim().slice(0, 40) || x.name; saveNow(); renderSheets(); } });
@@ -639,6 +687,9 @@ $('#tplList').addEventListener('click', async e => {
   }
   const b = e.target.closest('.tdel'); if (!b) return;
   if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Sure?'; setTimeout(() => { b.dataset.sure = ''; b.textContent = 'Delete'; }, 3000); return; }
+  const gone = S.tpls.find(y => y.id === b.closest('.tpl').dataset.id);
+  // a design from the coaching is not brought back by the next sync
+  if (gone && gone.given) { S.tplHidden = (S.tplHidden || []).concat(gone.opts + ':' + gone.blocks.join('+')).slice(-100); }
   S.tpls = S.tpls.filter(y => y.id !== b.closest('.tpl').dataset.id); saveNow(); renderTpls();
   toast('Design deleted. Sheets already checked keep their results.');
 });
@@ -683,24 +734,30 @@ $('#dsgSave').addEventListener('click', () => {
   if (!dsgFound) return;
   const name = $('#dsgName').value.trim().slice(0, 40) || ('Design ' + (S.tpls.length + 1));
   let x = S.tpls.find(y => y.opts === dsgFound.opts && y.blocks.join('+') === dsgFound.blocks.join('+'));
-  if (x) x.name = name; else { x = { id: uid(), name, blocks: dsgFound.blocks, opts: dsgFound.opts }; S.tpls.push(x); }
-  S.lastTpl = x.blocks.join('+'); saveNow(); renderTpls(); dsgClose();
+  if (x) { x.name = name; delete x.given; } else { x = { id: uid(), name, blocks: dsgFound.blocks, opts: dsgFound.opts }; S.tpls.push(x); }
+  S.lastTpl = x.blocks.join('+'); S.tplHidden = (S.tplHidden || []).filter(k => k !== x.opts + ':' + S.lastTpl); saveNow(); renderTpls(); dsgClose();
   toast(`Design "${name}" saved. Sheets of this design are now read straight away.`, 4000);
+  // a phone in a coaching shares the design with the coaching's other phones
+  if (STANDALONE && navigator.onLine) fetch(SHARE_URL + '/designs/mine', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ id: repId(), name, blocks: x.blocks, opts: x.opts }) }).then(r => r.json()).then(j => { if (j && j.shared) toast(`Design "${name}" is now on every phone of ${j.coach}.`, 4000); }).catch(() => { });
 });
 // designs the app maker gave this phone (from the admin page)
 async function syncDesigns() {
   if (!STANDALONE || !navigator.onLine) return;
   try {
     const r = await fetch(SHARE_URL + '/designs?id=' + repId(), { cache: 'no-store' }); if (!r.ok) return;
-    const j = await r.json(); let added = 0;
+    const j = await r.json(); let added = 0, removed = 0;
+    const key = d => (d.opts || 4) + ':' + d.blocks.join('+'), hidden = new Set(S.tplHidden || []);
+    // a design the coaching or the app maker took back is removed here too (designs this phone made itself stay)
+    if (j.managed) { const live = new Set((j.designs || []).filter(d => Array.isArray(d.blocks)).map(key)); const before = S.tpls.length; S.tpls = S.tpls.filter(y => !y.given || live.has(key(y))); removed = before - S.tpls.length; if (j.coach !== undefined) S.coachName = j.coach || ''; }
     for (const d of (j.designs || []).slice().reverse()) {
-      if (!Array.isArray(d.blocks) || !d.blocks.length) continue;
+      if (!Array.isArray(d.blocks) || !d.blocks.length || hidden.has(key(d))) continue;
       const x = S.tpls.find(y => y.opts === d.opts && y.blocks.join('+') === d.blocks.join('+'));
       if (x) { if (/^Design \d+$/.test(x.name) && d.name) x.name = d.name; continue; }
       S.tpls.push({ id: uid(), name: d.name || ('Design ' + (S.tpls.length + 1)), blocks: d.blocks.slice(), opts: d.opts || 4, given: 1 }); added++;
       S.lastTpl = d.blocks.join('+');
     }
-    if (added) { saveNow(); renderTpls(); toast(`${added} OMR design${added === 1 ? '' : 's'} added for this coaching`, 4000); }
+    if (added || removed) { saveNow(); renderTpls(); }
+    if (added) toast(`${added} OMR design${added === 1 ? '' : 's'} added for ${j.coach || 'this coaching'}`, 4000);
   } catch (e) { }
 }
 // ---------- My tests: delete a test, remove photos, backup / restore ----------
@@ -752,18 +809,12 @@ $('#keepSel').addEventListener('change', e => {
   autoRemovePhotos();
 });
 // Backup: every test with its key, settings, marks and names in one small file (no photos)
-$('#backupBtn').addEventListener('click', async () => {
-  saveNow(true);
+function backupData() {
   const data = { app: 'OMR Checker', kind: 'backup', version: 2, made: new Date().toISOString(), tests: S.tests, tpls: S.tpls, res: {} };
   for (const t of S.tests) data.res[t.id] = (S.res[t.id] || []).filter(sh => sh.state === 'ok' || sh.state === 'error').map(sh => { const c = Object.assign({}, sh); delete c.nameBusy; delete c._loading; delete c._noimg; delete c.nameTodo; return c; });
-  const d = new Date(), nm = `OMR Checker backup ${d.getDate()} ${d.toLocaleString('en', { month: 'short' })} ${d.getFullYear()}.json`;
-  await saveFile(nm, new Blob([JSON.stringify(data)], { type: 'application/json' }));
-  S.lastBackup = Date.now(); saveNow();
-});
-$('#restoreIn').addEventListener('change', async e => {
-  const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
-  let data; try { data = JSON.parse(await f.text()); } catch (err) { return toast('This is not an OMR Checker backup file.'); }
-  if (!data || data.kind !== 'backup' || !Array.isArray(data.tests)) return toast('This is not an OMR Checker backup file.');
+  return data;
+}
+function applyBackup(data) {
   let added = 0, skipped = 0;
   for (const t of data.tests) {
     if (S.tests.some(x => x.id === t.id)) { skipped++; continue; }
@@ -772,6 +823,19 @@ $('#restoreIn').addEventListener('change', async e => {
   for (const x of data.tpls || []) if (!S.tpls.some(y => y.blocks.join('+') === x.blocks.join('+') && y.opts === x.opts)) S.tpls.push(x);
   saveNow(); renderTestSel(); renderSettings(); renderSheets();
   toast(added ? `${added} test(s) restored${skipped ? `, ${skipped} already here` : ''}. Photos are not part of a backup.` : 'All tests in this backup are already on this phone.', 5000);
+}
+$('#backupBtn').addEventListener('click', async () => {
+  saveNow(true);
+  const data = backupData();
+  const d = new Date(), nm = `OMR Checker backup ${d.getDate()} ${d.toLocaleString('en', { month: 'short' })} ${d.getFullYear()}.json`;
+  await saveFile(nm, new Blob([JSON.stringify(data)], { type: 'application/json' }));
+  S.lastBackup = Date.now(); saveNow();
+});
+$('#restoreIn').addEventListener('change', async e => {
+  const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
+  let data; try { data = JSON.parse(await f.text()); } catch (err) { return toast('This is not an OMR Checker backup file.'); }
+  if (!data || data.kind !== 'backup' || !Array.isArray(data.tests)) return toast('This is not an OMR Checker backup file.');
+  applyBackup(data);
 });
 $('#stOn').addEventListener('change', e => { const t = T(); t.useStreams = e.target.checked; if (!t.streams) t.streams = ['Science', 'Arts', 'Commerce']; rFilter = 'all'; saveNow(); renderSettings(); renderSheets(); });
 $('#stList').addEventListener('change', e => { const t = T(); const l = e.target.value.split(',').map(x => x.trim().slice(0, 24)).filter(Boolean); t.streams = [...new Set(l)].slice(0, 8); if (!t.streams.length) t.streams = ['Science', 'Arts', 'Commerce']; rFilter = 'all'; saveNow(); renderSettings(); renderSheets(); });
@@ -908,11 +972,19 @@ const queue = []; let busy = false, done = 0, total = 0;
 // phones (Android gallery / Google Photos) only lend the page a picked file for a short time.
 let importing = Promise.resolve();
 function addFiles(files, inputEl) {
-  if (!proOk()) { if (inputEl) inputEl.value = ''; openPro(); return; }
+  if (LIC && LIC.blocked) { if (inputEl) inputEl.value = ''; return; }
+  files = [...files];
+  if (!proOk()) {
+    // without Pro: free sheets earned by watching an ad (when the app maker has turned ads on)
+    const left = adLeft();
+    if (left <= 0) { if (inputEl) inputEl.value = ''; adsOn() ? openAd() : openPro(); return; }
+    if (files.length > left) { toast(`${left} free sheet${left === 1 ? '' : 's'} left: checking the first ${left}. Watch an ad for more, or get Pro.`, 5000); files = files.slice(0, left); }
+  }
   const t = T();
   if (!t.key.slice(0, t.n).some(Boolean)) { toast('Fill the answer key first (step 1).'); location.hash = '#key'; if (inputEl) inputEl.value = ''; return; }
+  if (!proOk()) adUse(files.length);
   const tid = t.id;
-  const items = [...files].map(f => { const sh = { id: uid(), file: f.name || 'photo', state: 'wait', name: '', at: Date.now() }; R().unshift(sh); return { f, sh }; });
+  const items = files.map(f => { const sh = { id: uid(), file: f.name || 'photo', state: 'wait', name: '', at: Date.now() }; R().unshift(sh); return { f, sh }; });
   if (!items.length) return;
   saveNow(); renderSheets();
   // ask the phone to keep our saved photos even when storage gets low
@@ -976,7 +1048,7 @@ async function shrinkPending() {
   } finally { shrinking = false; }
 }
 for (const id of ['#camIn', '#galIn', '#plainIn']) {
-  $(id).addEventListener('click', e => { if (!proOk()) { e.preventDefault(); openPro(); } });
+  $(id).addEventListener('click', e => { if (!proOk() && adLeft() <= 0) { e.preventDefault(); adsOn() ? openAd() : openPro(); } });
   $(id).addEventListener('change', e => addFiles(e.target.files, e.target));
 }
 const MAX_SIDE = 2400;
@@ -1050,7 +1122,7 @@ async function runLane(lane) {
       busy = false; $('#batchBar').style.display = 'none'; setTimeout(autoRemovePhotos, 2000);
       const secs = (performance.now() - batchT0) / 1000;
       if (batchN > 1) toast(`${batchN} sheets checked in ${secs < 60 ? Math.round(secs) + ' s' : Math.floor(secs / 60) + ' min ' + Math.round(secs % 60) + ' s'} (${(secs / batchN).toFixed(1)} s per sheet)`, 5000);
-      done = 0; total = 0; batchT0 = 0; batchN = 0; repFlush(false); syncUsage();
+      done = 0; total = 0; batchT0 = 0; batchN = 0; repFlush(false); syncUsage(); autoBackup();
     }
   }
 }
@@ -1160,9 +1232,12 @@ function analyzeMulti(src, opts) {
   let best = null;
   // designs with the same number of questions as the plain read first, then the rest
   const tot = s => s.split('+').reduce((a, b) => a + +b, 0), bt = base && base.ok ? base.questions.length : 0;
-  const order = list.slice().sort((a, b) => Math.abs(tot(a) - bt) - Math.abs(tot(b) - bt));
+  const rk = opts.rank || {};
+  const order = list.slice().sort((a, b) => Math.abs(tot(a) - bt) - Math.abs(tot(b) - bt) || (rk[b] || 0) - (rk[a] || 0));
+  let left = opts.maxTries || 1e9;                                     // with many saved designs, only the closest few are tried
   for (const e of order) {
     if (e === opts.prefer) continue;                                    // already tried
+    if (left-- <= 0) break;
     const r = OMR.analyzeImage(src, Object.assign({}, opts, { expect: e })); tries++;
     if (r && r.ok && lay(r) === e && r.consistent && (!best || (r.synth || 0) < (best.synth || 0) || ((r.synth || 0) === (best.synth || 0) && r.R > best.R))) { kill(best); best = r; }
     else kill(r);
@@ -1208,9 +1283,13 @@ async function analyzeAny(f, opts, lane) {
 async function processOne({ f, sh, tid }, lane = 0) {
   const t = S.tests.find(x => x.id === tid); if (!t) return {};
   const tpls = S.tpls.filter(x => x.opts === t.opts);
-  const expects = tpls.map(x => x.blocks.join('+'));
+  // a design with fewer questions than the test can never be used for it, so it is not tried (many saved designs stay fast)
+  const tq = x => x.blocks.reduce((a, b) => a + b, 0), big = tpls.filter(x => tq(x) >= t.n);
+  const expects = (big.length ? big : tpls).map(x => x.blocks.join('+'));
   const prefer = t.lastLayout && expects.includes(t.lastLayout) ? t.lastLayout : S.lastTpl && expects.includes(S.lastTpl) ? S.lastTpl : null;   // (the design saved or used last on this phone: a test at a new coaching starts fast)
-  const opts = Object.assign({ options: t.opts, expects, prefer }, STRICT[t.strict]);
+  // when two designs are as close, the coaching's designs and the most used go first
+  const rank = {}; for (const x of tpls) { const l = x.blocks.join('+'); rank[l] = Math.max(rank[l] || 0, (x.given ? 1e6 : 0) + ((S.tplUse || {})[l] || 0)); }
+  const opts = Object.assign({ options: t.opts, expects, prefer, rank, maxTries: 8 }, STRICT[t.strict]);
   const t0 = performance.now();
   let a = await analyzeAny(f, opts, lane), r = a.m;
   // A sheet that doesn't fit any design is read once more with a fresh worker: on a long batch a phone
@@ -1236,6 +1315,7 @@ async function processOne({ f, sh, tid }, lane = 0) {
         toast(`New OMR design saved: ${layTxt(blocks)} = ${totalQ} questions. You can rename it in step 1.`, 5000);
       }
       sh.state = 'ok'; sh.error = ''; sh.tpl = tp.id; t.lastLayout = lay; S.lastTpl = lay;
+      S.tplUse = S.tplUse || {}; S.tplUse[lay] = (S.tplUse[lay] || 0) + 1;
     }
   }
   // photos are saved after the marks are shown
@@ -2132,7 +2212,9 @@ function repFlush(force) {
   if (!STANDALONE || S.reports === false || !navigator.onLine) return;
   const r = repState(); const b = r.buf, js = r.js || [];
   if ((!b || !b.n) && !js.length) return;
-  if (!force && b && b.n < 30 && Date.now() - (r.last || 0) < 10 * 60e3) return;
+  // few server writes (free plan: 1,000 a day for all phones): reports go together, at most every few hours
+  const gap = Date.now() - (r.last || 0);
+  if (!(gap > 12 * 3600e3 || (b && b.n >= 300) || (force && gap > 3 * 3600e3) || (js.length && gap > 3600e3))) return;
   const body = JSON.stringify({ v: APP_VERSION, id: repId(), dev: device(), sheets: b || null, js, at: Date.now() });
   r.buf = null; r.js = []; r.last = Date.now(); repSave(r);
   try { fetch(SHARE_URL + '/log', { method: 'POST', body, keepalive: true, headers: { 'Content-Type': 'text/plain' } }).catch(() => { }); } catch (e) { }
@@ -2182,10 +2264,14 @@ async function syncUsage() {
   const dv = device(), meta = { coaching: (S.coaching || '').slice(0, 60), tests: testsUsed(), v: APP_VERSION, m: dv.model, os: dv.os, app: dv.app };
   const metaSig = JSON.stringify(meta);
   if (!Object.keys(changed).length && S.stats.metaSent === metaSig) return;
+  // at most every 8 hours (one server write each time), except right after the coaching name or app version changed
+  let was = {}; try { was = JSON.parse(S.stats.metaSent || '{}'); } catch (e) { }
+  const urgent = !S.stats.syncAt || was.coaching !== meta.coaching || was.v !== meta.v;
+  if (!urgent && Date.now() - S.stats.syncAt < 8 * 3600e3) return;
   usageBusy = true;
   try {
     const r = await fetch(SHARE_URL + '/usage', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(Object.assign({ id: repId(), dev: device(), days: changed, since: S.stats.since }, meta)) });
-    if (r.ok) { Object.assign(S.stats.sent, changed); S.stats.metaSent = metaSig; saveNow(); }
+    if (r.ok) { Object.assign(S.stats.sent, changed); S.stats.metaSent = metaSig; S.stats.syncAt = Date.now(); saveNow(); }
   } catch (e) { } finally { usageBusy = false; }
 }
 async function loadMgr(pw, quiet) {
@@ -2252,6 +2338,7 @@ const POLICY_URL = STANDALONE ? 'policy.html' : 'https://omr-checker-bzj.pages.d
 const PRICE = { m: 1999, y: 19990 };
 const rupees = n => '₹' + Number(n).toLocaleString('en-IN', Number.isInteger(+n) ? {} : { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const LIC_KEY = 'omr-lic';
+let ACC = (() => { try { return JSON.parse(localStorage.getItem('omr-acc')) || null; } catch (e) { return null; } })();   // optional Google account
 let LIC = (() => { try { return JSON.parse(localStorage.getItem(LIC_KEY)) || null; } catch (e) { return null; } })();
 const nowS = () => Date.now() + ((LIC && LIC.skew) || 0);          // server time, so a wrong phone clock doesn't matter
 const isVK = () => !STANDALONE || !!(LIC && LIC.kind === 'vk');
@@ -2260,8 +2347,10 @@ const proOk = () => !STANDALONE || (oldWorker && !LIC) || !!(LIC && (LIC.kind ==
 const daysLeft = () => LIC && LIC.kind === 'paid' ? Math.ceil((LIC.until - nowS()) / 864e5) : null;
 const shortId = id => String(id || '').slice(-6).toUpperCase();
 function setLic(v, payId) {
-  const was = proOk();
-  LIC = { kind: v.kind, plan: v.plan, until: v.until, name: v.name, skew: v.now ? v.now - Date.now() : 0, at: Date.now(), pay: payId || (LIC && LIC.pay) || '' };
+  const was = proOk(), old = LIC || {};
+  LIC = { kind: v.kind, plan: v.plan, until: v.until, name: v.name, skew: v.now ? v.now - Date.now() : 0, at: Date.now(), pay: payId || old.pay || '' };
+  // coaching, ads and blocked come with the full licence check (answers to a payment keep the last known ones)
+  for (const k of ['coach', 'ads', 'blocked', 'email']) LIC[k] = v[k] !== undefined ? v[k] : old[k];
   try { localStorage.setItem(LIC_KEY, JSON.stringify(LIC)); } catch (e) { }
   renderPro();
   if (!was && proOk() && !$('#proSheet').hidden) { closePro(); toast(LIC.kind === 'vk' ? '⭐ Pro is on: free for Vidya Kunj' : `⭐ Pro is on till ${fmtDate(LIC.until)}. Tap Scan again.`, 5000); }
@@ -2285,6 +2374,7 @@ function renderPro() {
   const foot = $('#appFoot');
   if (foot) foot.innerHTML = isVK() ? 'Created by <b>Ashish Maurya</b> · Physics Teacher, Vidya Kunj' : 'Made by <b>Ashish Maurya</b> · <a href="mailto:ashraj77777@gmail.com">ashraj77777@gmail.com</a>';
   if (!STANDALONE) return;
+  renderBadge();
   $('#proCard').style.display = '';
   const dl = daysLeft(), bar = $('#proBar');
   let st, btn = 'Get Pro';
@@ -2301,6 +2391,50 @@ function renderPro() {
   else if (dl !== null && dl <= 5) { bar.style.display = 'flex'; $('#proBarTxt').innerHTML = `Pro ends in <b>${dl} day${dl === 1 ? '' : 's'}</b> (${fmtDate(LIC.until)}). Renew now; the new time is added on top.`; $('#proBarBtn').textContent = 'Renew'; }
   else bar.style.display = 'none';
 }
+// ---------- PRO badge, blocked phone, coaching line ----------
+function renderBadge() {
+  const b = $('#proBadge'), on = proOk() && LIC && (LIC.kind === 'vk' || LIC.kind === 'paid');
+  b.hidden = !on; b.classList.toggle('vk', !!(LIC && LIC.kind === 'vk')); b.textContent = '⭐ PRO';
+  b.title = LIC && LIC.kind === 'vk' ? 'Pro: free for ' + (LIC.coach && LIC.coach.name || 'Vidya Kunj') : LIC && LIC.until ? 'Pro till ' + fmtDate(LIC.until) : '';
+  $('#blockScreen').hidden = !(LIC && LIC.blocked); $('#blkPid').textContent = shortId(repId());
+  const c = LIC && LIC.coach;
+  $('#proCoach').innerHTML = c ? `🏫 This phone belongs to <b>${esc(c.name)}</b>${c.vk ? ' (free)' : ''}. Its OMR designs come to this phone by themselves.` : '';
+  $('#proAcctHint').innerHTML = ACC ? `🔐 Signed in as <b>${esc(ACC.email)}</b>: Pro stays with this Gmail.` : '🔐 Tip: sign in with Google in ⚙ Settings, and Pro comes back by itself after a reinstall or on a new phone.';
+}
+// ---------- free sheets for an ad (phones without Pro), set from the admin page ----------
+// Counted on this phone per day: { day, ads: ads watched, used: sheets taken }.
+const adsOn = () => STANDALONE && !proOk() && !!(LIC && LIC.ads && LIC.ads.link);
+function adDay() { const d = dayKey(Date.now()); if (!S.adFree || S.adFree.day !== d) S.adFree = { day: d, ads: 0, used: 0 }; return S.adFree; }
+function adLeft() { if (!adsOn()) return 0; const a = adDay(), c = LIC.ads; return Math.max(0, (c.free || 0) + (c.per || 5) * a.ads - a.used); }
+function adUse(n) { if (!adsOn()) return; adDay().used += n; saveNow(); }
+let adRun = null;
+function openAd() {
+  const c = LIC.ads, left = adLeft();
+  $('#adTxt').innerHTML = `Watch a ${c.sec || 30}-second ad and check <b>${c.per || 5} more sheets</b> for free.${left ? ` You have ${left} free sheet${left === 1 ? '' : 's'} now.` : ''}<br><span class="hint">The ad opens in a new tab. Stay there for ${c.sec || 30} seconds, then come back here.</span>`;
+  $('#adMsg').textContent = ''; $('#adGo').disabled = false;
+  $('#adSheet').hidden = false; document.body.style.overflow = 'hidden';
+}
+function closeAd() { $('#adSheet').hidden = true; document.body.style.overflow = ''; }
+$('#adClose').addEventListener('click', closeAd);
+$('#adPro').addEventListener('click', () => { closeAd(); openPro(); });
+$('#adGo').addEventListener('click', () => {
+  const c = LIC.ads, w = window.open(c.link, '_blank', 'noopener');
+  adRun = { at: Date.now(), hid: false, sec: c.sec || 30 };
+  if (!w && !document.hidden) setTimeout(() => { if (adRun && !adRun.hid) { $('#adMsg').textContent = 'The ad did not open. Allow pop-ups for this app and try again.'; } }, 2500);
+  $('#adGo').disabled = true; $('#adMsg').textContent = 'Ad opened. Come back after ' + adRun.sec + ' seconds.';
+});
+document.addEventListener('visibilitychange', () => {
+  if (!adRun) return;
+  if (document.hidden) { adRun.hid = true; return; }
+  const secs = (Date.now() - adRun.at) / 1000;
+  if (adRun.hid && secs >= adRun.sec - 1) {
+    adRun = null; adDay().ads++; saveNow(); closeAd();
+    toast(`✅ ${LIC.ads.per || 5} more sheets unlocked. Tap Scan.`, 4000);
+  } else if (adRun.hid) {
+    const wait = Math.ceil(adRun.sec - secs); adRun = null; $('#adGo').disabled = false;
+    $('#adMsg').textContent = `You came back after ${Math.round(secs)} seconds. Watch for ${Math.round(wait + secs)} seconds to get the sheets. Try again.`;
+  }
+});
 let proPlan = 'm', proCode = '', proPct = 0;
 function proPrices() {
   for (const k of ['m', 'y']) {
@@ -2385,8 +2519,104 @@ $('#proRestore').addEventListener('click', async () => {
     licGen++; setLic(j, pay); if (proOk()) { closePro(); toast(`⭐ Pro moved to this phone, till ${fmtDate(j.until)}`, 5000); }
   } catch (e) { toast('Could not restore. Check the internet.'); }
 });
-renderPro();
-if (STANDALONE) { checkLic(); addEventListener('online', checkLic); setTimeout(syncDesigns, 1500); addEventListener('online', syncDesigns); }
+// ---------- optional Google sign-in, and a daily backup to the user's own Google Drive ----------
+// The backup goes to a hidden app folder in the teacher's Drive (scope drive.appdata: the app can't see any other file).
+// Nothing of the backup is kept on our server; it only swaps Google's one-time code (it has the client secret).
+const GOOGLE_CLIENT_ID = '296950846848-dhb3a0u3jifr2oag4n2obj69tugg6kkj.apps.googleusercontent.com';
+const ACC_KEY = 'omr-acc', BK_NAME = 'omr-checker-backup.json';
+const GD = 'https://www.googleapis.com/drive/v3/files', GU = 'https://www.googleapis.com/upload/drive/v3/files';
+let gTok = null, bkBusy = false, gisLoaded = null;      // gTok: a Drive token kept in memory only
+const fmtWhen = ms => new Date(ms).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+function saveAcc() { try { ACC ? localStorage.setItem(ACC_KEY, JSON.stringify(ACC)) : localStorage.removeItem(ACC_KEY); } catch (e) { } }
+const loadGis = () => gisLoaded || (gisLoaded = new Promise((res, rej) => { if (window.google && google.accounts && google.accounts.oauth2) return res(); const sc = document.createElement('script'); sc.src = 'https://accounts.google.com/gsi/client'; sc.onload = res; sc.onerror = () => { gisLoaded = null; rej(); }; document.head.appendChild(sc); }));
+function renderAcct() {
+  if (!STANDALONE) return;
+  $('#acctCard').style.display = '';
+  $('#acctOut').hidden = !!ACC; $('#acctOn').hidden = !ACC;
+  if (ACC) { $('#acctMail').textContent = ACC.email; $('#acctBk').textContent = (S.driveBk ? `Last backup to your Google Drive: ${fmtWhen(S.driveBk)}. ` : '') + 'Backs up by itself once a day (photos are not included).'; }
+}
+$('#acctIn').addEventListener('click', async () => {
+  if (!navigator.onLine) return toast('No internet');
+  try { await loadGis(); } catch (e) { return toast('Could not open Google sign-in. Check the internet.'); }
+  const cl = google.accounts.oauth2.initCodeClient({
+    client_id: GOOGLE_CLIENT_ID, scope: 'openid email profile https://www.googleapis.com/auth/drive.appdata', ux_mode: 'popup', select_account: true,
+    callback: async resp => {
+      if (!resp || !resp.code) return toast('Sign-in was cancelled.');
+      toast('Signing in…');
+      try {
+        const r = await fetch(SHARE_URL + '/acct/login', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ id: repId(), code: resp.code }) });
+        const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'Sign-in did not finish. Try again.');
+        ACC = { email: j.email, name: j.name, sess: j.sess }; saveAcc();
+        gTok = j.token ? { token: j.token, exp: j.exp } : null;
+        licGen++; if (j.lic) setLic(j.lic);
+        renderAcct(); renderPro(); syncDesigns();
+        toast(`Signed in as ${j.email}`, 4000);
+        try { await driveRestore(true); } catch (e) { }
+        driveBackup(true);
+      } catch (e) { toast(e.message || 'Sign-in did not finish. Try again.'); }
+    },
+    error_callback: e => { if (!e || e.type !== 'popup_closed') toast('Google sign-in did not open. Allow pop-ups and try again.'); }
+  });
+  cl.requestCode();
+});
+async function driveToken() {
+  if (gTok && gTok.exp > Date.now()) return gTok.token;
+  if (!ACC) throw new Error('Sign in first.');
+  const r = await fetch(SHARE_URL + '/acct/token', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ id: repId(), email: ACC.email, sess: ACC.sess }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    if (r.status === 401) { ACC = null; saveAcc(); renderAcct(); renderPro(); }
+    const e = new Error(j.error || 'Backup is not available right now.'); e.mine = true; throw e;
+  }
+  gTok = { token: j.token, exp: j.exp }; return j.token;
+}
+async function driveFind(tok) {
+  const r = await fetch(`${GD}?spaces=appDataFolder&q=${encodeURIComponent(`name='${BK_NAME}'`)}&fields=files(id,modifiedTime)&orderBy=modifiedTime desc`, { headers: { Authorization: 'Bearer ' + tok } });
+  if (!r.ok) throw new Error('Google Drive did not answer. Try again.');
+  return ((await r.json()).files || [])[0] || null;
+}
+async function driveBackup(quiet) {
+  if (!ACC || !navigator.onLine || bkBusy) return; bkBusy = true;
+  try {
+    saveNow(true);
+    const tok = await driveToken(), data = JSON.stringify(backupData()), f = await driveFind(tok);
+    let r;
+    if (f) r = await fetch(`${GU}/${f.id}?uploadType=media`, { method: 'PATCH', headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: data });
+    else {
+      const fd = new FormData();
+      fd.append('metadata', new Blob([JSON.stringify({ name: BK_NAME, parents: ['appDataFolder'] })], { type: 'application/json' }));
+      fd.append('file', new Blob([data], { type: 'application/json' }));
+      r = await fetch(`${GU}?uploadType=multipart&fields=id`, { method: 'POST', headers: { Authorization: 'Bearer ' + tok }, body: fd });
+    }
+    if (!r.ok) throw new Error('Backup did not finish. Check the internet and try again.');
+    S.driveBk = Date.now(); saveNow(); renderAcct();
+    if (!quiet) toast('☁ Backed up to your Google Drive');
+  } catch (e) { if (!quiet) toast(e.mine ? e.message : 'Backup did not finish. Check the internet and try again.'); }
+  finally { bkBusy = false; }
+}
+// ask: only offer tests that are not on this phone yet
+async function driveRestore(ask) {
+  const tok = await driveToken(), f = await driveFind(tok);
+  if (!f) { if (!ask) toast('No backup in your Google Drive yet. It is made once a day, or tap "Back up now".'); return; }
+  const r = await fetch(`${GD}/${f.id}?alt=media`, { headers: { Authorization: 'Bearer ' + tok } });
+  if (!r.ok) throw new Error('Could not open the backup. Try again.');
+  const data = await r.json();
+  if (!data || data.kind !== 'backup' || !Array.isArray(data.tests)) throw new Error('The backup in Drive could not be read.');
+  const n = data.tests.filter(t => !S.tests.some(x => x.id === t.id)).length;
+  if (ask) { if (!n || !confirm(`Your Google Drive has a backup from ${fmtWhen(Date.parse(data.made) || Date.parse(f.modifiedTime))} with ${n} test(s) that are not on this phone. Restore them?`)) return; }
+  applyBackup(data);
+}
+function autoBackup() { if (ACC && Date.now() - (S.driveBk || 0) > 20 * 3600e3) driveBackup(true); }
+$('#acctBkNow').addEventListener('click', () => { if (!navigator.onLine) return toast('No internet'); toast('Backing up…'); driveBackup(false); });
+$('#acctRestore').addEventListener('click', async () => { if (!navigator.onLine) return toast('No internet'); try { await driveRestore(false); } catch (e) { toast(e.message || 'Could not restore. Try again.'); } });
+$('#acctOutBtn').addEventListener('click', async () => {
+  if (!confirm('Sign out? Your tests stay on this phone, and the daily backup to Google Drive stops.')) return;
+  const a = ACC; ACC = null; gTok = null; saveAcc(); renderAcct(); renderPro();
+  try { await fetch(SHARE_URL + '/acct/logout', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ id: repId(), email: a.email, sess: a.sess }) }); } catch (e) { }
+  toast('Signed out');
+});
+renderPro(); renderAcct();
+if (STANDALONE) { checkLic(); addEventListener('online', checkLic); setTimeout(syncDesigns, 1500); addEventListener('online', syncDesigns); setTimeout(autoBackup, 8000); }
 
 // manager: storage and name reading on the server
 async function loadMetrics(pw) {

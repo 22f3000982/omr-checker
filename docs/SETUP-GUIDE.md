@@ -65,6 +65,7 @@ Ye sab **Cloudflare account B → Workers & Pages → omr-share → Settings →
 | `RZP_KEY_SECRET` | Razorpay ka **Key Secret** (payment ke liye) | Razorpay Dashboard → Account & Settings → API Keys. Secret sirf banate waqt dikhta hai |
 | `RZP_WEBHOOK_SECRET` | Razorpay webhook ka password (backup: app beech mein band ho jaye tab bhi Pro chalu ho) | Aapne khud chuna, Razorpay webhook mein bhi wahi |
 | `GEMINI_KEYS` | Aapki Gemini keys, comma se alag: `key1,key2,key3` (sab phones ke naam isi se padhe jaate hain) | aistudio.google.com/apikey: har key **alag Google project** se |
+| `GOOGLE_CLIENT_SECRET` | Google sign-in ka Client secret (optional sign-in aur Drive backup ke liye) | Google Cloud → Credentials → OAuth client (Web) → Client secret. Section 15 |
 | `RZP_KEY_ID` (sirf agar key badli) | Naya Key ID. Na ho to code wala `rzp_live_TwyNU2xqhwqTrt` chalta hai | Razorpay → API Keys |
 
 > Razorpay **Key ID** public hota hai (app mein dikhta hai), isliye code mein hai. **Key Secret kabhi bhi GitHub, chat ya app mein nahi.** Sirf yahan secret ke roop mein.
@@ -254,18 +255,15 @@ Free seemayein: Cloudflare KV 1 GB storage, 1000 writes/din. Google Drive 15 GB.
 
 ## 12. Admin dashboard
 
-**https://omr-checker-bzj.pages.dev/admin**: manager password (`ADMIN_KEY`) se khulta hai.
+**https://omr-checker-bzj.pages.dev/admin**: manager password (`ADMIN_KEY`) se khulta hai. Phone par neeche menu, laptop par upar.
 
-| Tab | Kya hai |
+| Menu | Kya hai |
 |---|---|
-| Overview | Sheets (kul / aaj / mahina), kamai, paid / Vidya Kunj phones, storage, 30 din ka graph, mahine-wise kamai, 7 din mein khatam hone wale Pro |
-| Phones & Pro | Har phone: naam, coaching, model, ID, sheets, last used, version, Pro. Free (VK) / +31 days / +1 year / Stop / Move |
-| OMR designs | Photo se design padhna (ya 10+10+10 likhna), library, kisi coaching ke phone ko design dena |
-| Payments | Saari payments, mahine ka filter, CSV |
-| Coupons | Banana, delete |
-| Server & Names | Storage, Excel links, photos, reports, har Gemini key ka use |
-| Problem reports | Fail sheets aur bheji photos |
-| Settings | "Before records" ginti, links |
+| 🏠 Home | Aaj / mahine ki sheets, kamai, paid phones, coachings, Google sign-ins, chetavniyan (Worker purana, secret missing, Gemini limit, storage, 7 din mein khatam hone wala Pro), graphs |
+| 🏫 Coachings | Nayi coaching; har coaching ke designs (photo / library / `25+25+25+25`), phones, Gmail, rename, **free (Vidya Kunj jaisa)**, delete |
+| 📱 Phones | Search; har phone: naam, coaching, Pro (Free / +31 / +1 saal / Stop / Move), **Block / Unblock** |
+| ₹ Money | Payments (mahina filter, CSV) aur coupons |
+| ☰ More | Design library, Google sign-ins, **ads**, Server & names (storage, roz ke writes, Gemini keys), problem reports, settings |
 
 ---
 
@@ -276,3 +274,56 @@ Free seemayein: Cloudflare KV 1 GB storage, 1000 writes/din. Google Drive 15 GB.
 - App sabse **aakhir mein save / use kiya design** pehle try karta hai.
 - Designs backup file mein bhi jaate hain.
 - `docs/omr-sheets/`: 50 sawaal ke 4 printable designs (PDF). `tools/omr-sheets-make.py` unhe banata hai.
+
+---
+
+## 14. Coachings (ek coaching = uske designs + phones + Gmail)
+
+- /admin → 🏫 Coachings → naam likh kar **Add**.
+- **Designs:** 📷 From photo (khaali sheet), library se, ya `10+10+10+10+10` likh kar. Coaching ke **har phone** par design apne aap pahunchta hai, aur wahi sabse pehle try hota hai.
+- **Phones:** "＋ Add a phone…" se phone jodiye (ya Phones menu mein phone ki Coaching chuniye). Ek phone ek hi coaching mein hota hai.
+- **Gmail:** teacher ki Gmail jodiye. Wo kisi bhi phone par Google sign-in kare to wo phone apne aap is coaching mein aa jata hai.
+- **Free:** "Make free (like Vidya Kunj)" se coaching ke saare phones free Pro ho jaate hain. Vidya Kunj ko ek coaching banakar free kar dijiye, phir reinstall ke baad bhi teacher free rahega (sign-in ya phone jodne se).
+- Teacher phone par khud design save kare, to wo design us coaching ke baaki phones par bhi chala jata hai.
+- Admin se design hataya to phones se bhi hat jata hai. Teacher ke apne banaye design phone par rehte hain.
+- Bahut saare designs (100 bhi) hon to app sirf utne sawaal wale designs try karta hai jitne test mein hain, aur sabse kareeb ke 8 tak. Kuch na mile to sheet "check karein" mein aati hai, atakti nahi.
+
+---
+
+## 15. Google sign-in (optional) aur Drive backup
+
+Teacher ke liye: ⚙ Settings → **Sign in with Google**. Fayde: Pro Gmail ke saath naye phone par aata hai (din mein ek baar move), coaching ke designs wapas aate hain, aur roz ek baar tests / keys / marks ka backup **teacher ki apni Google Drive** ke chhupe app folder mein (photos nahi). Backup hamare server par nahi rehta.
+
+**Ek baar ka setup (Google Cloud, account jisme OAuth Client ID banaya):**
+1. Google Cloud → APIs & Services → **Library** → "Google Drive API" → **Enable**.
+2. **OAuth consent screen / Branding:** App name `OMR Checker`, support email `ashraj77777@gmail.com`, privacy policy `https://omr-checker-bzj.pages.dev/policy.html`. Audience **External** → **Publish app** (In production).
+3. **Data access / Scopes:** `openid`, `email`, `profile`, `.../auth/drive.appdata` jodiye (sab non-sensitive hain, Google ka review nahi lagta).
+4. **Credentials** → OAuth client (Web application) → Authorized JavaScript origins: `https://omr-checker-bzj.pages.dev`. Client ID app aur Worker mein pehle se hai (ye public hota hai).
+5. Usi client ka **Client secret** copy karke Cloudflare (account B) → omr-share → Settings → Variables and Secrets → **Secret** `GOOGLE_CLIENT_SECRET` → Deploy. Ye secret kisi ko mat bhejiye, GitHub ya chat mein mat daaliye.
+
+Admin → More → Google sign-ins mein dikhta hai kaun, kis phone par, kab.
+
+---
+
+## 16. Free sheets by ad (bina Pro wale phone)
+
+- Adsterra dashboard → **Smartlink** banaiye → link copy.
+- /admin → More → **Free sheets by ad** → link, sheets per ad (5), seconds (30), roz ki free sheets (0) → Save.
+- Bina Pro wala phone scan dabaye to "Watch a short ad" aata hai; ad naye tab mein khulta hai; 30 sec baad wapas aane par 5 sheets milti hain.
+- Pro aur Vidya Kunj phones par ad kabhi nahi. Link khaali chhodne par ads band (tab bina Pro scan nahi hota).
+- Adsterra mein "mainstream only" (no adult / gambling) maangiye.
+
+---
+
+## 17. Phone block karna
+
+/admin → 📱 Phones → phone kholiye → **⛔ Block this phone**. App par "This phone is blocked" screen aati hai (purane result safe rehte hain). Unblock se wapas.
+
+---
+
+## 18. Server ki seema (50 coachings ki tayyari)
+
+- Cloudflare free plan: roz **1,000 writes**. App ab kam likhta hai: har phone ki ginti din mein ~2–3 baar, reports kuch ghante mein ek saath, Gemini ginti 15 min mein ek baar.
+- Admin → More → Server & names mein roz ke writes ka andaza dikhta hai.
+- **15–20 coachings Pro par aate hi Cloudflare Workers Paid ($5/mahina) le lijiye**, taaki Excel links aur payments kabhi na rukein.
+
