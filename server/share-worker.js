@@ -16,6 +16,8 @@
 // GET  /pay/quote        ?plan=&code= -> price after coupon
 // GET  /lic?id=          this phone's licence;  POST /lic/restore {id, payment} moves a paid licence to a new phone
 // GET  /pro?k=           manager: licences, payments, coupons;  POST /pro/grant, /pro/coupon, /pro/move (ADMIN_KEY)
+// POST /ai?id=           read student names with the maker's Gemini keys (secret GEMINI_KEYS = key1,key2,…), Pro / Vidya Kunj phones only
+// GET  /metrics?k=       manager: storage, links, photos, reports, Gemini use per key
 
 const DAYS = 180, MAX = 3 * 1024 * 1024;
 // Excel files already in Google Drive before this record started (counted on 12 Dec 2026): [day, file, students]
@@ -268,6 +270,81 @@ async function proRoutes(req, env, url, ctx) {
   }
   return null;
 }
+
+// ---------- Gemini names with the maker's keys ----------
+// No KV write per request (the free plan allows 1,000 writes a day): use counts are kept in memory and
+// written at most once a minute; licences are cached in memory for 5 minutes.
+const AI_MODEL = 'gemini-flash-lite-latest';
+const aiMem = { lic: new Map(), bad: new Map(), next: Math.floor(Math.random() * 16), cnt: {}, flushed: 0 };
+const istDayAi = t => new Date(t + 5.5 * 3600e3).toISOString().slice(0, 10);
+async function aiFlush(env, force) {
+  const now = Date.now(); if (!force && now - aiMem.flushed < 60000) return; aiMem.flushed = now;
+  const cnt = aiMem.cnt; aiMem.cnt = {};
+  for (const k in cnt) { const old = +(await env.RESULTS.get(k)) || 0; await env.RESULTS.put(k, String(old + cnt[k]), { expirationTtl: 40 * 86400 }); }
+}
+const aiCount = (k, n) => { aiMem.cnt[k] = (aiMem.cnt[k] || 0) + (n || 1); };
+async function aiRoutes(req, env, url, ctx) {
+  if (url.pathname === '/metrics') {
+    if (!isAdmin(env, url)) return new Response('Not allowed', { status: 403, headers: cors(req) });
+    const now = Date.now(), today = istDayAi(now);
+    let cur, links = 0, linkBytes = 0, linksToday = 0, photos = 0, logs = 0, other = 0, oldLinks = 0, oldest = now;
+    for (let p = 0; p < 40; p++) {
+      const l = await env.RESULTS.list({ cursor: cur, limit: 1000 });
+      for (const k of l.keys) {
+        if (k.name.startsWith('photo:')) photos++;
+        else if (k.name.startsWith('log:')) logs++;
+        else if (!k.name.includes(':')) {
+          links++; const m = k.metadata || {};
+          if (m.size) linkBytes += m.size; else { linkBytes += 90000; oldLinks++; }
+          if (m.at) { if (istDayAi(m.at) === today) linksToday++; if (m.at < oldest) oldest = m.at; }
+        } else other++;
+      }
+      if (l.list_complete) break; cur = l.cursor;
+    }
+    const keys = (env.GEMINI_KEYS || '').split(',').map(x => x.trim()).filter(Boolean);
+    await aiFlush(env, true);
+    const days = []; for (let d = 0; d < 7; d++) days.push(istDayAi(now - d * 864e5));
+    const ai = [];
+    for (let i = 0; i < keys.length; i++) {
+      const row = { key: i + 1, ends: keys[i].slice(-4), days: {} };
+      for (const d of days) row.days[d] = { ok: +(await env.RESULTS.get(`aik:${d}:${i}:ok`)) || 0, limit: +(await env.RESULTS.get(`aik:${d}:${i}:lim`)) || 0, bad: +(await env.RESULTS.get(`aik:${d}:${i}:bad`)) || 0 };
+      ai.push(row);
+    }
+    const aiNone = {}; for (const d of days) aiNone[d] = +(await env.RESULTS.get(`aik:${d}:none`)) || 0;
+    const photoBytes = photos * 250000;   // photos are about 0.25 MB each
+    return jres(req, { at: now, links, linksToday, linkBytes, oldLinks, oldest, photos, photoBytes, logs, other, storage: linkBytes + photoBytes + (logs + other) * 1500, limit: 1024 ** 3, writesPerDay: 1000, keys: keys.length, ai, aiNone, days });
+  }
+  // POST /ai?id=<phone id>: the body is a ready Gemini request (contents + generationConfig); passed on as it is
+  if (req.method !== 'POST') return new Response('Not found', { status: 404 });
+  if (!ALLOW.includes(req.headers.get('Origin') || '')) return new Response('Not allowed', { status: 403 });
+  const keys = (env.GEMINI_KEYS || '').split(',').map(x => x.trim()).filter(Boolean);
+  if (!keys.length) return jres(req, { error: 'Name reading is not set up yet.', kind: 'off' }, 503);
+  const pid = pidOf(url.searchParams.get('id')); if (!pid) return jres(req, { error: 'bad id' }, 400);
+  let lc = aiMem.lic.get(pid);
+  if (!lc || Date.now() - lc.at > 5 * 60000) { lc = { v: licView(await getLic(env, pid)), at: Date.now() }; aiMem.lic.set(pid, lc); }
+  if (!lc.v.active) return jres(req, { error: 'Automatic names need Pro on this phone.', kind: 'pro' }, 402);
+  const body = await req.text();
+  if (body.length > 4 * 1024 * 1024) return jres(req, { error: 'Too big' }, 413);
+  const day = istDayAi(Date.now());
+  let minuteFull = 0, dayFull = 0;
+  for (let t = 0; t < keys.length; t++) {
+    const i = (aiMem.next + t) % keys.length;
+    const badUntil = aiMem.bad.get(i) || 0; if (badUntil > Date.now()) { dayFull++; continue; }
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${AI_MODEL}:generateContent?key=${encodeURIComponent(keys[i])}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body });
+    if (r.ok) {
+      aiMem.next = (i + 1) % keys.length; aiCount(`aik:${day}:${i}:ok`); ctx.waitUntil(aiFlush(env));
+      return new Response(r.body, { headers: Object.assign({ 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }, cors(req)) });
+    }
+    const j = await r.json().catch(() => ({})), msg = (j.error && j.error.message) || '';
+    if (r.status === 429 && /day/i.test(msg)) { aiMem.bad.set(i, Date.now() + 3 * 3600e3); aiCount(`aik:${day}:${i}:lim`); dayFull++; }
+    else if (r.status === 429) { aiMem.bad.set(i, Date.now() + 30000); minuteFull++; }
+    else if (r.status === 400 && !/API key/i.test(msg)) { ctx.waitUntil(aiFlush(env)); return jres(req, { error: msg || 'Bad request', kind: 'bad' }, 400); }   // the request itself is wrong
+    else { aiMem.bad.set(i, Date.now() + 10 * 60000); aiCount(`aik:${day}:${i}:bad`); }
+  }
+  aiCount(`aik:${day}:none`); ctx.waitUntil(aiFlush(env));
+  return minuteFull ? jres(req, { error: 'Busy, try again in a minute.', kind: 'minute' }, 429)
+    : jres(req, { error: "Today's limit of the app's name reading is used up.", kind: 'day' }, 429);
+}
 async function moveLic(env, from, to, lic, byManager) {
   const target = (await env.RESULTS.get('lic:' + to, { type: 'json' })) || {};
   const now = Date.now(); let nl = Object.assign({}, lic, { moves: (lic.moves || 0) + (byManager ? 0 : 1), movedAt: now });
@@ -286,6 +363,7 @@ export default {
     const url = new URL(req.url);
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors(req) });
     if (/^\/(lic|pay|pro)(\/|$)/.test(url.pathname)) { const r = await proRoutes(req, env, url, ctx); if (r) return r; }
+    if (url.pathname === '/ai' || url.pathname === '/metrics') return aiRoutes(req, env, url, ctx);
 
     if (req.method === 'POST' && url.pathname === '/drive') {
       const o = req.headers.get('Origin') || '';
@@ -312,7 +390,7 @@ export default {
       if (buf.byteLength > MAX || b[0] !== 0x50 || b[1] !== 0x4b) return new Response('Not an Excel file', { status: 400, headers: cors(req) });
       const name = (req.headers.get('X-Name') || 'Result.xlsx').replace(/[^\w .()\-]/g, '').slice(0, 80) || 'Result.xlsx';
       const key = id();
-      await env.RESULTS.put(key, buf, { expirationTtl: DAYS * 86400, metadata: { name } });
+      await env.RESULTS.put(key, buf, { expirationTtl: DAYS * 86400, metadata: { name, size: buf.byteLength, at: Date.now() } });
       return Response.json({ url: `${url.origin}/r/${key}` }, { headers: cors(req) });
     }
 

@@ -300,8 +300,9 @@ footer.credit a{color:var(--mute)}
     <div class="row mt" style="gap:8px;flex-wrap:wrap"><button class="btn small pri" id="proOpen">Get Pro</button><button class="btn small ghost" id="proRefresh">Check again</button></div>
   </div>
   <div class="card mt" id="aiCard" style="display:none">
-    <h2 class="sec">Read student names automatically (optional)</h2>
-    <p class="hint" style="margin:0 0 8px">Paste a Google Gemini API key and the site reads the handwritten name on every sheet. Without a key you type names yourself. The key is saved only on this phone.</p>
+    <h2 class="sec">Read student names automatically</h2>
+    <p class="hint" id="appAiLine" style="margin:0 0 8px"></p>
+    <p class="hint" style="margin:0 0 8px">Optional: add your own Google Gemini key. Your key is used first; when its daily limit is used up, the app's name reading carries on. Your key is saved only on this phone.</p>
     <details><summary>How to get a free key (2 minutes)</summary>
       <ol class="hint" style="padding-left:20px;margin:6px 0">
         <li>Open <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> and sign in with Google.</li>
@@ -2077,12 +2078,15 @@ const quotaDay = () => { try { return new Intl.DateTimeFormat('en-CA', { timeZon
 const keyAt = i => (S.ai.keys[i] || '').trim();
 const lastAiK = [0, 0], coolUntil = [0, 0];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-async function gemini(blob, key, prompt) {
-  const model = (S.ai.model || 'gemini-flash-lite-latest').trim();
+async function geminiBody(blob, prompt) {
   const parts = [{ text: prompt || NAME_PROMPT }];
   if (Array.isArray(blob)) { for (let n = 0; n < blob.length; n++) { parts.push({ text: `Sheet ${n + 1}:` }); parts.push({ inline_data: { mime_type: 'image/jpeg', data: await blobB64(blob[n]) } }); } }
   else parts.push({ inline_data: { mime_type: 'image/jpeg', data: await blobB64(blob) } });
-  const body = { contents: [{ parts }], generationConfig: { temperature: 0, responseMimeType: 'application/json' } };
+  return { contents: [{ parts }], generationConfig: { temperature: 0, responseMimeType: 'application/json' } };
+}
+async function gemini(blob, key, prompt) {
+  const model = (S.ai.model || 'gemini-flash-lite-latest').trim();
+  const body = await geminiBody(blob, prompt);
   const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   const j = await res.json().catch(() => ({}));
   if (!res.ok) { const e = new Error((j.error && j.error.message) || ('HTTP ' + res.status)); e.status = res.status; throw e; }
@@ -2113,9 +2117,29 @@ async function geminiAny(blob, prompt) {
       save(); renderKeyStats();
     }
   }
+  // the teacher's own keys are used up (or there are none): the app's keys, through the share Worker
+  if (appAiOk()) return appGemini(blob, prompt);
   throw lastErr || Object.assign(new Error('No working key'), { status: 429 });
 }
-const aiReady = () => (STANDALONE && (keyAt(0) || keyAt(1))) || (!STANDALONE && sampleFn);
+// The app's own name reading (the maker's keys, kept on the server). For Pro and Vidya Kunj phones.
+const appAi = { off: false, dayOut: '', lastAt: 0 };
+const appAiOk = () => STANDALONE && navigator.onLine && proOk() && !appAi.off && appAi.dayOut !== quotaDay();
+async function appGemini(blob, prompt) {
+  const body = JSON.stringify(await geminiBody(blob, prompt));
+  for (let round = 0; round < 4; round++) {
+    const wait = appAi.lastAt + 1500 - Date.now(); if (wait > 0) await sleep(wait);
+    appAi.lastAt = Date.now();
+    const res = await fetch(SHARE_URL + '/ai?id=' + repId(), { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body });
+    const j = await res.json().catch(() => ({}));
+    if (res.ok) { S.ai.appUse = S.ai.appUse || {}; const d = quotaDay(); S.ai.appUse = { [d]: ((S.ai.appUse || {})[d] || 0) + 1 }; renderKeyStats(); return ((j.candidates || [])[0]?.content?.parts || []).map(p => p.text || '').join(''); }
+    if (res.status === 429 && j.kind === 'minute') { await sleep(20000); continue; }
+    if (res.status === 429) { appAi.dayOut = quotaDay(); renderKeyStats(); throw Object.assign(new Error(j.error || 'limit'), { status: 429 }); }
+    if (res.status === 503 || res.status === 402 || res.status === 404) { appAi.off = true; renderKeyStats(); }
+    throw Object.assign(new Error(j.error || ('HTTP ' + res.status)), { status: res.status });
+  }
+  throw Object.assign(new Error('Busy'), { status: 429 });
+}
+const aiReady = () => (STANDALONE && (keyAt(0) || keyAt(1) || appAiOk())) || (!STANDALONE && sampleFn);
 const testOfSheet = sh => { for (const k in S.res) if (S.res[k].includes(sh)) return S.tests.find(t => t.id === k); return null; };
 // Names are read in groups: whenever a request can be sent (Gemini allows ~13 per minute per key), every
 // name waiting in line (up to 8) goes in that one request. One photo at a time: each name comes in a few
@@ -2163,7 +2187,7 @@ async function runNames() {
           if (!sh.name && j.name) { sh.name = String(j.name).slice(0, 60); sh.nameAuto = true; }
           if (streamsOn(g.tt) && !sh.stream && j.stream) { const st0 = pickStream(g.tt, j.stream); if (st0) { sh.stream = st0; sh.streamAuto = true; } }
         }
-        if (!sh.name) sh.nameNote = err ? (err.status === 429 ? 'Today\'s limit of your Gemini key(s) is used up. Please type the name.' : 'Automatic name reading failed. Please type the name.') : 'The name could not be read clearly. Please type it.';
+        if (!sh.name) sh.nameNote = err ? (err.status === 429 ? 'Today\'s limit for reading names is used up. Please type the name.' : 'Automatic name reading failed. Please type the name.') : 'The name could not be read clearly. Please type it.';
         sh.nameBusy = false; delete sh.nameTodo; touch(sh);
       });
       save(); renderSheets(); if (openId && todo.some(g => g.sh.id === openId)) renderDetail();
@@ -2173,6 +2197,9 @@ async function runNames() {
 function renderKeyStats() {
   if (!STANDALONE) return;
   const day = quotaDay();
+  const al = $('#appAiLine');
+  if (al) { const n = (S.ai.appUse || {})[day] || 0;
+    al.innerHTML = !proOk() ? 'With <b>OMR Checker Pro</b> names are read for you, no key needed.' : appAi.off ? 'The app\'s name reading is not available right now. You can add your own key below.' : appAi.dayOut === day ? '⏸ The app\'s name reading has reached today\'s limit. Names are left for you to type, or add your own key below.' : `✅ Names are read for you by the app${n ? ` (${n} request${n === 1 ? '' : 's'} today)` : ''}. No key needed.`; }
   for (const i of [0, 1]) {
     const el = $('#aiStat' + i); if (!el) continue;
     if (!keyAt(i)) { el.textContent = i ? 'Not added.' : 'No key: you will type student names yourself.'; el.style.color = ''; continue; }
@@ -2857,7 +2884,7 @@ async function makeXlsx(t, student) {
 // ---------- anonymous problem reports ----------
 // Counts per kind of problem (no photos, names or marks) are collected on the phone and sent in small
 // bundles, so a teacher checking one sheet at a time doesn't cause one report per sheet.
-const APP_VERSION = '2026.12.13';
+const APP_VERSION = '2026.12.14';
 const errCode = e => !e ? '' : /bent or tilted/.test(e) ? 'bent' : /doesn't match any saved/.test(e) ? 'design' : /questions, but the test has/.test(e) ? 'too_few_q' : /bubbles could not be found/.test(e) ? 'no_bubbles' : /stopped the page twice/.test(e) ? 'crash_photo' : /not saved before/.test(e) ? 'not_saved' : /Could not open/.test(e) ? 'open_fail' : 'other';
 const REP_KEY = 'omr-rep';
 function repState() { try { return JSON.parse(localStorage.getItem(REP_KEY)) || {}; } catch (e) { return {}; } }
@@ -2995,9 +3022,10 @@ async function loadMgr(pw, quiet) {
       <h2 class="sec mt">Sheets checked before these records started</h2>
       <p class="hint" style="margin-top:0">For sheets that are in neither count above (old phones, tests deleted before 11 Dec 2026). Added to the total.</p>
       <div class="row" style="gap:8px"><input id="mgrAdj" class="namein" type="number" min="0" value="${u.adj || 0}" style="flex:1"><button class="btn small" id="mgrAdjSave">Save</button></div>
+      <div id="mgrMet"><p class="hint mt">Loading server details…</p></div>
       <div id="mgrPro"><p class="hint mt">Loading Pro licences…</p></div>
       <p class="mt" style="margin-bottom:0"><a href="${SHARE_URL}/stats?k=${encodeURIComponent(pw)}" target="_blank" rel="noopener">Open detailed problem reports ↗</a> · <button class="btn small ghost" id="mgrOut">Lock</button></p>`;
-    loadPro(pw, u.phones);
+    loadPro(pw, u.phones); loadMetrics(pw);
   } catch (e) { if (!quiet) toast('Could not load the manager view. Check the internet.'); }
 }
 $('#mgrGo').addEventListener('click', () => { const pw = $('#mgrPw').value.trim(); if (pw) loadMgr(pw); });
@@ -3165,6 +3193,25 @@ $('#proRestore').addEventListener('click', async () => {
 renderPro();
 if (STANDALONE) { checkLic(); addEventListener('online', checkLic); }
 
+// manager: storage and name reading on the server
+async function loadMetrics(pw) {
+  const box = $('#mgrMet'); if (!box) return;
+  try {
+    const r = await fetch(SHARE_URL + '/metrics?k=' + encodeURIComponent(pw), { cache: 'no-store' });
+    if (!r.ok) throw 0;
+    const m = await r.json(), mb = b => (b / 1048576).toFixed(b < 10485760 ? 1 : 0) + ' MB', pc = Math.min(100, m.storage / m.limit * 100);
+    const today = m.days[0], sum7 = (row, f) => m.days.reduce((a, d) => a + row.days[d][f], 0);
+    box.innerHTML = `<h2 class="sec mt">🗄 Server</h2>
+      <div class="card" style="margin-top:6px"><div class="phh"><b>Storage</b><span>${mb(m.storage)} of 1 GB (${pc.toFixed(pc < 1 ? 1 : 0)}%)</span></div>
+        <div style="height:10px;border-radius:6px;background:var(--line);overflow:hidden;margin:6px 0"><div style="height:100%;width:${Math.max(1, pc)}%;background:${pc > 80 ? 'var(--bad)' : pc > 60 ? 'var(--warn)' : 'var(--ok)'}"></div></div>
+        <p class="hint" style="margin:0">Free Cloudflare plan: 1 GB in all and 1,000 new files a day. Old files delete themselves (Excel links after 180 days, photos after 30, reports after 90).</p></div>
+      <div class="stgrid">${[[fmtN(m.links), 'Excel links now (' + mb(m.linkBytes) + ')'], [fmtN(m.linksToday), 'Excel links made today'], [fmtN(m.photos), 'photos sent (~' + mb(m.photoBytes) + ')'], [fmtN(m.logs), 'problem reports']].map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('')}</div>
+      <h2 class="sec mt">🔤 Name reading (your Gemini keys)</h2>
+      ${!m.keys ? '<p class="card warn" style="margin:6px 0">No keys added yet. Cloudflare → omr-share → Settings → Variables and Secrets → Secret <b>GEMINI_KEYS</b> = key1,key2,key3</p>'
+        : `<div class="scroll"><table><tr><th>Key</th><th>Today: read</th><th>Today: limit hit</th><th>Not working</th><th>Last 7 days</th></tr>${m.ai.map(a => `<tr><td>Key ${a.key} (…${esc(a.ends)})</td><td>${fmtN(a.days[today].ok)}</td><td>${a.days[today].limit ? '⏸ yes' : '-'}</td><td>${a.days[today].bad ? '✗ ' + a.days[today].bad : '-'}</td><td>${fmtN(sum7(a, 'ok'))}</td></tr>`).join('')}</table></div>
+          <p class="hint">One request reads up to 8 names. ${m.aiNone[today] ? `<b>${fmtN(m.aiNone[today])}</b> request${m.aiNone[today] === 1 ? '' : 's'} today found every key used up: add another key (from a different Google project).` : 'No request was turned away today.'}</p>`}`;
+  } catch (e) { box.innerHTML = '<p class="hint">Server details could not be loaded (update the omr-share Worker first).</p>'; }
+}
 // manager: licences, payments and coupons
 async function loadPro(pw, phones) {
   const box = $('#mgrPro'); if (!box) return;

@@ -64,6 +64,7 @@ Ye sab **Cloudflare account B → Workers & Pages → omr-share → Settings →
 | `ADMIN_KEY` | Report page ka password (Manager view bhi isi se khulta hai) | Aapne khud chuna |
 | `RZP_KEY_SECRET` | Razorpay ka **Key Secret** (payment ke liye) | Razorpay Dashboard → Account & Settings → API Keys. Secret sirf banate waqt dikhta hai |
 | `RZP_WEBHOOK_SECRET` | Razorpay webhook ka password (backup: app beech mein band ho jaye tab bhi Pro chalu ho) | Aapne khud chuna, Razorpay webhook mein bhi wahi |
+| `GEMINI_KEYS` | Aapki Gemini keys, comma se alag: `key1,key2,key3` (sab phones ke naam isi se padhe jaate hain) | aistudio.google.com/apikey: har key **alag Google project** se |
 | `RZP_KEY_ID` (sirf agar key badli) | Naya Key ID. Na ho to code wala `rzp_live_TwyNU2xqhwqTrt` chalta hai | Razorpay → API Keys |
 
 > Razorpay **Key ID** public hota hai (app mein dikhta hai), isliye code mein hai. **Key Secret kabhi bhi GitHub, chat ya app mein nahi.** Sirf yahan secret ke roop mein.
@@ -237,3 +238,18 @@ Free seemayein: Cloudflare KV 1 GB storage, 1000 writes/din. Google Drive 15 GB.
 | Payment hua par Pro chalu nahi | Teacher "Already paid?" mein payment ID daale. Ya Manager view → us phone par **+31 days** |
 | Vidya Kunj teacher ko Pro screen dikh rahi hai | Manager view → us phone par **Free (Vidya Kunj)**. Teacher ⚙ Settings → Pro → *Check again* |
 | Manager view mein "Pro details could not be loaded" | Worker purana hai: naya `share-worker.js` deploy kijiye |
+
+---
+
+## 11. Naam padhna (aapki Gemini keys)
+
+- Pro aur Vidya Kunj phones par naam app khud padhta hai. Teacher ko key nahi daalni padti.
+- Teacher ne apni key daali hai to **pehle uski**, phir uski limit khatam hone par **aapki keys** use hoti hain.
+- Keys sirf Cloudflare secret `GEMINI_KEYS` mein rehti hain: app, GitHub ya chat mein kabhi nahi.
+
+**Keys daalna / badalna:**
+1. aistudio.google.com/apikey → **Create API key** → *Create API key in new project* (har key naye project mein, tabhi limit badhegi).
+2. Cloudflare account B → omr-share → **Settings → Variables and Secrets → Add** → Type **Secret** → Name `GEMINI_KEYS` → Value `key1,key2,key3` (bina space ke) → **Deploy**.
+3. Nayi key jodni ho to secret ko **Edit** karke poori list dobara daaliye.
+
+**Dekhna:** 📊 → Manager view → **🔤 Name reading**: har key se aaj kitne naam padhe gaye, kiski limit khatam hui, kaun si key kaam nahi kar rahi. Saath mein **🗄 Server**: storage kitni bhari hai, Excel links, photos, reports.
