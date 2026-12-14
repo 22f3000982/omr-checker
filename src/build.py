@@ -24,3 +24,5 @@ NATIVE=(f'''<div class="adslot big" aria-label="Advertisement"><script>atOptions
 sa=sa.replace('<!--NATIVE-->', '')  # 300x250 removed: only 320x50 banners now
 open('index.html','w').write(sa)
 print(len(sa))
+# the admin page reads OMR photos too (Designs tab): it loads the engine as its own file
+open('engine.js','w').write(eng)
