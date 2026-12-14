@@ -255,7 +255,9 @@ Free seemayein: Cloudflare KV 1 GB storage, 1000 writes/din. Google Drive 15 GB.
 
 ## 12. Admin dashboard
 
-**https://omr-checker-bzj.pages.dev/admin**: manager password (`ADMIN_KEY`) se khulta hai. Phone par neeche menu, laptop par upar.
+**https://omr-checker-bzj.pages.dev/admin**: manager password (`ADMIN_KEY`) se khulta hai. Phone par upar daayein ☰ menu, laptop par upar tabs.
+
+**Phone se kholna:** app → ⚙ Settings → sabse neeche **version wali line par 7 baar tap** → admin login. (Ya Chrome mein link kholkar ⋮ → *Add to Home screen*.) App ka purana "Manager view" hata diya gaya hai. Admin mein login karne par aapke phone ke app mein "☁ Library" / "Send all to library" buttons dikhte hain.
 
 | Menu | Kya hai |
 |---|---|

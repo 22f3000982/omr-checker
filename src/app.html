@@ -2236,6 +2236,8 @@ addEventListener('unhandledrejection', e => repError('promise: ' + (e.reason && 
 document.addEventListener('visibilitychange', () => { if (document.hidden) { repFlush(true); syncUsage(); } });
 $('#repOn').addEventListener('change', e => { S.reports = e.target.checked; if (!S.reports) repSave({ id: repState().id }); saveNow(); });
 $('#verLine') && ($('#verLine').textContent = `OMR Checker · version ${APP_VERSION}`);
+// hidden door to the admin page for the app maker: tap the version line 7 times (the admin page still asks for the password)
+{ let n = 0, t0 = 0; $('#verLine') && $('#verLine').addEventListener('click', () => { const now = Date.now(); if (now - t0 > 4000) n = 0; t0 = now; if (++n >= 7) { n = 0; location.href = STANDALONE ? 'admin.html' : 'https://omr-checker-bzj.pages.dev/admin.html'; } }); }
 // ---------- usage stats ----------
 // Each phone keeps how many sheets it checked per day (kept even when a test is deleted). The counts per day
 // (numbers only) are sent to the share Worker and kept there permanently, so the manager sees every phone.
@@ -2265,8 +2267,7 @@ function renderStats() {
   const d = S.stats.days, p = periodKeys(), tot = sumDays(d);
   $('#stMine').innerHTML = [[fmtN(tot), 'sheets checked'], [fmtN(testsUsed()), 'tests'], [`~${fmtN(Math.round(tot / 60))} h`, 'time saved'], [fmtN(d[p.today] || 0), 'today'], [fmtN(sumDays(d, p.wk)), 'last 7 days'], [fmtN(sumDays(d, p.mo)), 'this month']].map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('');
   $('#stMineBars').innerHTML = barsHtml(d, 14);
-  if (!STANDALONE) $('#stMgr').style.display = 'none';
-  else if (localStorage.getItem('omr-mgr')) loadMgr(localStorage.getItem('omr-mgr'), true);
+  $('#stMgr').style.display = 'none';   // the maker uses the admin page now (tap the version line 7 times in Settings)
 }
 // send the per-day counts that changed since the last time (the Worker stores the full count per day, so sending twice is harmless)
 let usageBusy = false;
