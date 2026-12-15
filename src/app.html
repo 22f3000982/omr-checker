@@ -30,10 +30,27 @@ a{color:var(--print)}
 .wrap{max-width:980px;margin:0 auto;padding:0 max(4vw,14px)}
 header.top{background:var(--print);color:#fff;padding:14px 0 12px}
 header.top .wrap{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-header.top h1{font-size:26px;display:flex;align-items:center;gap:10px}
+header.top h1{font-size:26px;display:flex;align-items:center;gap:10px;margin:0}
+.hrow{display:flex;align-items:center;gap:10px;width:100%}.hrow h1{flex:1;min-width:0}
+.menubtn{flex:none;width:44px;height:44px;border-radius:12px;border:1.5px solid rgba(255,255,255,.5);background:transparent;color:#fff;display:grid;place-items:center;cursor:pointer}
+.menubtn svg,.dnav-i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#drawer{position:fixed;inset:0;z-index:60}#drawer[hidden]{display:none}
+#drawer .dbg{position:absolute;inset:0;background:rgba(20,10,14,.45)}
+#drawer aside{position:absolute;top:0;right:0;bottom:0;width:min(310px,86vw);background:var(--bg);display:flex;flex-direction:column;box-shadow:-8px 0 30px rgba(0,0,0,.2);animation:din .18s ease-out}
+@keyframes din{from{transform:translateX(30px);opacity:.4}to{transform:none;opacity:1}}
+#drawer .dh{display:flex;align-items:center;gap:10px;padding:14px 14px 14px 18px;padding-top:max(14px,env(safe-area-inset-top));background:var(--print);color:#fff;font-weight:700;font-size:18px}
+#drawer .dh span:first-child{flex:1}
+#drawer nav{flex:1;overflow:auto;padding:8px}
+#drawer nav a{display:flex;align-items:center;gap:14px;padding:12px;border-radius:12px;font-size:16px;color:var(--ink);text-decoration:none}
+#drawer nav a .dnav-i{color:var(--mute);width:22px;height:22px}
+#drawer nav a.on{background:var(--soft,#f7eef1);color:var(--print);font-weight:700}#drawer nav a.on .dnav-i{color:var(--print)}
+#drawer nav a small{margin-left:auto;color:var(--mute);font-size:12.5px;font-weight:400}
+#drawer nav hr{border:0;border-top:1px solid var(--line);margin:6px 8px}
+#drawer .dfoot{padding:10px 18px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);color:var(--mute);font-size:13px}
 .dot{width:22px;height:22px;border-radius:50%;border:2.5px solid #fff;display:inline-grid;place-items:center}
 .dot::after{content:"";width:12px;height:12px;border-radius:50%;background:#fff}
-.testpick{margin-left:auto;display:flex;gap:8px;align-items:center}
+.testpick{display:flex;gap:8px;align-items:center;width:100%}
+.testpick select{max-width:none!important}
 .testpick label{font-size:14px;opacity:.85}
 .testpick select{flex:1;min-width:0;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.45);color:#fff;border-radius:10px;height:40px;padding:0 10px;max-width:52vw}
 .testpick select option{color:#111}
@@ -210,9 +227,10 @@ footer.credit a{color:var(--mute)}
 </head>
 <body>
 <header class="top"><div class="wrap">
-  <h1><span class="dot" aria-hidden="true"></span>OMR Checker<span id="proBadge" class="probadge" hidden>PRO</span></h1>
-  <div class="testpick"><label for="testSel">Test</label><select id="testSel"></select><button class="btn small" id="newTest" aria-label="New test">+ New</button><a class="btn small" id="statBtn" href="#stats" aria-label="Stats">📊</a><a class="btn small" id="setBtn" href="#settings" aria-label="Settings">⚙</a><a class="btn small" id="aboutBtn" href="#about" aria-label="About">ⓘ</a></div>
+  <div class="hrow"><h1><span class="dot" aria-hidden="true"></span>OMR Checker<span id="proBadge" class="probadge" hidden>PRO</span></h1><button class="menubtn" id="menuBtn" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button></div>
+  <div class="testpick"><label for="testSel">Test</label><select id="testSel"></select><button class="btn small" id="newTest" aria-label="New test">+ New</button></div>
 </div></header>
+<div id="drawer" hidden><div class="dbg"></div><aside aria-label="Menu"><div class="dh"><span>OMR Checker</span><span id="dBadge"></span><button class="menubtn" id="dClose" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div><nav id="dnav"></nav><div class="dfoot" id="dFoot"></div></aside></div>
 
 <main class="wrap">
 <!-- 1. SET UP -->
@@ -655,6 +673,54 @@ const show = () => {
   if (v === 'stats') renderStats();
 };
 addEventListener('hashchange', () => { show(); scrollTo(0, 0); });
+// ---------- ☰ menu (top right): every part of the app in one place ----------
+const DI = {
+  key: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+  scan: '<path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/>',
+  report: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+  stats: '<path d="M3 3v18h18"/><path d="M7 15v3M12 10v8M17 6v12"/>',
+  star: '<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  grid: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+  folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  text: '<path d="M4 7V5h16v2M9 19h6M12 5v14"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  help: '<circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/>',
+  chat: '<path d="M21 12a8 8 0 0 1-11.6 7.1L3 21l1.9-6.4A8 8 0 1 1 21 12z"/>',
+  doc: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>',
+  lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'
+};
+const dic = n => `<svg class="dnav-i" viewBox="0 0 24 24" aria-hidden="true">${DI[n]}</svg>`;
+function renderMenu() {
+  const v = (location.hash || '#key').slice(1).split(':')[0];
+  const pro = STANDALONE && LIC && proOk() && (LIC.kind === 'paid' || LIC.kind === 'vk');
+  const it = [['key', 'key', '1. Set up test'], ['check', 'scan', '2. Scan sheets'], ['report', 'report', '3. Results'], null, ['stats', 'stats', 'Stats']];
+  if (STANDALONE) it.push(['settings:proCard', 'star', pro ? 'Pro' : 'Get Pro', pro ? (LIC.kind === 'vk' ? 'free' : LIC.until ? 'till ' + fmtDate(LIC.until) : '') : ''], ['settings:acctCard', 'user', 'Google account', ACC ? 'signed in' : 'optional']);
+  it.push(['settings:tplCard', 'grid', 'OMR designs', String(S.tpls.length || '')], ['settings:testsCard', 'folder', 'My tests & backup']);
+  if ($('#aiCard').style.display !== 'none') it.push(['settings:aiCard', 'text', 'Name reading']);
+  it.push(['settings', 'gear', 'All settings'], null, ['about', 'help', 'Help & questions']);
+  const h = [];
+  for (const x of it) { if (!x) { h.push('<hr>'); continue; } const on = x[0] === v || (x[0] === 'settings' && v === 'settings'); h.push(`<a href="#${x[0]}" class="${x[0].split(':')[0] === v && !x[0].includes(':') ? 'on' : ''}">${dic(x[1])}${esc(x[2])}${x[3] ? `<small>${esc(x[3])}</small>` : ''}</a>`); }
+  h.push(`<a class="wa-link" href="${waLink()}" target="_blank" rel="noopener">${dic('chat')}WhatsApp help</a>`, `<a href="${POLICY_URL}" target="_blank" rel="noopener">${dic('doc')}Privacy & terms</a>`);
+  if (STANDALONE && localStorage.getItem('omr-mgr')) h.push(`<a href="admin.html">${dic('lock')}Admin</a>`);
+  $('#dnav').innerHTML = h.join('');
+  $('#dBadge').innerHTML = pro ? `<span class="probadge${LIC.kind === 'vk' ? ' vk' : ''}" style="margin:0">⭐ PRO</span>` : '';
+  $('#dFoot').textContent = `Version ${APP_VERSION}` + (STANDALONE ? ` · Phone ${shortId(repId())}` : '');
+}
+$('#menuBtn').addEventListener('click', () => { renderMenu(); $('#drawer').hidden = false; });
+$('#drawer').addEventListener('click', e => {
+  if (e.target.classList.contains('dbg') || e.target.closest('#dClose')) { $('#drawer').hidden = true; return; }
+  const a = e.target.closest('#dnav a'); if (!a) return;
+  $('#drawer').hidden = true;
+  const href = a.getAttribute('href') || '';
+  if (!href.startsWith('#')) return;                                   // WhatsApp, policy, admin: open normally
+  e.preventDefault();
+  const [view, card] = href.slice(1).split(':');
+  if (location.hash !== '#' + view) location.hash = view; else show();
+  if (card) setTimeout(() => { const el = $('#' + card); if (el && el.style.display !== 'none') el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 80);
+});
+addEventListener('keydown', e => { if (e.key === 'Escape') $('#drawer').hidden = true; });
+
 const OWNER_PHOTO = /*PHOTO*/'';
 if (OWNER_PHOTO) { const im = new Image(); im.alt = 'Ashish Maurya'; im.onload = () => { const ph = $('#ownerPh'); ph.textContent = ''; ph.appendChild(im); }; im.src = OWNER_PHOTO; }
 // Popunder: only on the Results page, never while sheets are being checked, at most once every POP_EVERY_MIN minutes
