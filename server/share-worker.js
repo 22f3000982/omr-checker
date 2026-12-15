@@ -26,6 +26,7 @@
 //     /coach/email?k= {cid, email, del}   /coach/design?k= {cid, name, blocks, opts, del}
 // Optional Google sign-in (secret GOOGLE_CLIENT_SECRET): POST /acct/login {id, code}, /acct/token {id, email, sess}, /acct/logout
 //     GET /acct/all?k=   Backups go to the user's own Google Drive (hidden app folder), never to this Worker.
+// Refer & earn: GET /ref?id=  POST /ref/join {id, code}  GET /ref/all?k=      Backup: GET /backup?k=  POST /backup/drive?k=  POST /backup/restore?k=
 // POST /pro/block?k= {id, block}   block a phone;   POST /ads?k= {link, free, per, sec}  rewarded ad for phones without Pro
 
 const DAYS = 180, MAX = 3 * 1024 * 1024;
@@ -109,7 +110,9 @@ table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #eee;pad
 
 // ---------- Pro licences ----------
 const RZP_KEY_ID = 'rzp_live_TwyNU2xqhwqTrt';                  // public key id (the secret is only in RZP_KEY_SECRET)
-const PLANS = { m: { amt: 199900, days: 31, name: '1 month' }, y: { amt: 1999000, days: 366, name: '12 months' } };
+const PLANS = { m: { amt: 199900, days: 31, name: '1 month' }, h: { amt: 999000, days: 183, name: '6 months' }, y: { amt: 1999000, days: 366, name: '12 months' } };
+// Refer & earn: when a phone that joined with your code buys its first plan, your next purchase gets this much off
+const REF_PCT = { m: 10, h: 20, y: 40 };
 // Phones that already used the app before Pro started are Vidya Kunj phones: free for ever.
 const VK_BEFORE = Date.parse('2026-12-14T00:00:00+05:30');
 const MAX_MOVES = 3;
@@ -164,7 +167,18 @@ async function grantPaid(env, ord, payment) {
   else { const base = lic.kind === 'paid' && lic.until > now ? lic.until : now; nl = { kind: 'paid', plan, until: base + PLANS[plan].days * 864e5, name: ord.name || lic.name || '', pays, moves: lic.moves || 0, since: lic.since || now }; }
   await env.RESULTS.put('lic:' + pid, JSON.stringify(nl));
   await env.RESULTS.put('paid:' + payment, pid);
-  await env.RESULTS.put(`pay:${now}:${payment}`, JSON.stringify({ pid, plan, amt: ord.amt, coupon: ord.coupon || '', name: ord.name || '', order: ord.order, at: now }));
+  await env.RESULTS.put(`pay:${now}:${payment}`, JSON.stringify({ pid, plan, amt: ord.amt, coupon: ord.coupon || (ord.rew ? `REFER ${ord.rewPct}%` : ''), name: ord.name || '', order: ord.order, at: now }));
+  // the referral reward used for this payment is spent
+  if (ord.rew) { const l = (await getJ(env, 'rew:' + pid)) || [], k = l.filter(x => x.id !== ord.rew); if (k.length !== l.length) await (k.length ? putJ(env, 'rew:' + pid, k) : env.RESULTS.delete('rew:' + pid)); }
+  // this phone joined with someone's referral code: its first purchase gives that phone a discount on its next purchase
+  const rb = await getJ(env, 'rb:' + pid);
+  if (rb && !rb.done && rb.by !== pid) {
+    rb.done = now; await putJ(env, 'rb:' + pid, rb);
+    const l = (await getJ(env, 'rew:' + rb.by)) || [];
+    l.push({ id: pid + ':' + now, pct: REF_PCT[plan] || 10, from: pid, plan, name: ord.name || '', at: now });
+    await putJ(env, 'rew:' + rb.by, l.slice(-50));
+    const r = await getJ(env, 'rcp:' + rb.by); if (r) { r.bought = (r.bought || 0) + 1; await putJ(env, 'rcp:' + rb.by, r); }
+  }
   if (ord.coupon) { const c = await env.RESULTS.get('coupon:' + ord.coupon, { type: 'json' }); if (c) { c.used = (c.used || 0) + 1; await env.RESULTS.put('coupon:' + ord.coupon, JSON.stringify(c)); } }
   // a signed-in phone: the Pro now belongs to that Gmail account and follows it to a new phone
   const em = await env.RESULTS.get('ac:' + pid);
@@ -191,21 +205,26 @@ async function proRoutes(req, env, url, ctx) {
     const plan = url.searchParams.get('plan'); if (!PLANS[plan]) return jres(req, { error: 'bad plan' }, 400);
     const c = await couponOf(env, url.searchParams.get('code'), plan);
     if (c.bad) return jres(req, { error: 'This coupon is not valid or has expired.' }, 404);
-    return jres(req, { plan, pct: c.pct, code: c.code, amount: priceOf(plan, c.pct), full: PLANS[plan].amt });
+    // a referral reward and a coupon don't add up: the bigger one is used
+    const pid = pidOf(url.searchParams.get('id')), rw = pid ? await bestRew(env, pid) : null, useRef = !!(rw && rw.pct > c.pct);
+    const pct = useRef ? rw.pct : c.pct;
+    return jres(req, { plan, pct, code: useRef ? '' : c.code, ref: rw ? rw.pct : 0, viaRef: useRef, amount: priceOf(plan, pct), full: PLANS[plan].amt });
   }
   if (P === '/pay/order' && req.method === 'POST') {
     if (!okOrigin) return new Response('Not allowed', { status: 403 });
     if (!env.RZP_KEY_SECRET) return jres(req, { error: 'Payments are not set up yet. Please message on WhatsApp.' }, 503);
     const d = await body(), pid = pidOf(d.id), plan = d.plan;
     if (!pid || !PLANS[plan]) return jres(req, { error: 'bad request' }, 400);
-    const c = await couponOf(env, d.coupon, plan); if (c.bad) return jres(req, { error: 'This coupon is not valid or has expired.' }, 400);
+    let c = await couponOf(env, d.coupon, plan); if (c.bad) return jres(req, { error: 'This coupon is not valid or has expired.' }, 400);
+    const rw = await bestRew(env, pid), useRef = !!(rw && rw.pct > c.pct);
+    if (useRef) c = { pct: rw.pct, code: '' };
     const amt = priceOf(plan, c.pct), name = String(d.name || '').trim().slice(0, 60);
     const keyId = env.RZP_KEY_ID || RZP_KEY_ID;
     const r = await fetch('https://api.razorpay.com/v1/orders', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Basic ' + btoa(keyId + ':' + env.RZP_KEY_SECRET) },
       body: JSON.stringify({ amount: amt, currency: 'INR', receipt: ('omr_' + pid).slice(0, 40), notes: { pid, plan, coupon: c.code, coaching: name } }) });
     const o = await r.json().catch(() => ({}));
     if (!r.ok || !o.id) return jres(req, { error: 'Could not start the payment. Try again in a minute.' }, 502);
-    await env.RESULTS.put('ord:' + o.id, JSON.stringify({ pid, plan, coupon: c.code, amt, name, order: o.id, at: Date.now() }), { expirationTtl: 30 * 86400 });
+    await env.RESULTS.put('ord:' + o.id, JSON.stringify({ pid, plan, coupon: c.code, rew: useRef ? rw.id : '', rewPct: useRef ? rw.pct : 0, amt, name, order: o.id, at: Date.now() }), { expirationTtl: 30 * 86400 });
     return jres(req, { order: o.id, amount: amt, key: keyId, plan: PLANS[plan].name });
   }
   if (P === '/pay/verify' && req.method === 'POST') {
@@ -261,7 +280,8 @@ async function proRoutes(req, env, url, ctx) {
     const coupons = (await Promise.all(ck.map(k => env.RESULTS.get(k, { type: 'json' })))).map((c, i) => Object.assign(c || {}, { code: ck[i].slice(7) }));
     const blocked = (await listAll(env, 'blk:')).map(k => k.slice(4));
     const ads = (await env.RESULTS.get('meta:ads', { type: 'json' })) || null;
-    return jres(req, { lics, pays, coupons, plans: PLANS, payments: !!env.RZP_KEY_SECRET, hook: !!env.RZP_WEBHOOK_SECRET, blocked, ads, login: !!env.GOOGLE_CLIENT_SECRET });
+    const lastbk = (await env.RESULTS.get('meta:lastbk', { type: 'json' })) || null;
+    return jres(req, { lics, pays, coupons, plans: PLANS, refPct: REF_PCT, payments: !!env.RZP_KEY_SECRET, hook: !!env.RZP_WEBHOOK_SECRET, blocked, ads, login: !!env.GOOGLE_CLIENT_SECRET, lastbk, drive: !!(env.DRIVE_URL && env.DRIVE_KEY) });
   }
   if (P === '/pro/grant' && req.method === 'POST') {
     if (!isAdmin(env, url)) return new Response('Not allowed', { status: 403, headers: cors(req) });
@@ -575,6 +595,106 @@ async function adsRoute(req, env, url) {
   await putJ(env, 'meta:ads', ads);
   return jres(req, ads);
 }
+
+// ---------- Refer & earn ----------
+// rcp:<pid> {code, joined, bought}  rc:<CODE> = pid  rb:<pid> {by, at, done}  rew:<pid> [{id, pct, from, plan, at}]
+const REF_ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+async function refInfo(env, pid, make) {
+  let r = await getJ(env, 'rcp:' + pid);
+  if (!r && make) for (let i = 0; i < 5 && !r; i++) {
+    let code = ''; for (const x of crypto.getRandomValues(new Uint8Array(6))) code += REF_ABC[x % 32];
+    if (!(await env.RESULTS.get('rc:' + code))) { r = { code, joined: 0, bought: 0, at: Date.now() }; await env.RESULTS.put('rc:' + code, pid); await putJ(env, 'rcp:' + pid, r); }
+  }
+  return r;
+}
+async function bestRew(env, pid) { let b = null; for (const x of (await getJ(env, 'rew:' + pid)) || []) if (!b || x.pct > b.pct) b = x; return b; }
+async function refRoutes(req, env, url) {
+  const P = url.pathname;
+  if (P === '/ref/all' && req.method === 'GET') {
+    if (!isAdmin(env, url)) return new Response('Not allowed', { status: 403, headers: cors(req) });
+    const [ck, bk, wk] = await Promise.all([listAll(env, 'rcp:'), listAll(env, 'rb:'), listAll(env, 'rew:')]);
+    const codes = {}, by = {}, rew = {};
+    await Promise.all(ck.map(async k => { codes[k.slice(4)] = await getJ(env, k); }));
+    await Promise.all(bk.map(async k => { by[k.slice(3)] = await getJ(env, k); }));
+    await Promise.all(wk.map(async k => { rew[k.slice(4)] = await getJ(env, k); }));
+    return jres(req, { codes, by, rew, pct: REF_PCT });
+  }
+  if (P === '/ref' && req.method === 'GET') {
+    const pid = pidOf(url.searchParams.get('id')); if (!pid) return jres(req, { error: 'bad id' }, 400);
+    if (!ALLOW.includes(req.headers.get('Origin') || '')) return new Response('Not allowed', { status: 403 });
+    const r = await refInfo(env, pid, true), rb = await getJ(env, 'rb:' + pid);
+    return jres(req, { code: r ? r.code : '', joined: r ? r.joined || 0 : 0, bought: r ? r.bought || 0 : 0, rewards: (await getJ(env, 'rew:' + pid)) || [], pct: REF_PCT, joinedWith: !!rb });
+  }
+  if (P === '/ref/join' && req.method === 'POST') {
+    if (!ALLOW.includes(req.headers.get('Origin') || '')) return new Response('Not allowed', { status: 403 });
+    let d = {}; try { d = JSON.parse(await req.text()); } catch (e) { }
+    const pid = pidOf(d.id), code = String(d.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10);
+    if (!pid || !code) return jres(req, { error: 'bad request' }, 400);
+    if (await env.RESULTS.get('rb:' + pid)) return jres(req, { ok: true, already: true });
+    const by = await env.RESULTS.get('rc:' + code); if (!by) return jres(req, { error: 'This referral code is not right.' }, 404);
+    if (by === pid) return jres(req, { error: 'This is your own code. Share it with another coaching.' }, 400);
+    // only a new phone: never paid, and first seen in the last 7 days
+    const [lic, ph] = await Promise.all([getJ(env, 'lic:' + pid), getJ(env, 'phone:' + pid)]);
+    if ((lic && (lic.pays || []).length) || (ph && ph.first && Date.now() - ph.first > 7 * 864e5)) return jres(req, { error: 'A referral code works only on a new phone.' }, 400);
+    await putJ(env, 'rb:' + pid, { by, at: Date.now(), done: 0 });
+    const r = await getJ(env, 'rcp:' + by); if (r) { r.joined = (r.joined || 0) + 1; await putJ(env, 'rcp:' + by, r); }
+    return jres(req, { ok: true });
+  }
+  return new Response('Not found', { status: 404, headers: cors(req) });
+}
+
+// ---------- Server backup (licences, payments, coachings, accounts, referrals, designs, phones) ----------
+// Free plan: at most 1,000 storage reads in one request, so the most important data comes first.
+const BK_PREFIX = ['lic:', 'paid:', 'pay:', 'coupon:', 'coach:', 'pc:', 'ce:', 'acct:', 'ac:', 'blk:', 'rc:', 'rcp:', 'rb:', 'rew:', 'dsg:', 'meta:', 'name:', 'phone:'];
+async function makeBackup(env) {
+  let ops = 0, partial = false; const data = {};
+  for (const pre of BK_PREFIX) {
+    const keys = await listAll(env, pre); ops += 1 + Math.floor(keys.length / 1000);
+    for (let i = 0; i < keys.length; i += 40) {
+      if (ops + 40 > 950) { partial = true; break; }
+      const part = keys.slice(i, i + 40); ops += part.length;
+      const vals = await Promise.all(part.map(k => env.RESULTS.get(k)));
+      part.forEach((k, j) => { let v = vals[j]; if (v === null) return; if (pre === 'acct:') { try { const a = JSON.parse(v); delete a.rt; delete a.ph; v = JSON.stringify(a); } catch (e) { } } data[k] = v; });
+    }
+    if (partial) break;
+  }
+  return { app: 'OMR Checker', kind: 'server-backup', made: new Date().toISOString(), partial, count: Object.keys(data).length, data };
+}
+async function backupToDrive(env) {
+  if (!env.DRIVE_URL || !env.DRIVE_KEY) return { ok: false, why: 'Drive not set up' };
+  const bk = await makeBackup(env), txt = JSON.stringify(bk), day = istDay(Date.now());
+  const r = await fetch(env.DRIVE_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, redirect: 'follow',
+    body: JSON.stringify({ key: env.DRIVE_KEY, name: `OMR Checker server backup ${day}.json`, tag: 'server-backup', mime: 'application/json', data: b64(new TextEncoder().encode(txt).buffer) }) }).catch(() => null);
+  const ok = !!(r && r.ok);
+  await putJ(env, 'meta:lastbk', { at: Date.now(), count: bk.count, partial: bk.partial, ok, kb: Math.round(txt.length / 1024) });
+  return { ok, count: bk.count, partial: bk.partial };
+}
+async function backupRoutes(req, env, url) {
+  if (!isAdmin(env, url)) return new Response('Not allowed', { status: 403, headers: cors(req) });
+  const P = url.pathname;
+  if (P === '/backup' && req.method === 'GET') {
+    const bk = await makeBackup(env), day = istDay(Date.now());
+    return new Response(JSON.stringify(bk), { headers: Object.assign({ 'Content-Type': 'application/json', 'Content-Disposition': `attachment; filename="OMR Checker server backup ${day}.json"` }, cors(req)) });
+  }
+  if (P === '/backup/drive' && req.method === 'POST') return jres(req, await backupToDrive(env));
+  if (P === '/backup/restore' && req.method === 'POST') {
+    // puts back only keys that are missing now (nothing is overwritten), at most 900 a day (free plan: 1,000 writes a day)
+    let d = {}; try { d = JSON.parse(await req.text()); } catch (e) { }
+    if (!d || d.kind !== 'server-backup' || !d.data) return jres(req, { error: 'This is not an OMR Checker server backup.' }, 400);
+    const keys = Object.keys(d.data).filter(k => BK_PREFIX.some(p => k.startsWith(p)) && typeof d.data[k] === 'string');
+    let written = 0, skipped = 0, left = 0;
+    for (let i = 0; i < keys.length; i += 40) {
+      const part = keys.slice(i, i + 40), have = await Promise.all(part.map(k => env.RESULTS.get(k)));
+      for (let j = 0; j < part.length; j++) {
+        if (have[j] !== null) { skipped++; continue; }
+        if (written >= 900) { left++; continue; }
+        await env.RESULTS.put(part[j], d.data[part[j]]); written++;
+      }
+    }
+    return jres(req, { written, skipped, left });
+  }
+  return new Response('Not found', { status: 404, headers: cors(req) });
+}
 async function moveLic(env, from, to, lic, byManager) {
   const target = (await env.RESULTS.get('lic:' + to, { type: 'json' })) || {};
   const now = Date.now(); let nl = Object.assign({}, lic, { moves: (lic.moves || 0) + (byManager ? 0 : 1), movedAt: now });
@@ -598,6 +718,8 @@ export default {
     if (/^\/coach\//.test(url.pathname)) return coachRoutes(req, env, url);
     if (/^\/acct\//.test(url.pathname)) return acctRoutes(req, env, url);
     if (url.pathname === '/ads' && req.method === 'POST') return adsRoute(req, env, url);
+    if (/^\/ref(\/|$)/.test(url.pathname)) return refRoutes(req, env, url);
+    if (/^\/backup(\/|$)/.test(url.pathname)) return backupRoutes(req, env, url);
 
     if (req.method === 'POST' && url.pathname === '/drive') {
       const o = req.headers.get('Origin') || '';
@@ -739,5 +861,7 @@ export default {
       return new Response(value, { headers: { 'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'Content-Disposition': `attachment; filename="${name}"`, 'Cache-Control': 'private, max-age=3600' } });
     }
     return new Response('OMR Checker share service', { headers: { 'Content-Type': 'text/plain' } });
-  }
+  },
+  // daily (Cloudflare → omr-share → Settings → Triggers → Cron: 30 21 * * *  = 3:00 am IST): server backup to your Drive
+  async scheduled(event, env, ctx) { ctx.waitUntil(backupToDrive(env)); }
 };

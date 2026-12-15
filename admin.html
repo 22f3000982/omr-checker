@@ -122,6 +122,7 @@ const ago = t => { if (!t) return '-'; const d = Math.floor((Date.now() - t) / 8
 const ist = t => new Date(t + 5.5 * 3600e3).toISOString().slice(0, 10);
 const sid = id => String(id || '').slice(-6).toUpperCase();
 const lay = b => b.join('+'), tot = b => b.reduce((a, c) => a + c, 0);
+const PLAN = { m: '1 month', h: '6 months', y: '12 months' }, planName = p => PLAN[p] || '1 month';
 // line icons (no emoji)
 const IC = {
   home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/>',
@@ -159,8 +160,8 @@ const post = (p, b) => fetch(API + p + '?k=' + encodeURIComponent(PW), { method:
 
 async function load() {
   $('#upd').textContent = 'loading…';
-  const [u, pro, met, dsg, co, ac] = await Promise.all([get('/usage'), get('/pro').catch(() => null), get('/metrics').catch(() => null), get('/designs/all').catch(() => null), get('/coach/all').catch(() => null), get('/acct/all').catch(() => null)]);
-  D = { u, pro, met, dsg, coaches: (co && co.coaches) || [], accts: (ac && ac.accts) || [], newWorker: !!co };
+  const [u, pro, met, dsg, co, ac, rf] = await Promise.all([get('/usage'), get('/pro').catch(() => null), get('/metrics').catch(() => null), get('/designs/all').catch(() => null), get('/coach/all').catch(() => null), get('/acct/all').catch(() => null), get('/ref/all').catch(() => null)]);
+  D = { u, pro, met, dsg, coaches: (co && co.coaches) || [], accts: (ac && ac.accts) || [], ref: rf || { codes: {}, by: {}, rew: {} }, newWorker: !!co };
   $('#upd').textContent = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
   render();
 }
@@ -241,6 +242,7 @@ const VIEWS = {
     if (D.pro && !D.pro.payments) al.push(['b', 'Payments are off: add the secret RZP_KEY_SECRET in Cloudflare.']);
     if (D.pro && D.pro.login === false) al.push(['w', 'Google sign-in is off: add the secret GOOGLE_CLIENT_SECRET in Cloudflare.']);
     if (D.met && D.met.aiNone && D.met.aiNone[D.met.days[0]]) al.push(['w', `Name reading: every Gemini key hit its limit ${D.met.aiNone[D.met.days[0]]} time(s) today. Add a key from another Google account.`]);
+    if (D.pro && D.newWorker && (!D.pro.lastbk || Date.now() - D.pro.lastbk.at > 2 * 864e5)) al.push(['w', 'No server backup in the last 2 days. Settings → Server backup (download one now, and set the daily Cron trigger).']);
     if (st !== null && st > 60) al.push([st > 80 ? 'b' : 'w', `Server storage ${st.toFixed(0)}% full.`]);
     for (const l of soon) al.push(['w', `${ic('clock','s')} Pro of <b>${esc(l.nick || l.name || l.coaching || l.model)}</b> (${sid(l.id)}) ends ${dt(l.until)}.`]);
     return `<h2 class="t">Today</h2><div class="tiles">${[
@@ -298,7 +300,7 @@ const VIEWS = {
       return `<details class="it" data-s="${esc(s)}" data-id="${esc(x.id)}"><summary><div class="av">${ic('phone')}</div><div class="grow"><div class="nm">${esc(phoneName(x))} <span class="mute" style="font-weight:400">${sid(x.id)}</span></div>
         <div class="sub">${c ? esc(c.name) + ' · ' : ''}${fmtN(x.total)} sheets · ${x.last ? 'used ' + ago(x.last) : 'not used yet'}</div></div>${proChip(x.id)}</summary>
         <div class="body">
-          <div class="mute" style="margin-top:10px">${esc([x.model, x.os, x.mem ? x.mem + ' GB' : '', x.v ? 'app ' + x.v : ''].filter(Boolean).join(' · ') || 'No details yet')}${a ? '<br>Signed in: <b>' + esc(a.email) + '</b>' : ''}${x.coaching ? '<br>Coaching name typed in the app: ' + esc(x.coaching) : ''}${l && l.moves ? `<br>Pro moved ${l.moves}×` : ''}</div>
+          <div class="mute" style="margin-top:10px">${esc([x.model, x.os, x.mem ? x.mem + ' GB' : '', x.v ? 'app ' + x.v : ''].filter(Boolean).join(' · ') || 'No details yet')}${a ? '<br>Signed in: <b>' + esc(a.email) + '</b>' : ''}${x.coaching ? '<br>Coaching name typed in the app: ' + esc(x.coaching) : ''}${l && l.moves ? `<br>Pro moved ${l.moves}×` : ''}${D.ref.by[x.id] ? `<br>Joined with the referral link of ${esc(phoneName(ph.find(p => p.id === D.ref.by[x.id].by) || { id: D.ref.by[x.id].by }))} (${sid(D.ref.by[x.id].by)})${D.ref.by[x.id].done ? ', bought' : ''}` : ''}${(D.ref.rew[x.id] || []).length ? `<br>Referral rewards to use: <b>${D.ref.rew[x.id].map(r => r.pct + '%').join(', ')}</b>` : ''}</div>
           <div class="sec">Name</div><div class="row"><input class="nick grow" value="${esc(x.nick || '')}" placeholder="${esc(phoneName(x))}"><button class="btn s" data-nick="1">Save</button></div>
           <div class="sec">Coaching</div><div class="row"><select class="pco grow"><option value="">— none —</option>${copts.replace(`value="${esc(c && c.id)}"`, `value="${esc(c && c.id)}" selected`)}</select></div>
           <div class="sec">Pro</div><div class="row">${!l || l.kind !== 'vk' ? '<button class="btn s" data-g="vk">Free (VK)</button>' : ''}<button class="btn s" data-g="d31">+31 days</button><button class="btn s" data-g="d366">+1 year</button>${l && (l.active || l.kind === 'vk') ? '<button class="btn s r" data-g="none">Stop Pro</button>' : ''}</div>
@@ -312,11 +314,12 @@ const VIEWS = {
     return `<h2 class="t">Money</h2>
       <div class="card"><div class="row"><h3 style="margin:0" class="grow">Payments · ${rs(total)}</h3><select id="pm"><option value="">All months</option>${months.map(m => `<option ${m === sel ? 'selected' : ''}>${m}</option>`).join('')}</select><button class="btn s lead" id="csv">${ic('download','s')} CSV</button></div>
       ${D.pro && !D.pro.hook ? '<p class="mute">Webhook not set (optional).</p>' : ''}
-      <div class="list" style="margin-top:10px">${rows.map(p => `<div class="li"><div class="grow"><b>${esc(p.name || 'Coaching')}</b> <span class="mute">· ${p.plan === 'y' ? '12 months' : '1 month'}${p.coupon ? ' · ' + esc(p.coupon) : ''}</span><div class="mute">${dt(p.at)} · phone ${sid(p.pid)} · ${esc(p.payment)}</div></div><b>${rs(p.amt / 100)}</b></div>`).join('') || '<p class="mute">No payments yet.</p>'}</div></div>
+      <div class="list" style="margin-top:10px">${rows.map(p => `<div class="li"><div class="grow"><b>${esc(p.name || 'Coaching')}</b> <span class="mute">· ${planName(p.plan)}${p.coupon ? ' · ' + esc(p.coupon) : ''}</span><div class="mute">${dt(p.at)} · phone ${sid(p.pid)} · ${esc(p.payment)}</div></div><b>${rs(p.amt / 100)}</b></div>`).join('') || '<p class="mute">No payments yet.</p>'}</div></div>
       <div class="card"><h3>Coupons</h3>
       <div class="list">${coupons().map(c => `<div class="li"><div class="grow"><b>${esc(c.code)}</b> · ${c.pct}% off<div class="mute">used ${c.used || 0}${c.max ? ' of ' + c.max : ''} · ${c.until ? 'till ' + dt(c.until) + (c.until < now ? ' (expired)' : '') : 'no end'}</div></div><button class="btn s r" data-del="${esc(c.code)}">Delete</button></div>`).join('') || '<p class="mute" style="margin:0">No coupons yet.</p>'}</div>
       <div class="sec">New coupon</div>
-      <div class="row"><input id="cc" placeholder="CODE" style="text-transform:uppercase;width:120px"><input id="cp" type="number" min="1" max="99" value="10" style="width:76px"><span class="mute">% off</span><input id="cm" type="number" min="0" placeholder="Max uses" style="width:110px"><input id="cu" type="date" title="Valid till"><button class="btn p" id="csave">Save</button></div></div>`;
+      <div class="row"><input id="cc" placeholder="CODE" style="text-transform:uppercase;width:120px"><input id="cp" type="number" min="1" max="99" value="10" style="width:76px"><span class="mute">% off</span><input id="cm" type="number" min="0" placeholder="Max uses" style="width:110px"><input id="cu" type="date" title="Valid till"><button class="btn p" id="csave">Save</button></div></div>
+      ${refCard()}`;
   },
   library() {
     const lib = (D.dsg && D.dsg.lib) || [], given = (D.dsg && D.dsg.given) || {}, ph = allPhones();
@@ -375,13 +378,27 @@ const VIEWS = {
       <iframe src="${API}/stats?k=${encodeURIComponent(PW)}" title="Problem reports"></iframe>`;
   },
   settings() {
-    return `<h2 class="t">Settings</h2><div class="card"><h3>Sheets checked before records began</h3><p class="mute" style="margin-top:0">Added to the all-time total.</p>
+    const b = D.pro && D.pro.lastbk;
+    return `<h2 class="t">Settings</h2>
+      <div class="card"><h3 class="lead">${ic('db', 's')} Server backup</h3>
+      <p class="mute" style="margin-top:0">Pro licences, payments, coupons, coachings, Google sign-ins, referrals, designs and phones. (Student Excel links and photos are not in it.)</p>
+      <p>${b ? `Last automatic backup to your Drive: <b>${new Date(b.at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</b> · ${fmtN(b.count)} items${b.partial ? ' (partial)' : ''}${b.ok ? '' : ' · <b style="color:var(--bad)">not saved in Drive</b>'}` : '<b style="color:var(--warn)">No automatic backup yet.</b> In Cloudflare → omr-share → Settings → Triggers → Cron Triggers, add <b>30 21 * * *</b> (every day 3:00 am).'}</p>
+      <div class="row"><button class="btn p lead" id="bkDl">${ic('download', 's')} Download backup</button>${D.pro && D.pro.drive ? '<button class="btn" id="bkDrive">Save to my Drive now</button>' : ''}<label class="btn" style="cursor:pointer">Restore from a file<input type="file" id="bkIn" accept=".json,application/json" hidden></label></div>
+      <p class="mute">Restore only puts back what is missing now; nothing is overwritten.</p></div>
+      <div class="card"><h3>Sheets checked before records began</h3><p class="mute" style="margin-top:0">Added to the all-time total.</p>
       <div class="row"><input id="adj" type="number" min="0" value="${D.u.adj || 0}" style="width:140px"><button class="btn p" id="adjs">Save</button></div></div>
       <div class="card"><h3>Links</h3><p><a href="./" target="_blank">Open the app</a> · <a href="policy.html" target="_blank">Policy page</a></p>
       <p class="mute">The password is the ADMIN_KEY secret of the omr-share Worker. To change it, edit that secret in Cloudflare and open this page again.</p></div>`;
   }
 };
 
+function refCard() {
+  const R = D.ref, ph = allPhones(), nm = id => { const x = ph.find(p => p.id === id) || { id }; return esc(phoneName(x)) + ' <span class="mute">' + sid(id) + '</span>'; };
+  const rows = Object.entries(R.codes || {}).filter(([, r]) => r && (r.joined || r.bought || (R.rew[Object.keys(R.codes).find(k => R.codes[k] === r)] || []).length)).sort((a, b) => (b[1].bought || 0) - (a[1].bought || 0) || (b[1].joined || 0) - (a[1].joined || 0));
+  return `<div class="card"><h3 class="lead">${ic('star', 's')} Refer & earn</h3><p class="mute" style="margin-top:0">A friend's first purchase gives the referrer ${(D.pro && D.pro.refPct) ? `${D.pro.refPct.m}% / ${D.pro.refPct.h}% / ${D.pro.refPct.y}%` : '10% / 20% / 40%'} off their next purchase (friend bought 1 / 6 / 12 months). Every phone has its link in ☰ → Refer & earn.</p>
+    <div class="list">${rows.map(([pid, r]) => { const rw = R.rew[pid] || [], fr = Object.entries(R.by || {}).filter(([, b]) => b && b.by === pid);
+      return `<div class="li"><div class="grow"><b>${nm(pid)}</b> · code <b>${esc(r.code)}</b><div class="mute">${r.joined || 0} joined · ${r.bought || 0} bought${fr.length ? ' · ' + fr.map(([f, b]) => nm(f) + (b.done ? ' ✓' : '')).join(', ') : ''}</div></div>${rw.length ? `<span class="chip vk">${rw.map(x => x.pct + '%').join(' + ')} to use</span>` : ''}</div>`; }).join('') || '<p class="mute" style="margin:0">Nobody has joined with a referral link yet.</p>'}</div></div>`;
+}
 // ---------- read a design from a photo (library and coachings) ----------
 async function readPhoto(f, n, cv, msg) {
   msg.textContent = 'Reading the sheet… (up to a minute)'; cv.style.display = 'none';
@@ -427,7 +444,7 @@ document.addEventListener('click', e => {
   if (t.id === 'csave') { const u = $('#cu').value; return act(() => post('/pro/coupon', { code: $('#cc').value, pct: +$('#cp').value, max: +$('#cm').value || 0, until: u ? Date.parse(u + 'T23:59:59+05:30') : 0 }), 'Coupon saved'); }
   if (t.id === 'csv') {
     const sel = VIEWS._pm || '', rows = pays().filter(p => !sel || ist(p.at).startsWith(sel)), q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
-    const csv = ['Date,Coaching,Plan,Amount (Rs),Coupon,Phone ID,Payment ID,Order ID'].concat(rows.map(p => [ist(p.at), p.name, p.plan === 'y' ? '12 months' : '1 month', (p.amt / 100).toFixed(2), p.coupon || '', sid(p.pid), p.payment, p.order].map(q).join(','))).join('\n');
+    const csv = ['Date,Coaching,Plan,Amount (Rs),Coupon,Phone ID,Payment ID,Order ID'].concat(rows.map(p => [ist(p.at), p.name, planName(p.plan), (p.amt / 100).toFixed(2), p.coupon || '', sid(p.pid), p.payment, p.order].map(q).join(','))).join('\n');
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv' })); a.download = `OMR Checker payments ${sel || 'all'}.csv`; a.click(); return;
   }
   if (t.id === 'dadd') { const l = $('#dlay').value.replace(/\s/g, ''); if (!/^\d+(\+\d+)*$/.test(l)) return toast('Read a photo, or type the blocks like 10+10+10+10+10'); return act(() => post('/designs/lib', { name: $('#dname').value.trim() || 'Design', blocks: l, opts: +$('#dop').value }), 'Saved to library', 'library'); }
@@ -435,11 +452,20 @@ document.addEventListener('click', e => {
   if (t.matches('a[data-lcr]')) { e.preventDefault(); const x = D.dsg.lib[+t.closest('[data-i]').dataset.i], c = D.coaches.find(y => y.id === d.lcr); if (!confirm(`Take "${x.name}" out of ${c.name}? Its phones drop it the next time the app opens.`)) return; return act(() => post('/coach/design', Object.assign({ cid: d.lcr }, x, { del: 1 })), 'Removed'); }
   if (t.matches('a[data-ug]')) { e.preventDefault(); const x = D.dsg.given[pid][+d.ug]; if (!confirm('Remove "' + x.name + '" from this phone?')) return; return act(() => post('/designs/give', Object.assign({ id: pid }, x, { del: 1 })), 'Removed', 'library'); }
   if (t.id === 'adsave') return act(() => post('/ads', { link: $('#adl').value.trim(), per: +$('#adp').value, sec: +$('#ads').value, free: +$('#adf').value }), 'Saved', 'ads');
+  if (t.id === 'bkDl') { toast('Making the backup…'); fetch(API + '/backup?k=' + encodeURIComponent(PW)).then(r => { if (!r.ok) throw 0; return r.blob(); }).then(bl => { const a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = `OMR Checker server backup ${ist(Date.now())}.json`; a.click(); toast('Backup downloaded'); }).catch(() => toast('Could not make the backup')); return; }
+  if (t.id === 'bkDrive') return act(async () => { const j = await post('/backup/drive', {}); if (!j.ok) throw new Error('Drive did not save it. Check DRIVE_URL / DRIVE_KEY.'); }, 'Backup saved in your Drive');
   if (t.id === 'adjs') return act(() => post('/usage-adj', { adj: Math.max(0, Math.round(+$('#adj').value || 0)) }), 'Saved', 'settings');
 });
 document.addEventListener('change', async e => {
   const t = e.target, cid = cidOf(t), pid = t.closest('[data-id]') && t.closest('[data-id]').dataset.id;
   if (t.id === 'pm') { VIEWS._pm = t.value; return render(); }
+  if (t.id === 'bkIn') {
+    const f = t.files[0]; t.value = ''; if (!f) return;
+    let d; try { d = JSON.parse(await f.text()); } catch (err) { return toast('This file could not be read'); }
+    if (!d || d.kind !== 'server-backup') return toast('This is not an OMR Checker server backup');
+    if (!confirm(`Restore the backup of ${d.made ? new Date(d.made).toLocaleString('en-IN') : '?'} (${d.count} items)? Only missing items are put back.`)) return;
+    return act(async () => { const j = await post('/backup/restore', d); toast(`${j.written} put back, ${j.skipped} already there${j.left ? `, ${j.left} left: restore again tomorrow` : ''}`); });
+  }
   if (t.id === 'dph') { const f = t.files[0]; t.value = ''; if (!f) return; const b = await readPhoto(f, +$('#dop').value, $('#dcv'), $('#dmsg')); if (b) $('#dlay').value = lay(b); return; }
   if (t.classList.contains('cph')) {
     const f = t.files[0]; t.value = ''; if (!f) return; const box = t.closest('.body');

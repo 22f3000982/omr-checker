@@ -339,3 +339,22 @@ Admin → More → Google sign-ins mein dikhta hai kaun, kis phone par, kab.
 
 **Sirf tab, jab coaching ke 2+ phone hon:** /admin → Coachings → naam → Add → "Add a phone" se unke phone jodiye. Pehle phone par save kiye design apne aap coaching mein chale jaate hain, aur baaki phones par pahunch jaate hain. Vidya Kunj jaisi free coaching ho to "Make free".
 
+---
+
+## 20. Plans aur Refer & earn
+
+- Plans: **1 month ₹1,999 · 6 months ₹9,990 (1 month free) · 12 months ₹19,990 (2 months free)**.
+- Har phone ki apni link: app → ☰ → **Refer & earn** (WhatsApp par share, copy). Koi nayi coaching us link se app khole (ya code daale) aur **pehli baar** Pro le, to link wale phone ki **agli kharid** par: 1 month liya → 10%, 6 months → 20%, 12 months → 40% off.
+- Discount Pay dabate hi apne aap lagta hai. Coupon aur referral jode nahi jaate: jo bada ho wahi lagta hai. Ek kharid par ek inaam (sabse bada pehle).
+- Sirf naya phone (7 din se purana nahi, kabhi paid nahi) aur apna code apne liye nahi.
+- Admin → Payments & coupons ke neeche **Refer & earn**: kisne kitne laaye, kiske inaam baaki. Payment list mein `REFER 40%` dikhta hai.
+
+---
+
+## 21. Server backup (roz)
+
+- Kya: Pro licences, payments, coupons, coachings, Google sign-ins (bina tokens), referrals, designs, phones. (Student Excel links aur photos nahi.)
+- **Roz apne aap aapki Drive mein:** Cloudflare (account B) → omr-share → **Settings → Triggers → Cron Triggers → Add** → `30 21 * * *` → Add/Deploy. (Ye UTC hai = roz raat 3:00 baje IST.) File Drive ke "OMR results" folder mein us din ke folder mein: `OMR Checker server backup YYYY-MM-DD.json`.
+- Admin → Settings → **Server backup**: aakhri backup kab hua, **Download backup**, **Save to my Drive now**, **Restore from a file** (sirf jo gayab hai wahi wapas, kuch overwrite nahi; free plan par ek din mein 900 tak).
+- 2 din tak backup na ho to admin Home par chetavni aati hai.
+
