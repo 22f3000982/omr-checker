@@ -1982,7 +1982,18 @@ function regradeAll(full) { clearTimeout(regT); regT = setTimeout(() => { render
 const queue = []; let busy = false, done = 0, total = 0;
 // Picked photos are copied into the app's own storage one by one, straight away:
 // phones (Android gallery / Google Photos) only lend the page a picked file for a short time.
-let importing = Promise.resolve();
+let importing = Promise.resolve(), importBusy = 0, holdQ = 0;
+// read a picked photo's bytes: several ways, a few tries (phones can refuse a read while memory is tight)
+async function readPicked(f) {
+  const ways = [() => f.arrayBuffer(), () => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsArrayBuffer(f); }), () => new Response(f).arrayBuffer()];
+  let last = null;
+  for (let a = 0; a < 4; a++) {
+    try { const buf = await ways[a % ways.length](); if (buf && buf.byteLength) return { blob: new Blob([buf], { type: f.type || 'image/jpeg' }) }; last = 'empty'; }
+    catch (e) { last = (e && e.name) || 'error'; }
+    await new Promise(r => setTimeout(r, [300, 800, 1500, 0][a]));
+  }
+  return { why: last };
+}
 function addFiles(files, inputEl) {
   if (LIC && LIC.blocked) { if (inputEl) inputEl.value = ''; return; }
   files = [...files];
@@ -2002,29 +2013,30 @@ function addFiles(files, inputEl) {
   // ask the phone to keep our saved photos even when storage gets low
   try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) { }
   checkSpace(items.reduce((a, it) => a + (it.f.size || 3e6), 0));
+  importBusy++; const big = items.length > 2;
   importing = importing.then(async () => {
+    if (big) holdQ++;
     let n = 0;
     for (const it of items) {
       n++;
       $('#saveBar').style.display = 'flex'; $('#saveTxt').textContent = `Saving photos ${n} of ${items.length}… Stay in the app until this is done.`;
-      let blob = null;
-      for (let a = 0; a < 3 && !blob; a++) {
-        try { const buf = await it.f.arrayBuffer(); if (buf.byteLength) blob = new Blob([buf], { type: it.f.type || 'image/jpeg' }); }
-        catch (e) { await new Promise(r => setTimeout(r, 400)); }
-      }
+      let { blob, why } = await readPicked(it.f);
       it.f = null;
-      if (!blob) { it.sh.state = 'error'; it.sh.error = 'This photo could not be read from the gallery. Pick it again. If it is only in Google Photos (cloud), download it to the phone first.'; renderSheets(); continue; }
+      if (!blob) { it.sh.state = 'error'; it.sh.error = 'This photo could not be read from the gallery. Pick it again. If it is only in Google Photos (cloud), download it to the phone first.'; renderSheets(); try { repError('photo read: ' + why + ' (' + n + ' of ' + items.length + ')'); } catch (e) { } continue; }
       const stored = (await DB.put('pending', it.sh.id, { tid, file: blob, tries: 0 })) !== undefined;
       queue.push({ f: stored ? null : blob, sh: it.sh, tid }); total++;
       blob = null;
-      pump();
+      // one or two photos start at once; with many, checking waits until every photo is copied in
+      // (reading big photos while sheets are being checked fills the phone's memory, and the gallery then refuses reads)
+      if (items.length <= 2) pump();
     }
+    pump();
     if (inputEl) inputEl.value = '';
     $('#saveBar').style.display = 'none';
     saveNow(); renderSheets();
     if (items.length > 1) toast(`All ${items.length} photos saved. You can switch apps now; checking continues when you come back.`, 5000);
     shrinkPending();
-  });
+  }).finally(() => { importBusy--; if (big) holdQ--; pump(); });
 }
 // Free space check before a big upload
 async function checkSpace(bytes) {
@@ -2103,13 +2115,14 @@ async function decode(file) {
 // Several sheets are read side by side (one per background worker). Each lane takes the next photo in line.
 const active = new Set(); let lanesOn = 0, batchT0 = 0, batchN = 0;
 function pump() {
+  if (holdQ) return;                                                     // a big batch is still being copied in
   while (lanesOn < LANES && queue.length) { const i = [...Array(LANES).keys()].find(k => !laneBusy[k]); if (i === undefined) break; laneBusy[i] = true; lanesOn++; busy = true; if (!batchT0) { batchT0 = performance.now(); batchN = 0; } runLane(i); }
 }
 const laneBusy = [];
 function batchText() { $('#batchBar').style.display = 'flex'; $('#batchTxt').textContent = `Checking sheets: ${done} of ${total} done… You can switch apps; it continues when you come back.`; }
 async function runLane(lane) {
   try {
-    while (queue.length) {
+    while (queue.length && !holdQ) {
       const job = queue.shift(); active.add(job);
       batchText(); job.sh.state = 'proc'; renderSheets();
       await new Promise(r => setTimeout(r, 30));
