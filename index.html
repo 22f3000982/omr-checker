@@ -3181,9 +3181,10 @@ async function makeXlsx(t, student) {
   ws4['!rows'] = !full ? [{ hpt: 8 }, { hpt: 40 }, { hpt: 22 }, { hpt: 10 }, { hpt: 20 }, { hpt: 20 }, { hpt: 4 }, { hpt: 4 }, { hpt: 4 }, { hpt: 4 }, { hpt: 4 }, { hpt: 4 }, { hpt: 14 }, { hpt: 26 }, { hpt: 24 }, { hpt: 24 }, { hpt: 34 }, { hpt: 24 }, { hpt: 24 }, { hpt: 10 }, { hpt: 20 }] : [{ hpt: 8 }, { hpt: 40 }, { hpt: 22 }, { hpt: 10 }, { hpt: 22 }, { hpt: 36 }, { hpt: 24 }, { hpt: 20 }, { hpt: 10 }, { hpt: 22 }, { hpt: 22 }, { hpt: 22 }, { hpt: 14 }, { hpt: 26 }, { hpt: 24 }, { hpt: 24 }, { hpt: 34 }, { hpt: 24 }, { hpt: 24 }, { hpt: 10 }, { hpt: 20 }];
   X.utils.book_append_sheet(wb, ws4, 'Credits');
   // header stays on screen, and every sheet prints on A4 (header repeated on each page, page numbers)
-  const look = wb.SheetNames.map(n => n === 'Answers' ? { freeze: [2, 2], land: true, fitW: t.n <= 50 ? 1 : 2, titles: "$A:$B,'Answers'!$1:$2" }
+  // only header rows stay on screen (a frozen name column takes too much room on a phone)
+  const look = wb.SheetNames.map(n => n === 'Answers' ? { freeze: [0, 2], land: true, fitW: t.n <= 50 ? 1 : 2, titles: "$A:$B,'Answers'!$1:$2" }
     : n === 'Question analysis' ? { freeze: [0, 1], land: false, fitW: 1, titles: '$1:$1' }
-    : /^(Result|Stream not given)/.test(n) ? { freeze: [2, 3], land: true, fitW: 1, titles: '$1:$3' }
+    : /^(Result|Stream not given)/.test(n) ? { freeze: [0, 3], land: true, fitW: 1, titles: '$1:$3' }
     : { land: false, fitW: 1 });
   wb.Workbook = wb.Workbook || {}; wb.Workbook.Names = (wb.Workbook.Names || []).concat(look.map((l, i) => l.titles ? { Name: '_xlnm.Print_Titles', Sheet: i, Ref: `'${wb.SheetNames[i].replace(/'/g, "''")}'!${l.titles}` } : null).filter(Boolean));
   let out = X.write(wb, { type: 'array', bookType: 'xlsx' });
