@@ -3072,6 +3072,7 @@ async function makeXlsx(t, student) {
   ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: head.length - 1 } }];
   ws['!cols'] = [6, 26, 8, 8, 8, 8, 8, 8, 9, 9, 10, 9, 9, 11, 46].concat(useSt ? [12] : []).map(w => ({ wch: w }));
   ws['!rows'] = [{ hpt: 26 }, { hpt: 8 }, { hpt: 32 }];
+  ws['!autofilter'] = { ref: X.utils.encode_range({ s: { r: 2, c: 0 }, e: { r: 2 + N, c: head.length - 1 } }) };   // sort / filter buttons on the header
   return ws;
   };
   X.utils.book_append_sheet(wb, buildResult(rs, `${t.name} Result`), 'Result');
@@ -3111,6 +3112,7 @@ async function makeXlsx(t, student) {
   }
   ws3['!ref'] = X.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: t.n, c: 8 } });
   ws3['!cols'] = [10, 6, 9, 9, 9, 9, 9, 9, 11].map(w => ({ wch: w }));
+  ws3['!autofilter'] = { ref: X.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: t.n, c: 8 } }) };
   X.utils.book_append_sheet(wb, ws3, 'Question analysis');
   // Copy check (only when some pair stands out)
   const cps = !student && !S.copyOff && copyPairs(t, rows());
@@ -3178,10 +3180,40 @@ async function makeXlsx(t, student) {
   ws4['!ref'] = 'A1:D21'; ws4['!merges'] = M4; ws4['!cols'] = [{ wch: 2 }, { wch: 24 }, { wch: 16 }, { wch: 40 }];
   ws4['!rows'] = !full ? [{ hpt: 8 }, { hpt: 40 }, { hpt: 22 }, { hpt: 10 }, { hpt: 20 }, { hpt: 20 }, { hpt: 4 }, { hpt: 4 }, { hpt: 4 }, { hpt: 4 }, { hpt: 4 }, { hpt: 4 }, { hpt: 14 }, { hpt: 26 }, { hpt: 24 }, { hpt: 24 }, { hpt: 34 }, { hpt: 24 }, { hpt: 24 }, { hpt: 10 }, { hpt: 20 }] : [{ hpt: 8 }, { hpt: 40 }, { hpt: 22 }, { hpt: 10 }, { hpt: 22 }, { hpt: 36 }, { hpt: 24 }, { hpt: 20 }, { hpt: 10 }, { hpt: 22 }, { hpt: 22 }, { hpt: 22 }, { hpt: 14 }, { hpt: 26 }, { hpt: 24 }, { hpt: 24 }, { hpt: 34 }, { hpt: 24 }, { hpt: 24 }, { hpt: 10 }, { hpt: 20 }];
   X.utils.book_append_sheet(wb, ws4, 'Credits');
+  // header stays on screen, and every sheet prints on A4 (header repeated on each page, page numbers)
+  const look = wb.SheetNames.map(n => n === 'Answers' ? { freeze: [2, 2], land: true, fitW: t.n <= 50 ? 1 : 2, titles: "$A:$B,'Answers'!$1:$2" }
+    : n === 'Question analysis' ? { freeze: [0, 1], land: false, fitW: 1, titles: '$1:$1' }
+    : /^(Result|Stream not given)/.test(n) ? { freeze: [2, 3], land: true, fitW: 1, titles: '$1:$3' }
+    : { land: false, fitW: 1 });
+  wb.Workbook = wb.Workbook || {}; wb.Workbook.Names = (wb.Workbook.Names || []).concat(look.map((l, i) => l.titles ? { Name: '_xlnm.Print_Titles', Sheet: i, Ref: `'${wb.SheetNames[i].replace(/'/g, "''")}'!${l.titles}` } : null).filter(Boolean));
   let out = X.write(wb, { type: 'array', bookType: 'xlsx' });
+  try { out = await polishXlsx(out, look); } catch (e) { }
   if (full) try { out = await addCreditPhoto(out, wb.SheetNames.indexOf('Credits') + 1); } catch (e) { }
   return out;
 }
+async function loadJSZip() { if (!window.JSZip) await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js'; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); }
+// frozen header rows / name columns, and A4 print set-up, written into each sheet's XML
+async function polishXlsx(buf, look) {
+  await loadJSZip();
+  const z = await JSZip.loadAsync(buf);
+  for (let i = 0; i < look.length; i++) {
+    const p = `xl/worksheets/sheet${i + 1}.xml`, f = z.file(p); if (!f) continue;
+    const l = look[i]; let x = await f.async('string');
+    if (l.freeze) {
+      const [cx, ry] = l.freeze, tl = X_cell(cx, ry), pane = cx && ry ? 'bottomRight' : ry ? 'bottomLeft' : 'topRight';
+      const v = `<sheetView workbookViewId="0"><pane${cx ? ` xSplit="${cx}"` : ''}${ry ? ` ySplit="${ry}"` : ''} topLeftCell="${tl}" activePane="${pane}" state="frozen"/><selection pane="${pane}" activeCell="${tl}" sqref="${tl}"/></sheetView>`;
+      x = /<sheetView [^>]*\/>/.test(x) ? x.replace(/<sheetView [^>]*\/>/, v) : x.replace(/<sheetView [^>]*>[\s\S]*?<\/sheetView>/, v);
+    }
+    if (!/<sheetPr/.test(x)) x = x.replace(/<dimension /, '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><dimension ');
+    const pr = `<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.6" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="${l.land ? 'landscape' : 'portrait'}" fitToWidth="${l.fitW || 1}" fitToHeight="0"/><headerFooter><oddFooter>&amp;L&amp;8OMR Checker&amp;R&amp;8Page &amp;P of &amp;N</oddFooter></headerFooter>`;
+    x = x.replace(/<pageMargins [^>]*\/>/, '');
+    const at = ['<ignoredErrors', '<drawing', '</worksheet>'].map(k => x.indexOf(k)).find(k => k >= 0);
+    x = x.slice(0, at) + pr + x.slice(at);
+    z.file(p, x);
+  }
+  return await z.generateAsync({ type: 'uint8array', compression: 'DEFLATE' });
+}
+const X_cell = (c, r) => { let s = '', n = c + 1; while (n) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s + (r + 1); };
 // ---------- anonymous problem reports ----------
 // Counts per kind of problem (no photos, names or marks) are collected on the phone and sent in small
 // bundles, so a teacher checking one sheet at a time doesn't cause one report per sheet.
@@ -3796,7 +3828,7 @@ async function ownerPhotoPng() {
 }
 async function addCreditPhoto(buf, sheetNo) {
   const png = await ownerPhotoPng(); if (!png || sheetNo < 1) return buf;
-  if (!window.JSZip) await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js'; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+  await loadJSZip();
   const z = await JSZip.loadAsync(buf);
   const sp = `xl/worksheets/sheet${sheetNo}.xml`, rp = `xl/worksheets/_rels/sheet${sheetNo}.xml.rels`;
   let sx = await z.file(sp).async('string');
