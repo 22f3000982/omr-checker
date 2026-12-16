@@ -1497,7 +1497,15 @@ if (!S.active || !S.tests.find(t => t.id === S.active)) S.active = S.tests[0].id
 S.res = S.res || {}; S.ai = S.ai || { key: '', model: 'gemini-flash-lite-latest' };
 for (const t of S.tests) { if (!t.rule) t.rule = 'all'; if (!t.attempt) t.attempt = Math.ceil(t.n / 2); }
 // Saved OMR designs (shared by all tests). Any sheet is matched against these automatically.
-if (!S.tpls) S.tpls = [{ id: 'old', name: 'Old design', blocks: [33, 33, 34], opts: 4 }, { id: 'vk', name: 'Vidya Kunj', blocks: [15, 15, 15, 15, 15, 15, 10], opts: 4 }];
+if (!S.tpls) S.tpls = [];
+// Vidya Kunj's two designs are for Vidya Kunj phones only (they used to be put on every new phone)
+const VK_TPLS = [{ id: 'old', name: 'Old design', blocks: [33, 33, 34], opts: 4 }, { id: 'vk', name: 'Vidya Kunj', blocks: [15, 15, 15, 15, 15, 15, 10], opts: 4 }];
+function vkDesigns() {
+  if (!LIC || !LIC.kind) return;
+  const used = new Set(S.tests.map(t => t.lastLayout)), has = id => S.tpls.some(x => x.id === id);
+  if (LIC.kind === 'vk') { if (!S.vkSeeded) { for (const x of VK_TPLS) if (!has(x.id) && !S.tpls.some(y => y.blocks.join('+') === x.blocks.join('+'))) S.tpls.push(Object.assign({}, x)); S.vkSeeded = 1; saveNow(); renderTpls(); } }
+  else if (!S.vkSeeded && !S.seedClean) { S.tpls = S.tpls.filter(x => !(VK_TPLS.some(v => v.id === x.id) && !used.has(x.blocks.join('+')))); S.seedClean = 1; saveNow(); renderTpls(); }
+}
 for (const t of S.tests) if (t.layout && !S.tpls.some(x => x.opts === t.opts && x.blocks.join('+') === t.layout.join('+'))) S.tpls.push({ id: uid(), name: 'Design ' + (S.tpls.length + 1), blocks: t.layout.slice(), opts: t.opts });
 const layTxt = b => { const out = []; for (let i = 0; i < b.length;) { let j = i; while (j < b.length && b[j] === b[i]) j++; out.push(j - i > 1 ? `${b[i]}×${j - i}` : `${b[i]}`); i = j; } return out.join(' + '); };
 const tplOf = (blocks, opts) => blocks ? S.tpls.find(x => x.blocks.join('+') === blocks.join('+') && (!opts || x.opts === opts)) : null;
@@ -3149,7 +3157,7 @@ async function makeXlsx(t, student) {
 // ---------- anonymous problem reports ----------
 // Counts per kind of problem (no photos, names or marks) are collected on the phone and sent in small
 // bundles, so a teacher checking one sheet at a time doesn't cause one report per sheet.
-const APP_VERSION = '2026.12.15';
+const APP_VERSION = '2026.12.16';
 const errCode = e => !e ? '' : /bent or tilted/.test(e) ? 'bent' : /doesn't match any saved/.test(e) ? 'design' : /questions, but the test has/.test(e) ? 'too_few_q' : /bubbles could not be found/.test(e) ? 'no_bubbles' : /stopped the page twice/.test(e) ? 'crash_photo' : /not saved before/.test(e) ? 'not_saved' : /Could not open/.test(e) ? 'open_fail' : 'other';
 const REP_KEY = 'omr-rep';
 function repState() { try { return JSON.parse(localStorage.getItem(REP_KEY)) || {}; } catch (e) { return {}; } }
@@ -3342,6 +3350,7 @@ function setLic(v, payId) {
   LIC = { kind: v.kind, plan: v.plan, until: v.until, name: v.name, skew: v.now ? v.now - Date.now() : 0, at: Date.now(), pay: payId || old.pay || '' };
   // coaching, ads and blocked come with the full licence check (answers to a payment keep the last known ones)
   for (const k of ['coach', 'ads', 'blocked', 'email']) LIC[k] = v[k] !== undefined ? v[k] : old[k];
+  try { vkDesigns(); } catch (e) { }
   try { localStorage.setItem(LIC_KEY, JSON.stringify(LIC)); } catch (e) { }
   renderPro();
   if (!was && proOk() && !$('#proSheet').hidden) { closePro(); toast(LIC.kind === 'vk' ? '⭐ Pro is on: free for Vidya Kunj' : `⭐ Pro is on till ${fmtDate(LIC.until)}. Tap Scan again.`, 5000); }
