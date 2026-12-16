@@ -178,10 +178,14 @@
     opts = Object.assign({ options: 4, markT: 0.45, emptyT: 0.2, lenientT: 0.28 }, opts || {});
     const nOpt = opts.options;
     let RXg = 1, RYg = 1;   // bubble size of the family being read (for innerKind)
-    let { W, H, wb, bin, dr, dk } = prep(img);
+    // the same photo read again (another saved design to try): the cleaned image and the bubbles found are reused
+    const ck = opts._cache && opts._ckey ? opts._ckey + '|' + nOpt : null, hit = ck ? opts._cache.get(ck) : null;
+    let { W, H, wb, bin, dr, dk } = hit || prep(img);
 
     const minS = Math.max(5, Math.round(Math.min(W, H) / 170)), maxS = Math.round(Math.min(W, H) / 12);
     const cands = [];
+    if (hit) cands.push(...hit.cands.map(c => Object.assign({}, c)));
+    else {
     const extract = (bin) => {
     const comps = components(removeLines(bin, W, H), W, H);
     // a) isolated round/oval bubbles
@@ -239,6 +243,8 @@
       cands.sort((a, b) => b.sc - a.sc); const keep = [];
       for (const c of cands) if (!keep.some(k => Math.abs(k.x - c.x) < Math.min(k.rx, c.rx) * 0.6 && Math.abs(k.y - c.y) < Math.min(k.ry, c.ry) * 0.6)) keep.push(c);
       cands.length = 0; cands.push(...keep); }
+    if (ck) { if (opts._cache.size >= 4) opts._cache.delete(opts._cache.keys().next().value); opts._cache.set(ck, { W, H, wb, bin, dr, dk, cands: cands.map(c => Object.assign({}, c)) }); }
+    }
     if (opts.dbg) opts.dbg.cands = cands.map(c => [Math.round(c.x), Math.round(c.y), Math.round(c.rx * 10) / 10, Math.round(c.ry * 10) / 10, c.split ? 1 : 0]);
     if (cands.length < nOpt * 5) return { ok: false, error: 'No bubbles found. Take a clear, straight photo.' };
 
@@ -840,8 +846,10 @@
     const drop = r => { if (r && r.canvas) { r.canvas.width = 0; r.canvas.height = 0; r.canvas = null; } };
     const run = (deg, side) => {
       const c = drawRot(src, sw, sh, deg, side);
-      let id = c.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, c.width, c.height);
-      const r = analyze(id, opts); id = null; r.canvas = c; r.rot = deg; r.side = side; return r;
+      const key = opts._cache ? Math.round(deg * 1000) / 1000 + '|' + side : null;
+      const cached = key && opts._cache.has(key + '|' + (opts.options || 4));
+      let id = cached ? null : c.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, c.width, c.height);
+      const r = analyze(id, key ? Object.assign({}, opts, { _ckey: key }) : opts); id = null; r.canvas = c; r.rot = deg; r.side = side; return r;
     };
     const fits = r => r && r.ok && (!opts.expect || r.blocks.join('+') === opts.expect);
     const attempt = side => {

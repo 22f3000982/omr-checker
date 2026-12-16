@@ -786,6 +786,12 @@ $('#tplList').addEventListener('click', async e => {
   S.tpls = S.tpls.filter(y => y.id !== b.closest('.tpl').dataset.id); saveNow(); renderTpls();
   toast('Design deleted. Sheets already checked keep their results.');
 });
+// a design saved on this phone goes to the server with this phone's ID (shared with its coaching, if it has one)
+function shareDesign(x, say) {
+  if (!STANDALONE || !navigator.onLine) return;
+  fetch(SHARE_URL + '/designs/mine', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ id: repId(), name: x.name, blocks: x.blocks, opts: x.opts }) })
+    .then(r => r.json()).then(j => { if (j && (j.shared || j.saved)) { x.shared = 1; saveNow(); } if (say && j && j.shared) toast(`Design "${x.name}" is now on every phone of ${j.coach}.`, 4000); }).catch(() => { });
+}
 // app maker only: every design of this phone into the admin library (then add them to coachings in /admin)
 $('#tplAllLib').addEventListener('click', async () => {
   const k = localStorage.getItem('omr-mgr'); if (!k || !navigator.onLine) return toast('No internet');
@@ -842,7 +848,7 @@ $('#dsgSave').addEventListener('click', () => {
   S.lastTpl = x.blocks.join('+'); S.tplHidden = (S.tplHidden || []).filter(k => k !== x.opts + ':' + S.lastTpl); saveNow(); renderTpls(); dsgClose();
   toast(`Design "${name}" saved. Sheets of this design are now read straight away.`, 4000);
   // a phone in a coaching shares the design with the coaching's other phones
-  if (STANDALONE && navigator.onLine) fetch(SHARE_URL + '/designs/mine', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ id: repId(), name, blocks: x.blocks, opts: x.opts }) }).then(r => r.json()).then(j => { if (j && j.shared) toast(`Design "${name}" is now on every phone of ${j.coach}.`, 4000); }).catch(() => { });
+  shareDesign(x, true);
 });
 // designs the app maker gave this phone (from the admin page)
 async function syncDesigns() {
@@ -861,7 +867,7 @@ async function syncDesigns() {
       S.lastTpl = d.blocks.join('+');
     }
     // a phone that was just put in a coaching shares the designs it saved before (each once), so the coaching's other phones get them
-    if (j.managed && j.coach) {
+    if (j.managed) {
       const live = new Set((j.designs || []).filter(d => Array.isArray(d.blocks)).map(key));
       for (const x of S.tpls.filter(y => !y.given && !y.shared && !live.has(key(y))).slice(0, 10)) {
         try { const r2 = await fetch(SHARE_URL + '/designs/mine', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ id: repId(), name: x.name, blocks: x.blocks, opts: x.opts }) }); const k2 = await r2.json(); if (k2 && k2.shared) { x.shared = 1; added = added || 0; saveNow(); } } catch (e) { }
@@ -1279,6 +1285,13 @@ async function imagesOf(c, r) {
   return out;
 }
 function workerMain() {
+  // warm up: read a small drawn sheet once, so the first real photo doesn't also pay for the engine starting up
+  try {
+    const c = new OffscreenCanvas(520, 700), x = c.getContext('2d', { willReadFrequently: true });
+    x.fillStyle = '#fff'; x.fillRect(0, 0, 520, 700); x.strokeStyle = '#222'; x.lineWidth = 2; x.fillStyle = '#111';
+    for (let b = 0; b < 2; b++) for (let r = 0; r < 20; r++) for (let o = 0; o < 4; o++) { x.beginPath(); x.arc(60 + b * 240 + o * 34, 60 + r * 30, 10, 0, 7); if (o === (r % 4)) x.fill(); else x.stroke(); }
+    OMR.analyze(x.getImageData(0, 0, 520, 700), { options: 4 }); c.width = 0;
+  } catch (e) { }
   self.onmessage = async e => {
     const { id, blob, opts } = e.data;
     let bmp = null; const t0 = performance.now();
@@ -1310,6 +1323,8 @@ const LANES = (() => {
   return mem >= 6 && cores >= 6 ? 3 : mem >= 4 && cores >= 4 ? 2 : 1;
 })();
 const pool = []; let w8dead = false, w8n = 0, w8crash = 0, workerSrc = null;
+// start the reading workers a moment after the app opens (they warm up while the teacher fills the key)
+setTimeout(() => { try { for (let i = 0; i < LANES; i++) getWorker(i); } catch (e) { } }, 2500);
 function laneW(i) { return pool[i] || (pool[i] = { w: null, uses: 0, cb: {} }); }
 function restartWorker(i) {
   const L = laneW(i); if (L.w) { try { L.w.terminate(); } catch (e) { } } L.w = null; L.uses = 0;
@@ -1319,7 +1334,7 @@ function getWorker(i) {
   const L = laneW(i);
   if (L.w || w8dead || typeof Worker === 'undefined' || typeof OffscreenCanvas === 'undefined') return L.w;
   try {
-    if (!workerSrc) workerSrc = URL.createObjectURL(new Blob([ENGINE_SRC + '\n' + readDims.toString() + '\n' + marksOf.toString() + '\n' + imagesOf.toString() + '\n' + analyzeMulti.toString() + '\nconst MAX_SIDE=' + MAX_SIDE + ';\n(' + workerMain.toString() + ')();'], { type: 'text/javascript' }));
+    if (!workerSrc) workerSrc = URL.createObjectURL(new Blob([ENGINE_SRC + '\n' + readDims.toString() + '\n' + marksOf.toString() + '\n' + imagesOf.toString() + '\n' + analyzeMulti.toString() + '\n' + analyzeMultiRun.toString() + '\nconst MAX_SIDE=' + MAX_SIDE + ';\n(' + workerMain.toString() + ')();'], { type: 'text/javascript' }));
     L.w = new Worker(workerSrc);
     L.w.onmessage = e => { const c = L.cb[e.data.id]; if (!c) return; if (e.data.fail) { delete L.cb[e.data.id]; c.fail(e.data); } else if (e.data.phase === 1) c.marks(e.data); else { delete L.cb[e.data.id]; c.img(e.data); } };
     L.w.onerror = ev => { try { ev.preventDefault(); } catch (e) { } if (++w8crash >= 4) w8dead = true; restartWorker(i); };
@@ -1329,6 +1344,10 @@ function getWorker(i) {
 // Read a sheet against every saved OMR design. The design used by the previous sheet is tried first (most
 // sheets in a test share it); otherwise a plain read that matches a design is used, else each design is tried.
 function analyzeMulti(src, opts) {
+  opts = Object.assign({}, opts, { _cache: new Map() });              // one photo: its cleaned image is made once for all tries
+  try { return analyzeMultiRun(src, opts); } finally { opts._cache.clear(); }
+}
+function analyzeMultiRun(src, opts) {
   const list = opts.expects || [];
   const kill = r => { if (r && r.canvas) { r.canvas.width = 0; r.canvas.height = 0; r.canvas = null; } };
   const lay = r => (r && r.ok ? r.blocks.join('+') : '');
@@ -1424,6 +1443,7 @@ async function processOne({ f, sh, tid }, lane = 0) {
         tp = { id: uid(), name: 'Design ' + (S.tpls.length + 1), blocks: blocks.slice(), opts: t.opts }; S.tpls.push(tp);
         if (t.id === S.active) renderSettings();
         toast(`New OMR design saved: ${layTxt(blocks)} = ${totalQ} questions. You can rename it in step 1.`, 5000);
+        shareDesign(tp);
       }
       sh.state = 'ok'; sh.error = ''; sh.tpl = tp.id; t.lastLayout = lay; S.lastTpl = lay;
       S.tplUse = S.tplUse || {}; S.tplUse[lay] = (S.tplUse[lay] || 0) + 1;
@@ -2302,6 +2322,8 @@ function device() {
   return { os, model: model.slice(0, 40), kind, mem: navigator.deviceMemory || 0, cores: navigator.hardwareConcurrency || 0, lanes: LANES, app: matchMedia('(display-mode: standalone)').matches ? 'installed' : 'browser' };
 }
 function repSheet(sh) {
+  // numbers only, for the app maker's admin page: sheets read, sheets failed, time per sheet
+  if (S.stats) { const pf = S.stats.perf || (S.stats.perf = { ok: 0, fail: 0, ms: 0, n: 0 }); if (sh.state === 'ok') pf.ok++; else pf.fail++; if (sh.tm && sh.tm.marks) { pf.ms += sh.tm.marks; pf.n++; } }
   if (S.reports === false) return;
   const r = repState(), b = r.buf || (r.buf = { n: 0, ok: 0, err: {}, check: 0, ms: 0, tries: 0 });
   b.n++; if (sh.state === 'ok') { b.ok++; if (sh.qs && grade(T(), sh).review.length) b.check++; } else {
@@ -2373,7 +2395,7 @@ let usageBusy = false;
 async function syncUsage() {
   if (!STANDALONE || usageBusy || !navigator.onLine || !S.stats) return;
   const changed = {}; for (const k in S.stats.days) if (S.stats.sent[k] !== S.stats.days[k]) changed[k] = S.stats.days[k];
-  const dv = device(), meta = { coaching: (S.coaching || '').slice(0, 60), tests: testsUsed(), v: APP_VERSION, m: dv.model, os: dv.os, app: dv.app };
+  const pf = S.stats.perf || {}, dv = device(), meta = { coaching: (S.coaching || '').slice(0, 60), tests: testsUsed(), v: APP_VERSION, m: dv.model, os: dv.os, app: dv.app, perf: { ok: pf.ok || 0, fail: pf.fail || 0, avg: pf.n ? Math.round(pf.ms / pf.n) : 0 } };
   const metaSig = JSON.stringify(meta);
   if (!Object.keys(changed).length && S.stats.metaSent === metaSig) return;
   // at most every 8 hours (one server write each time), except right after the coaching name or app version changed

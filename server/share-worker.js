@@ -421,8 +421,13 @@ async function designRoutes(req, env, url) {
     if (!ALLOW.includes(req.headers.get('Origin') || '')) return new Response('Not allowed', { status: 403 });
     let d = {}; try { d = JSON.parse(await req.text()); } catch (e) { }
     const pid = pidOf(d.id), x = cleanDesign(d); if (!pid || !x) return jres(req, { error: 'bad request' }, 400);
-    const cid = await env.RESULTS.get('pc:' + pid); if (!cid) return jres(req, { shared: false });
-    const c = await env.RESULTS.get('coach:' + cid, { type: 'json' }); if (!c) return jres(req, { shared: false });
+    // a phone not in a coaching: the design is kept with its phone ID (the admin page shows it; it can be added to a coaching later)
+    const cid = await env.RESULTS.get('pc:' + pid), c = cid ? await env.RESULTS.get('coach:' + cid, { type: 'json' }) : null;
+    if (!c) {
+      const l = (await env.RESULTS.get('own:' + pid, { type: 'json' })) || [];
+      if (!l.some(y => sameD(y, x))) { l.push(Object.assign(x, { at: Date.now() })); await env.RESULTS.put('own:' + pid, JSON.stringify(l.slice(-30))); }
+      return jres(req, { shared: false, saved: true });
+    }
     c.designs = c.designs || [];
     if (!c.designs.some(y => sameD(y, x))) { if (c.designs.length >= 30) return jres(req, { shared: false, full: true }); c.designs.push(Object.assign(x, { by: pid })); await env.RESULTS.put('coach:' + cid, JSON.stringify(c)); }
     return jres(req, { shared: true, coach: c.name });
@@ -432,7 +437,9 @@ async function designRoutes(req, env, url) {
     const lib = (await env.RESULTS.get('meta:dsglib', { type: 'json' })) || [];
     const keys = await listAll(env, 'dsg:'), vals = await Promise.all(keys.map(k => env.RESULTS.get(k, { type: 'json' })));
     const given = {}; keys.forEach((k, i) => { if (vals[i] && vals[i].length) given[k.slice(4)] = vals[i]; });
-    return jres(req, { lib, given });
+    const ok2 = await listAll(env, 'own:'), ov = await Promise.all(ok2.map(k => env.RESULTS.get(k, { type: 'json' })));
+    const own = {}; ok2.forEach((k, i) => { if (ov[i] && ov[i].length) own[k.slice(4)] = ov[i]; });
+    return jres(req, { lib, given, own });
   }
   let d = {}; try { d = JSON.parse(await req.text()); } catch (e) { }
   const x = cleanDesign(d); if (!x) return jres(req, { error: 'Give the design as block sizes, e.g. 10+10+10+10+10' }, 400);
@@ -460,7 +467,11 @@ async function linkPhone(env, cid, pid, c) {
   const old = await env.RESULTS.get('pc:' + pid);
   if (old && old !== cid) { const o = await getJ(env, 'coach:' + old); if (o) { o.phones = (o.phones || []).filter(x => x !== pid); await putJ(env, 'coach:' + old, o); } }
   c = c || await getJ(env, 'coach:' + cid); if (!c) return null;
-  if (!(c.phones || []).includes(pid)) { c.phones = (c.phones || []).concat(pid).slice(-200); await putJ(env, 'coach:' + cid, c); }
+  // designs this phone saved before it joined go to the coaching
+  const own = await getJ(env, 'own:' + pid); let ch = false;
+  if (own && own.length) { c.designs = c.designs || []; for (const d of own) if (!c.designs.some(y => sameD(y, d)) && c.designs.length < 30) { c.designs.push(Object.assign({}, d, { by: pid })); ch = true; } await env.RESULTS.delete('own:' + pid); }
+  if (!(c.phones || []).includes(pid)) { c.phones = (c.phones || []).concat(pid).slice(-200); ch = true; }
+  if (ch) await putJ(env, 'coach:' + cid, c);
   if (old !== cid) await env.RESULTS.put('pc:' + pid, cid);
   aiMem.lic.delete(pid);
   return c;
@@ -773,7 +784,8 @@ export default {
       for (const k in days) { if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || ++n > 400) continue; pd[k] = Math.max(0, Math.min(100000, Math.round(+days[k] || 0))); }
       const dk = Object.keys(pd).sort(); for (const k of dk.slice(0, Math.max(0, dk.length - 800))) delete pd[k];
       const dv = d.dev || {}, now = Date.now();
-      const rec = { id: pid, model: String(dv.model || '').slice(0, 40), os: String(dv.os || '').slice(0, 30), kind: String(dv.kind || '').slice(0, 20), app: String(dv.app || '').slice(0, 12), mem: +dv.mem || 0, coaching: String(d.coaching || '').slice(0, 60), tests: Math.round(+d.tests || 0), v: String(d.v || '').slice(0, 20), first: old.first || now, last: now, country: (req.cf && req.cf.country) || '', days: pd };
+      const rec = { id: pid, model: String(dv.model || '').slice(0, 40), os: String(dv.os || '').slice(0, 30), kind: String(dv.kind || '').slice(0, 20), app: String(dv.app || '').slice(0, 12), mem: +dv.mem || 0, coaching: String(d.coaching || '').slice(0, 60), tests: Math.round(+d.tests || 0), v: String(d.v || '').slice(0, 20), first: old.first || now, last: now, country: (req.cf && req.cf.country) || '', days: pd,
+        perf: { ok: Math.max(0, Math.round(+(d.perf || {}).ok || 0)), fail: Math.max(0, Math.round(+(d.perf || {}).fail || 0)), avg: Math.max(0, Math.min(600000, Math.round(+(d.perf || {}).avg || 0))) } };
       const same = JSON.stringify(Object.assign({}, rec, { last: 0 })) === JSON.stringify(Object.assign({}, old, { last: 0 })) && istDay(old.last || 0) === istDay(now);
       if (!same) await env.RESULTS.put('phone:' + pid, JSON.stringify(rec));
       return new Response('{"ok":true}', { headers: Object.assign({ 'Content-Type': 'application/json' }, cors(req)) });
