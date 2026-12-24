@@ -16,14 +16,38 @@ button,input,select{font:inherit;color:inherit}
 .top{position:sticky;top:0;z-index:10;background:var(--print);color:#fff;padding:10px 16px;padding-top:max(10px,env(safe-area-inset-top));display:flex;align-items:center;gap:10px}
 .top h1{font-size:17px;margin:0;font-weight:700;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .top small{opacity:.75;font-size:12px;font-weight:400;margin-left:6px}
-.ib{background:rgba(255,255,255,.16);border:0;color:#fff;border-radius:10px;padding:7px 11px;cursor:pointer}
+.ib{background:rgba(255,255,255,.16);border:0;color:#fff;border-radius:10px;padding:7px 9px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;font-size:14px}
 /* layout */
-main{max-width:980px;margin:0 auto;padding:14px 14px 96px}
-.nav{position:fixed;left:0;right:0;bottom:0;z-index:10;background:#fff;border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom)}
-.nav button{flex:1;border:0;background:none;padding:8px 2px 9px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11.5px;color:var(--mute);cursor:pointer}
-.nav button i{font-style:normal;font-size:20px;line-height:1.1}
-.nav button.on{color:var(--print);font-weight:700}
-@media (min-width:900px){.nav{position:sticky;top:52px;bottom:auto;border:0;border-bottom:1px solid var(--line);justify-content:center;gap:6px;padding:4px}.nav button{flex:0 0 auto;flex-direction:row;gap:6px;font-size:14px;padding:8px 16px;border-radius:10px}.nav button.on{background:var(--soft)}main{padding-bottom:40px}}
+main{max-width:980px;margin:0 auto;padding:14px 14px 60px}
+.ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
+.ic.s{width:16px;height:16px}
+.nav{display:none}
+.grp{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#a1979a;padding:14px 12px 5px}
+/* laptop: menu on the left; phone: the menu button on the right */
+@media (min-width:980px){
+.nav{display:flex;flex-direction:column;position:fixed;left:0;top:0;bottom:0;width:236px;background:#fff;border-right:1px solid var(--line);padding:0 12px 16px;overflow:auto;z-index:11}
+.nav .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:16px;padding:18px 10px 8px;color:var(--print)}
+.nav button{border:0;background:none;display:flex;align-items:center;gap:11px;font-size:14.5px;padding:9px 12px;border-radius:10px;color:#4b4346;cursor:pointer;text-align:left}
+.nav button:hover{background:#faf6f7}.nav button.on{background:var(--soft);color:var(--print);font-weight:700}
+.nav .sp{flex:1}
+#menuBtn{display:none}
+.top{margin-left:236px;background:rgba(255,255,255,.94);color:var(--ink);border-bottom:1px solid var(--line);padding:13px 28px}
+.top .ib{background:var(--soft);color:var(--print)}
+main{margin:0 0 0 236px;max-width:1280px;padding:22px 28px 48px}
+h2.t{display:none}
+}
+#drawer{position:fixed;inset:0;z-index:40}#drawer[hidden]{display:none}
+#drawer .dbg{position:absolute;inset:0;background:rgba(20,10,14,.45)}
+#drawer aside{position:absolute;top:0;right:0;bottom:0;width:min(300px,84vw);background:#fff;display:flex;flex-direction:column;box-shadow:-8px 0 30px rgba(0,0,0,.2);animation:din .18s ease-out}
+@keyframes din{from{transform:translateX(30px);opacity:.4}to{transform:none;opacity:1}}
+#drawer .dh{display:flex;align-items:center;gap:10px;padding:14px 16px;padding-top:max(14px,env(safe-area-inset-top));background:var(--print);color:#fff;font-weight:700}
+#drawer .dh span{flex:1}
+#drawer nav{flex:1;overflow:auto;padding:8px}
+#drawer nav button{width:100%;display:flex;align-items:center;gap:14px;border:0;background:none;padding:12px 12px;border-radius:12px;font-size:15px;cursor:pointer;text-align:left;color:var(--ink)}
+#drawer nav button .ic{color:var(--mute)}
+#drawer nav button.on{background:var(--soft);color:var(--print);font-weight:700}#drawer nav button.on .ic{color:var(--print)}
+#drawer nav hr{border:0;border-top:1px solid var(--line);margin:6px 8px}
+#drawer .dfoot{padding:12px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
 h2.t{font-size:20px;margin:6px 2px 12px}
 /* blocks */
 .tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
@@ -48,7 +72,8 @@ input:focus,select:focus{outline:2px solid #e8c3cf;border-color:var(--print)}
 .chip.vk{background:var(--okbg);color:var(--ok)}.chip.paid{background:var(--soft);color:var(--print)}.chip.end{background:var(--badbg);color:var(--bad)}.chip.blk{background:#222;color:#fff}
 .chip a{color:inherit;text-decoration:none;font-weight:700;margin-left:2px;cursor:pointer}
 .search{position:sticky;top:52px;z-index:5;background:var(--bg);padding:4px 0 8px}
-@media (min-width:900px){.search{top:100px}}
+@media (min-width:980px){.search{top:58px}}
+.lead{display:flex;align-items:center;gap:8px}
 /* list cards */
 .it{background:var(--card);border-radius:16px;margin-top:10px;box-shadow:0 1px 2px rgba(0,0,0,.04);overflow:hidden}
 .it>summary{list-style:none;padding:12px 14px;cursor:pointer;display:flex;gap:10px;align-items:center}
@@ -74,11 +99,34 @@ input:focus,select:focus{outline:2px solid #e8c3cf;border-color:var(--print)}
 canvas.dc{width:100%;border-radius:12px;border:1px solid var(--line);margin-top:8px;display:none}
 #login{max-width:380px;margin:14vh auto;background:var(--card);border-radius:20px;padding:26px;box-shadow:0 2px 10px rgba(0,0,0,.06)}
 #login h1{color:var(--print);font-size:22px;margin:0 0 6px}
-#toast{position:fixed;bottom:84px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:12px;display:none;z-index:30;max-width:90vw;text-align:center}
+#toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:12px;display:none;z-index:30;max-width:90vw;text-align:center}
+/* dashboard */
+.g2{display:grid;gap:14px;margin-top:14px}.g2>.card{margin-top:0;min-width:0}@media (min-width:980px){.g2{grid-template-columns:1fr 1fr}.g2.w{grid-template-columns:1.5fr 1fr}}
+.kp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}@media (min-width:760px){.kp{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;min-width:0}
+.kpi .l{display:flex;align-items:center;gap:7px;color:var(--mute);font-size:13px}.kpi .l .ic{color:var(--print)}
+.kpi b{display:block;font-size:26px;line-height:1.25;margin-top:4px}.kpi small{color:var(--mute);font-size:12.5px}
+.up{color:var(--ok)!important}.dn{color:var(--bad)!important}
+.card{border:1px solid var(--line);box-shadow:none}
+.ch{display:block;width:100%;height:auto;overflow:visible}.ch text{font-size:11px;fill:#6d6466}.ch .gl{stroke:#ece3e6;stroke-width:1}.ch .bx{fill:var(--print)}.ch g.b:hover .bx,.ch g.b:focus .bx{fill:#6f102d}.ch g.b{outline:none}
+#tip{position:fixed;z-index:50;background:#222;color:#fff;font-size:12.5px;padding:5px 9px;border-radius:8px;pointer-events:none;display:none;white-space:nowrap}
+details.tv{margin-top:8px}details.tv summary{cursor:pointer;color:var(--print);font-size:13px}
+.mt{margin:0 0 14px}.mt:last-child{margin:0}.mt .r{display:flex;justify-content:space-between;gap:10px;font-size:14px}.mt .r span{color:var(--mute);font-size:13px}
+.hb{display:grid;grid-template-columns:110px minmax(0,1fr) 44px;gap:10px;align-items:center;font-size:14px;margin:8px 0}.hb i{display:block;height:12px;border-radius:0 4px 4px 0;background:var(--print);min-width:2px}.hb b{text-align:right}
+.btn.wa{background:#1fa855;border-color:#1fa855;color:#fff;text-decoration:none;display:inline-flex;align-items:center;gap:5px}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}td .mute{display:block}
+.flt{display:flex;gap:7px;flex-wrap:wrap;margin:2px 0 8px}.flt button{border:1px solid var(--line);background:#fff;border-radius:20px;padding:6px 12px;font-size:13.5px;cursor:pointer}.flt button.on{background:var(--print);border-color:var(--print);color:#fff}
+@media (max-width:640px){.it>summary{flex-wrap:wrap}.it>summary .grow{flex:1 1 calc(100% - 96px)}.it>summary::after{order:2}.it>summary>.chip{order:3;margin-left:48px}td,th{padding:7px 4px}.pt td:first-child{white-space:normal!important;width:62px}}
 iframe{width:100%;height:75vh;border:0;border-radius:12px;background:#fff}
 table{border-collapse:collapse;width:100%;font-size:13.5px}td,th{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}th{color:var(--mute);font-weight:600;font-size:12.5px}
 .scroll{overflow:auto}
 .empty{color:var(--mute);text-align:center;padding:24px 10px}
+a.lk{color:var(--print);font-weight:600;text-decoration:none;border-bottom:1px dotted currentColor}a.lk:hover{border-bottom-style:solid}
+.flash{outline:3px solid #f2b8c8;outline-offset:2px;transition:outline-color 1.4s}
+.gvb{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:44px}.gvp{margin-top:8px}.gvp[hidden]{display:none}.gvq{width:100%;min-height:44px}.gvl{margin-top:6px;border:1px solid var(--line);border-radius:12px;overflow:hidden;max-height:320px;overflow-y:auto}.gvl:empty{display:none}.gvl button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;background:var(--card);color:inherit;font:inherit;padding:11px 12px;min-height:44px;cursor:pointer}.gvl button+button{border-top:1px solid var(--line)}.gvl button:hover,.gvl button:focus-visible{background:rgba(155,29,67,.07)}.gvl p{margin:0;padding:11px 12px}
+.stp{display:flex;gap:12px;align-items:flex-start}.stp>i{flex:none;width:28px;height:28px;border-radius:50%;background:var(--print);color:#fff;font-style:normal;font-weight:700;display:grid;place-items:center;font-size:14px}.stp>div{flex:1;min-width:0}.stp h3{margin:2px 0 8px}
+.pick{display:flex;gap:8px;flex-wrap:wrap}.pick button{flex:1;min-width:70px;min-height:44px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);color:inherit;font:inherit;font-weight:600;cursor:pointer}.pick button.on{background:var(--print);border-color:var(--print);color:#fff}
+.sqr{background:#fff;border-radius:16px;max-width:320px;margin:10px auto 0}.sqr svg{display:block;width:100%;height:auto}.jo{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;margin-top:8px}.jo.y{border-color:#1f8a4c;background:rgba(31,138,76,.08)}
 </style>
 </head>
 <body>
@@ -89,11 +137,12 @@ table{border-collapse:collapse;width:100%;font-size:13.5px}td,th{text-align:left
   <p class="mute" id="lmsg"></p>
 </div>
 <div id="app" hidden>
-  <div class="top"><h1>📋 OMR Admin<small id="upd"></small></h1><button class="ib" id="reload" aria-label="Refresh">↻</button><button class="ib" id="logout">Lock</button></div>
+  <div class="top"><h1><span id="ttl">OMR Checker Admin</span><small id="upd"></small></h1><button class="ib" id="reload" aria-label="Refresh" title="Refresh"></button><button class="ib" id="menuBtn" aria-label="Menu"></button></div>
   <nav class="nav" id="nav"></nav>
+  <div id="drawer" hidden><div class="dbg"></div><aside><div class="dh"><span>OMR Checker Admin</span><button class="ib" id="dclose" aria-label="Close"></button></div><nav id="dnav"></nav><div class="dfoot"><a class="btn" href="./" style="display:block;text-align:center;text-decoration:none;color:inherit;margin-bottom:8px">Open the app</a><button class="btn" id="logout" style="width:100%"></button></div></aside></div>
   <main id="view"></main>
 </div>
-<div id="toast"></div>
+<div id="toast"></div><div id="tip" role="status"></div>
 <script src="engine.js"></script>
 <script>
 const API = 'https://omr-share.ashraj77777.workers.dev';
@@ -106,38 +155,92 @@ const ago = t => { if (!t) return '-'; const d = Math.floor((Date.now() - t) / 8
 const ist = t => new Date(t + 5.5 * 3600e3).toISOString().slice(0, 10);
 const sid = id => String(id || '').slice(-6).toUpperCase();
 const lay = b => b.join('+'), tot = b => b.reduce((a, c) => a + c, 0);
+const PLAN = { m: '1 month', h: '6 months', y: '12 months' }, planName = p => PLAN[p] || '1 month';
+// line icons (no emoji)
+const IC = {
+  home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/>',
+  school: '<path d="M3 21h18"/><path d="M5 21V8l7-5 7 5v13"/><path d="M9 21v-5h6v5"/><path d="M10 10h4"/>',
+  phone: '<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>',
+  rupee: '<path d="M6 3h12"/><path d="M6 8h12"/><path d="m6 13 8.5 8"/><path d="M6 13h3a5 5 0 0 0 0-10"/>',
+  grid: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  play: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9 5 3-5 3z"/>',
+  db: '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
+  pulse: '<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',
+  sliders: '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
+  refresh: '<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>',
+  lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+  menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+  x: '<path d="M18 6 6 18M6 6l12 12"/>',
+  camera: '<path d="M3 8a2 2 0 0 1 2-2h2l2-3h6l2 3h2a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="4"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  qr: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3M21 14v7h-7v-3M18 18h.01"/>',
+  gift: '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v9H5v-9"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/>',
+  star: '<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/>',
+  ban: '<circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  download: '<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/>',
+  ext: '<path d="M14 3h7v7"/><path d="M10 14 21 3"/><path d="M21 14v7H3V3h7"/>',
+  mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+  pen: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+  key: '<circle cx="8" cy="15" r="4"/><path d="m10.8 12.2 8.7-8.7M18 5l2 2M15 8l2 2"/>'
+};
+const ic = (n, c) => `<svg class="ic${c ? ' ' + c : ''}" viewBox="0 0 24 24" aria-hidden="true">${IC[n] || ''}</svg>`;
 const toast = m => { const t = $('#toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = 'none', 3200); };
-let PW = localStorage.getItem('omr-mgr') || '', D = {}, TAB = 'home', SUB = '', Q = '';
-{ const h = location.hash.slice(1).split('/'); if (h[0]) { TAB = h[0]; SUB = h[1] || ''; } }
-const get = p => fetch(API + p + (p.includes('?') ? '&' : '?') + 'k=' + encodeURIComponent(PW), { cache: 'no-store' }).then(r => { if (r.status === 403) throw new Error('pw'); if (!r.ok) throw new Error('net'); return r.json(); });
-const post = (p, b) => fetch(API + p + '?k=' + encodeURIComponent(PW), { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(b) }).then(async r => { if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'Could not save'); return r.json().catch(() => ({})); });
+// the password is never kept: only a signed ticket (7 days), sent in a header and never in a link
+localStorage.removeItem('omr-mgr');
+let TK = localStorage.getItem('omr-adm') || '', D = {}, TAB = 'home', SUB = '', Q = '';
+{ const h = location.hash.slice(1).split('/'); if (h[0] === 'more' && h[1]) { TAB = h[1]; } else if (h[0] && h[0] !== 'more') { TAB = h[0]; try { SUB = decodeURIComponent(h[1] || ''); } catch (e) { SUB = h[1] || ''; } } }
+const call = (p, o) => fetch(API + p, Object.assign({ cache: 'no-store' }, o, { headers: Object.assign({}, o && o.headers, { Authorization: 'Bearer ' + TK }) }));
+// the server keeps a summary of each list for up to 6 hours (fewer free-plan reads); X-Sum-At says when it was made, fresh=1 makes it again
+let sumAt = 0;
+const get = (p, fresh) => call(fresh ? p + (p.includes('?') ? '&' : '?') + 'fresh=1' : p).then(r => { if (r.status === 403) throw new Error('pw'); if (!r.ok) throw new Error('net'); const a = +r.headers.get('X-Sum-At') || 0; if (a && (!sumAt || a < sumAt)) sumAt = a; return r.json(); });
+const post = (p, b) => call(p, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(b) }).then(async r => { if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'Could not save'); return r.json().catch(() => ({})); });
 
-async function load() {
-  $('#upd').textContent = 'loading…';
-  const [u, pro, met, dsg, co, ac] = await Promise.all([get('/usage'), get('/pro').catch(() => null), get('/metrics').catch(() => null), get('/designs/all').catch(() => null), get('/coach/all').catch(() => null), get('/acct/all').catch(() => null)]);
-  D = { u, pro, met, dsg, coaches: (co && co.coaches) || [], accts: (ac && ac.accts) || [], newWorker: !!co };
-  $('#upd').textContent = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+async function load(fresh) {
+  $('#upd').textContent = 'loading…'; sumAt = 0;
+  const [u, pro, met, dsg, co, ac, rf] = await Promise.all([get('/usage', fresh), get('/pro', fresh).catch(() => null), get('/metrics', fresh).catch(() => null), get('/designs/all', fresh).catch(() => null), get('/coach/all', fresh).catch(() => null), get('/acct/all', fresh).catch(() => null), get('/ref/all', fresh).catch(() => null)]);
+  D = { u, pro, met, dsg, coaches: (co && co.coaches) || [], accts: (ac && ac.accts) || [], ref: rf || { codes: {}, by: {}, rew: {} }, newWorker: !!co };
+  const old = sumAt && Date.now() - sumAt > 120000;
+  const m = Math.round((Date.now() - sumAt) / 60000);
+  $('#upd').textContent = old ? `numbers ${m < 60 ? m + ' min' : Math.round(m / 60) + ' h'} old · tap ↻ for now` : 'now ' + new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
   render();
 }
-async function open_(pw) {
-  PW = pw; $('#lmsg').textContent = 'Checking…';
-  try { await load(); localStorage.setItem('omr-mgr', PW); $('#login').hidden = true; $('#app').hidden = false; }
-  catch (e) { $('#lmsg').textContent = e.message === 'pw' ? 'Wrong password.' : 'Could not reach the server. Check the internet.'; }
+const lockUI = m => { localStorage.removeItem('omr-adm'); TK = ''; $('#app').hidden = true; $('#login').hidden = false; $('#lmsg').textContent = m || ''; };
+async function start() {
+  $('#lmsg').textContent = 'Opening…';
+  try { await load(); $('#login').hidden = true; $('#app').hidden = false; if (SUB) setTimeout(() => openTarget(TAB, SUB), 60); }
+  catch (e) { if (e.message === 'pw') lockUI('Please type the password again.'); else $('#lmsg').textContent = 'Could not reach the server. Check the internet.'; }
 }
-$('#lf').addEventListener('submit', e => { e.preventDefault(); open_($('#pw').value.trim()); });
-$('#logout').addEventListener('click', () => { localStorage.removeItem('omr-mgr'); location.hash = ''; location.reload(); });
-$('#reload').addEventListener('click', () => load().then(() => toast('Updated')).catch(() => toast('Could not refresh')));
-if (PW) open_(PW);
+async function login(pw) {
+  $('#lmsg').textContent = 'Checking…'; let r, j = {};
+  try { r = await fetch(API + '/admin/login', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ password: pw }) }); j = await r.json().catch(() => ({})); } catch (e) { $('#lmsg').textContent = 'Could not reach the server. Check the internet.'; return; }
+  if (!r.ok || !j.ticket) { $('#lmsg').textContent = j.error || 'The omr-share Worker is old: paste the new worker.js in Cloudflare first.'; return; }
+  TK = j.ticket; localStorage.setItem('omr-adm', TK); localStorage.setItem('omr-weak', j.weak ? '1' : ''); $('#pw').value = ''; start();
+}
+$('#lf').addEventListener('submit', e => { e.preventDefault(); login($('#pw').value.trim()); });
+$('#logout').addEventListener('click', () => { localStorage.removeItem('omr-adm'); location.hash = ''; location.reload(); });
+$('#reload').addEventListener('click', () => load(true).then(() => toast('Updated')).catch(e => e.message === 'pw' ? lockUI('Please type the password again.') : toast('Could not refresh')));
+if (TK) start();
 
-const NAV = [['home', '🏠', 'Home'], ['coach', '🏫', 'Coachings'], ['phones', '📱', 'Phones'], ['money', '₹', 'Money'], ['more', '☰', 'More']];
-function go(tab, sub) { TAB = tab; SUB = sub || ''; Q = ''; history.replaceState(null, '', '#' + TAB + (SUB ? '/' + SUB : '')); render(); scrollTo(0, 0); }
+const NAV = [['home', 'home', 'Dashboard'], ['setup', 'qr', 'New coaching setup'], 'Business', ['money', 'rupee', 'Payments & coupons'], ['refer', 'gift', 'Refer & earn'], ['coach', 'school', 'Coachings'], ['phones', 'phone', 'Phones & Pro'], ['accounts', 'user', 'Google sign-ins'],
+  'App', ['library', 'grid', 'Design library'], ['ads', 'play', 'Free sheets by ad'], ['reports', 'pulse', 'Problem reports'], 'System', ['server', 'db', 'Limits & server'], ['settings', 'sliders', 'Settings & backup']];
+function go(tab, sub) { TAB = tab; SUB = sub || ''; Q = ''; if (tab === 'phones' && sub) PF = 'all'; history.replaceState(null, '', '#' + TAB + (SUB ? '/' + encodeURIComponent(SUB) : '')); $('#drawer').hidden = true; render(); scrollTo(0, 0); if (SUB) setTimeout(() => openTarget(TAB, SUB), 30); }
+document.addEventListener('click', e => { const a = e.target.closest('a[data-go]'); if (!a) return; e.preventDefault(); e.stopPropagation(); go(a.dataset.go, a.dataset.gid); }, true);
 function render() {
-  $('#nav').innerHTML = NAV.map(([k, i, l]) => `<button data-nav="${k}" class="${k === TAB ? 'on' : ''}"><i>${i}</i>${l}</button>`).join('');
+  const items = NAV.map(x => typeof x === 'string' ? `<div class="grp">${x}</div>` : `<button data-nav="${x[0]}" class="${x[0] === TAB ? 'on' : ''}">${ic(x[1])}${x[2]}</button>`).join('');
+  $('#nav').innerHTML = `<div class="brand"><img src="icon-192.png" alt="" width="28" height="28" style="border-radius:8px">OMR Checker</div>${items}<div class="sp"></div><div class="grp"></div><button data-open="1">${ic('ext')}Open the app</button><button data-lock="1">${ic('lock')}Lock admin</button>`;
+  $('#dnav').innerHTML = items;
+  $('#ttl').textContent = innerWidth >= 980 ? (NAV.find(x => x[0] === TAB) || NAV[0])[2] : 'OMR Checker Admin';
   const v = (VIEWS[TAB + (SUB ? '/' + SUB : '')] || VIEWS[TAB] || VIEWS.home);
   $('#view').innerHTML = v();
   if (Q) { const q = $('#q'); if (q) { q.value = Q; filter(); } }
 }
-$('#nav').addEventListener('click', e => { const b = e.target.closest('[data-nav]'); if (b) go(b.dataset.nav); });
+$('#reload').innerHTML = ic('refresh'); $('#menuBtn').innerHTML = ic('menu'); $('#dclose').innerHTML = ic('x'); $('#logout').innerHTML = ic('lock', 's') + ' Lock admin';
+$('#menuBtn').addEventListener('click', () => { $('#drawer').hidden = false; });
+$('#drawer').addEventListener('click', e => { if (e.target.classList.contains('dbg') || e.target.closest('#dclose')) $('#drawer').hidden = true; });
 
 // ---------- data helpers ----------
 const lics = () => (D.pro && D.pro.lics) || [], pays = () => (D.pro && D.pro.pays) || [], coupons = () => (D.pro && D.pro.coupons) || [];
@@ -155,11 +258,29 @@ function allPhones() {
   for (const a of D.accts) for (const p of a.pids || []) if (!by[p]) by[p] = { id: p, total: 0, last: a.last };
   return Object.values(by).sort((a, b) => (b.last || 0) - (a.last || 0));
 }
+// links between the parts: a phone, a coaching or a Gmail opens its own card
+const normC = n => String(n || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+const byPid = id => allPhones().find(x => x.id === id) || { id };
+const goA = (tab, id, html) => `<a class="lk" href="#${tab}/${encodeURIComponent(id)}" data-go="${tab}" data-gid="${esc(id)}">${html}</a>`;
+const phLink = (id, html) => goA('phones', id, html || `${esc(phoneName(byPid(id)))} <span class="mute">${sid(id)}</span>`);
+const coLink = c => c ? goA('coach', c.id, esc(c.name)) : '';
+const acLink = em => goA('accounts', em, esc(em));
+// the best Pro state among a Gmail's phones (Vidya Kunj too, not only a paid licence)
+function acctPid(a) {
+  const rank = id => { const l = licOf(id), c = coachOf(id); if (blocked().has(id)) return 6; if (l && l.kind === 'paid' && l.active) return 0; if (l && l.kind === 'vk') return 1; if (c && c.vk) return 2; if (l && l.kind === 'paid') return 3; return 5; };
+  return [...(a.pids || []), a.lic].filter(Boolean).sort((x, y) => rank(x) - rank(y))[0] || '';
+}
+function openTarget(tab, id) {
+  const sel = tab === 'phones' ? `details[data-id="${id}"]` : tab === 'coach' ? `details[data-c="${id}"]` : `[data-em="${id}"]`;
+  const el = document.querySelector(sel); if (!el) return;
+  if (el.tagName === 'DETAILS') el.open = true;
+  el.scrollIntoView({ block: 'start', behavior: 'smooth' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1600);
+}
 function proChip(id) {
   const l = licOf(id), c = coachOf(id);
-  if (blocked().has(id)) return '<span class="chip blk">⛔ Blocked</span>';
+  if (blocked().has(id)) return `<span class="chip blk">${ic('ban', 's')} Blocked</span>`;
   if (l && l.kind === 'vk') return '<span class="chip vk">Free · Vidya Kunj</span>';
-  if (l && l.kind === 'paid' && l.active) return `<span class="chip paid">⭐ Pro till ${dt(l.until)}</span>`;
+  if (l && l.kind === 'paid' && l.active) return `<span class="chip paid">${ic('star','s')} Pro till ${dt(l.until)}</span>`;
   if (c && c.vk) return `<span class="chip vk">Free · ${esc(c.name)}</span>`;
   if (l && l.kind === 'paid') return `<span class="chip end">Ended ${dt(l.until)}</span>`;
   return '<span class="chip">No Pro</span>';
@@ -168,8 +289,39 @@ function bars(vals, labels, fmt) {
   const mx = Math.max(1, ...vals);
   return `<div class="bars">${vals.map((v, i) => `<div style="height:${v / mx * 100}%" data-t="${esc(labels[i])}: ${fmt(v)}"></div>`).join('')}</div><div class="axis"><span>${esc(labels[0])}</span><span>${esc(labels[labels.length - 1])}</span></div>`;
 }
+// columns with a light grid; tooltip on hover, tap or keyboard; the same numbers as a table below
+function chart(vals, labels, fmt, what) {
+  const W = 560, H = 190, L = 46, B = 22, T = 10, mx = Math.max(1, ...vals), p = 10 ** Math.floor(Math.log10(mx)), step = [1, 2, 2.5, 5, 10].map(k => k * p / 2).find(k => mx / k <= 4) || p, st = Math.max(1, step), top = Math.ceil(mx / st) * st;
+  const y = v => T + (H - T - B) * (1 - v / top), cw = (W - L) / vals.length, bw = Math.min(26, Math.max(3, cw - 2)), sh = v => v >= 1e5 ? +(v / 1e5).toFixed(1) + 'L' : v >= 1000 ? +(v / 1000).toFixed(1) + 'k' : String(+v.toFixed(1));
+  let g = ''; for (let v = 0; v <= top + 1e-9; v += st) g += `<line class="gl" x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}"/><text x="${L - 7}" y="${y(v) + 4}" text-anchor="end">${sh(v)}</text>`;
+  const every = Math.ceil(vals.length / 6);
+  const bs = vals.map((v, i) => { const x = L + cw * i + (cw - bw) / 2, h = y(0) - y(v), r = Math.min(4, h, bw / 2); return `<g class="b" tabindex="0" data-t="${esc(labels[i])}: ${fmt(v)}" aria-label="${esc(labels[i])}: ${fmt(v)}"><rect x="${L + cw * i}" y="${T}" width="${cw}" height="${H - T - B}" fill="transparent"/>${v ? `<path class="bx" d="M${x} ${y(0)}V${y(v) + r}q0 ${-r} ${r} ${-r}H${x + bw - r}q${r} 0 ${r} ${r}V${y(0)}z"/>` : ''}</g>${i % every === 0 ? `<text x="${L + cw * (i + .5)}" y="${H - 5}" text-anchor="middle">${esc(labels[i])}</text>` : ''}`; }).join('');
+  return `<svg class="ch" viewBox="0 0 ${W} ${H}" role="group" aria-label="${esc(what)}">${g}${bs}</svg><details class="tv"><summary>Show as a table</summary><div class="scroll" style="max-height:220px"><table><tr><th>${vals.length > 12 ? 'Day' : 'Month'}</th><th class="n">${esc(what)}</th></tr>${vals.map((v, i) => `<tr><td>${esc(labels[i])}</td><td class="n">${fmt(v)}</td></tr>`).reverse().join('')}</table></div></details>`;
+}
+{ const tip = e => { const b = e.target.closest && e.target.closest('g.b'), t = $('#tip'); if (!b) { t.style.display = 'none'; return; } t.textContent = b.dataset.t; t.style.display = 'block'; const r = b.getBoundingClientRect(), x = e.clientX || r.left + r.width / 2, y = e.clientY || r.top; t.style.left = Math.max(4, Math.min(innerWidth - t.offsetWidth - 4, x - t.offsetWidth / 2)) + 'px'; t.style.top = Math.max(4, y - 38) + 'px'; };
+  for (const k of ['pointermove', 'pointerdown', 'focusin']) document.addEventListener(k, tip); }
+// ---------- limits ----------
+const mbs = b => (b / 1048576).toFixed(b < 10485760 ? 1 : 0) + ' MB';
+const writesNow = m => m.writes ? m.writes[Object.keys(m.writes).sort().pop()] : null;
+function meter(name, val, max, txt, note) { const p = val / max * 100, k = p >= 90 ? 'bad' : p >= 70 ? 'warn' : 'ok'; return `<div class="mt"><div class="r"><b>${name}</b><span>${txt} · ${p < 1 && val ? '<1' : Math.round(p)}%${k === 'ok' ? '' : k === 'warn' ? ' · ⚠ filling up' : ' · ⛔ almost full'}</span></div><div class="meter" role="meter" aria-label="${name}" aria-valuenow="${Math.round(p)}" aria-valuemin="0" aria-valuemax="100"><div style="width:${Math.max(1, Math.min(100, p))}%;background:var(--${k})"></div></div>${note ? `<div class="mute">${note}</div>` : ''}</div>`; }
+function limits() {
+  const m = D.met; if (!m) return '<p class="mute">Server details could not be loaded. Update the omr-share Worker.</p>';
+  const w = writesNow(m);
+  return (w === null ? '<p class="mute">Update the omr-share Worker to see the write count.</p>' : meter('Writes today', w, m.writesPerDay, `about ${fmtN(w)} of ${fmtN(m.writesPerDay)}`, 'Starts again at 5:30 am. From 80%, phone counts and reports wait; from 95%, new Excel links wait. Payments come first.'))
+    + meter('Storage', m.storage, m.limit, `${mbs(m.storage)} of ${mbs(m.limit)}`, `${fmtN(m.links)} Excel links, ${fmtN(m.photos)} photos. Links delete themselves after ${m.linkDays || 180} days.`);
+}
+// ---------- reminders ----------
+const waOf = id => (D.u.phones.find(x => x.id === id) || {}).wa || '';
+const licName = l => l.nick || l.name || l.coaching || l.model || 'Phone';
+function remind(l) {
+  const P = (D.pro && D.pro.plans) || {}, pr = ['m', 'h', 'y'].filter(k => P[k]).map(k => `${planName(k)} ${rs(P[k].amt / 100)}`).join(', '), over = l.until < Date.now();
+  const t = `Namaste! Aapka OMR Checker Pro (${licName(l)}, phone ID ${sid(l.id)}) ${dt(l.until)} ko khatam ${over ? 'ho gaya hai' : 'ho raha hai'}. Renew karne ke liye app kholiye: Menu > Pro.${pr ? ' Plans: ' + pr + '.' : ''}${over ? ' Aapke purane result surakshit hain.' : ' Abhi renew karne par bache hue din bhi jud jaate hain.'}`;
+  const n = waOf(l.id); return `<a class="btn s wa" target="_blank" rel="noopener" href="https://wa.me/${n}?text=${encodeURIComponent(t)}" title="${n ? 'Opens WhatsApp for +' + n : 'No number saved: choose the contact in WhatsApp'}">${n ? 'Remind' : 'Remind…'}</a>`;
+}
+function download(name, rows) { const q = v => '"' + String(v ?? '').replace(/^[=+@-]/, "'$&").replace(/"/g, '""') + '"', a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + rows.map(r => r.map(q).join(',')).join('\n')], { type: 'text/csv' })); a.download = name; a.click(); }
 const searchBox = ph => `<div class="search"><input id="q" class="in" placeholder="${ph}" autocomplete="off"></div>`;
-function filter() { Q = ($('#q') || {}).value || ''; const q = Q.toLowerCase().trim(); $$('[data-s]').forEach(el => el.style.display = !q || el.dataset.s.includes(q) ? '' : 'none'); }
+function filter() { Q = ($('#q') || {}).value || ''; const q = Q.toLowerCase().trim(); $$('[data-s]').forEach(el => el.style.display = (!q || el.dataset.s.includes(q)) && (!el.dataset.f || PF === 'all' || el.dataset.f.split(' ').includes(PF)) ? '' : 'none'); }
+let PF = 'all';
 document.addEventListener('input', e => { if (e.target.id === 'q') filter(); });
 
 // ---------- views ----------
@@ -185,20 +337,36 @@ const VIEWS = {
     const st = D.met ? D.met.storage / D.met.limit * 100 : null;
     const d30 = [], l30 = []; for (let k = 29; k >= 0; k--) { const d = ist(now - k * 864e5); d30.push(m[d] || 0); l30.push(new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })); }
     const months = [...new Set(P.map(p => ist(p.at).slice(0, 7)))].sort().slice(-12), mrev = months.map(x => P.filter(p => ist(p.at).startsWith(x)).reduce((a, p) => a + p.amt, 0) / 100);
-    const al = [];
-    if (!D.newWorker) al.push(['b', 'The omr-share Worker is old: paste the new share-worker.js in Cloudflare to get coachings, sign-in, block and ads.']);
+    const pm = new Date(Date.now() + 5.5 * 3600e3); pm.setUTCDate(0); const pmo = pm.toISOString().slice(0, 7), dayN = +today.slice(8);
+    // this month so far against the same days of last month
+    const upTo = d => d.startsWith(pmo) && +d.slice(8) <= dayN, pSheets = Object.entries(m).filter(([d]) => upTo(d)).reduce((a, [, v]) => a + v, 0), pRev = P.filter(p => upTo(ist(p.at))).reduce((a, p) => a + p.amt, 0) / 100;
+    const diff = (n, o) => o ? `<small class="${n >= o ? 'up' : 'dn'}">${n >= o ? '▲' : '▼'} ${Math.abs(Math.round((n - o) / o * 100))}% on the same days last month</small>` : '<small>no data for last month</small>';
+    const al = [], w = D.met ? writesNow(D.met) : null;
+    if (!D.newWorker) al.push(['b', 'The omr-share Worker is old: paste the new share-worker.js in Cloudflare.']);
+    if (localStorage.getItem('omr-weak')) al.push(['w', 'Your admin password is short. Make ADMIN_KEY 12 or more letters and numbers in Cloudflare (omr-share → Settings → Variables and Secrets).']);
     if (D.pro && !D.pro.payments) al.push(['b', 'Payments are off: add the secret RZP_KEY_SECRET in Cloudflare.']);
+    if (D.pro && D.pro.payments && !D.pro.hook) al.push(['w', 'Razorpay webhook is not set (RZP_WEBHOOK_SECRET). With it, Pro starts even when the app closes during a payment.']);
     if (D.pro && D.pro.login === false) al.push(['w', 'Google sign-in is off: add the secret GOOGLE_CLIENT_SECRET in Cloudflare.']);
-    if (D.met && D.met.aiNone && D.met.aiNone[D.met.days[0]]) al.push(['w', `Name reading: every Gemini key hit its limit ${D.met.aiNone[D.met.days[0]]} time(s) today. Add a key from another Google account.`]);
-    if (st !== null && st > 60) al.push([st > 80 ? 'b' : 'w', `Server storage ${st.toFixed(0)}% full.`]);
-    for (const l of soon) al.push(['w', `⏰ Pro of <b>${esc(l.nick || l.name || l.coaching || l.model)}</b> (${sid(l.id)}) ends ${dt(l.until)}.`]);
-    return `<h2 class="t">Today</h2><div class="tiles">${[
-      [fmtN(m[today] || 0), 'sheets today'], [fmtN(month), 'sheets this month'], [rs(revMo), 'earned this month'], [fmtN(paidOn), 'paid phones now'],
-      [fmtN(D.coaches.length), 'coachings'], [fmtN(active30), 'phones used (30 days)'], [fmtN(D.accts.length), 'Google sign-ins'], [fmtN(all), 'sheets all time']
-    ].map(([v, l]) => `<div class="tile"><b>${v}</b><span>${l}</span></div>`).join('')}</div>
-    ${al.map(([k, t]) => `<div class="alert ${k}">${t}</div>`).join('')}
-    <div class="card"><h3>Sheets checked · last 30 days</h3>${bars(d30, l30, fmtN)}</div>
-    <div class="card"><h3>Earnings by month · ${rs(revAll)} in all</h3>${months.length ? bars(mrev, months, rs) : '<p class="mute">No payments yet.</p>'}</div>`;
+    if (D.pro && D.newWorker && (!D.pro.lastbk || Date.now() - D.pro.lastbk.at > 2 * 864e5)) al.push(['w', 'No server backup in the last 2 days. Open Settings & backup.']);
+    if (w !== null && w >= D.met.writesPerDay * .7) al.push([w >= D.met.writesPerDay * .9 ? 'b' : 'w', `About ${fmtN(w)} of ${fmtN(D.met.writesPerDay)} server writes are used today. If this happens often, take Cloudflare Workers Paid.`]);
+    if (st !== null && st >= 70) al.push([st >= 90 ? 'b' : 'w', `Server storage is ${st.toFixed(0)}% full.`]);
+    const due = L.filter(l => l.kind === 'paid' && l.until && l.until - now < 10 * 864e5 && l.until - now > -30 * 864e5).sort((a, b) => a.until - b.until);
+    const ph = allPhones(), bl = blocked(), mix = [['Paid', paidOn], ['Free', ph.filter(x => { const l = licOf(x.id), c = coachOf(x.id); return !(l && l.kind === 'paid' && l.active) && ((l && l.kind === 'vk') || (c && c.vk)); }).length], ['Ended', L.filter(l => l.kind === 'paid' && !l.active).length], ['Blocked', bl.size]], mxx = Math.max(1, ...mix.map(x => x[1]));
+    const best = [...ph].sort((a, b) => (b.total || 0) - (a.total || 0)).slice(0, 6).filter(x => x.total);
+    const kpi = (i, l, v, sub) => `<div class="kpi"><div class="l">${ic(i, 's')}${l}</div><b>${v}</b>${sub || ''}</div>`;
+    return `<h2 class="t">Dashboard</h2>
+    <button class="btn p" data-nav="setup" style="width:100%;min-height:52px;font-size:16px;margin:0 0 12px;display:flex;align-items:center;justify-content:center;gap:10px">${ic('qr')} New coaching setup</button>
+    <div class="card" style="margin:0 0 12px"><h3 class="lead">${ic('phone', 's')} Find a phone</h3><input id="findQ" type="search" autocomplete="off" style="width:100%" placeholder="Phone ID, referral code, name, WhatsApp, Gmail or payment ID"><div class="list" id="findR" style="margin-top:8px"></div></div>
+    ${al.map(([k, t]) => `<div class="alert ${k}" style="margin:0 0 10px">${k === 'b' ? '⛔' : '⚠'} ${t}</div>`).join('')}
+    <div class="kp">${kpi('rupee', 'Earned this month', rs(revMo), diff(revMo, pRev))}${kpi('star', 'Paid phones now', fmtN(paidOn), `<small>${soon.length} ending in 7 days</small>`)}${kpi('camera', 'Sheets this month', fmtN(month), diff(month, pSheets))}${kpi('phone', 'Active phones', fmtN(active30), '<small>used in the last 30 days</small>')}
+      ${kpi('pulse', 'Sheets today', fmtN(m[today] || 0))}${kpi('school', 'Coachings', fmtN(D.coaches.length))}${kpi('user', 'Google sign-ins', fmtN(D.accts.length))}${kpi('check', 'Sheets all time', fmtN(all))}</div>
+    <div class="g2"><div class="card"><h3>Sheets checked, last 30 days</h3>${chart(d30, l30, fmtN, 'Sheets')}</div>
+      <div class="card"><h3>Earnings by month · ${rs(revAll)} in all</h3>${months.length ? chart(mrev, months.map(x => new Date(x + '-01').toLocaleDateString('en-IN', { month: 'short', year: '2-digit' })), rs, 'Earnings') : '<p class="mute">No payments yet.</p>'}</div></div>
+    <div class="g2 w"><div class="card"><h3 class="lead">${ic('clock', 's')} Pro ending soon or just ended</h3>${due.length ? `<div class="scroll"><table><tr><th>Coaching</th><th>Ends</th><th></th></tr>${due.map(l => { const d = Math.ceil((l.until - now) / 864e5); return `<tr><td><b>${phLink(l.id, esc(licName(l)))}</b><span class="mute">${sid(l.id)}${waOf(l.id) ? ' · +' + esc(waOf(l.id)) : ''}</span></td><td>${dt(l.until)}<span class="mute" style="color:var(--${d <= 0 ? 'bad' : d <= 3 ? 'warn' : 'mute'})">${d <= 0 ? 'ended' : d === 1 ? 'within a day' : 'in ' + d + ' days'}</span></td><td class="n">${remind(l)}</td></tr>`; }).join('')}</table></div>` : '<p class="mute">Nobody\'s Pro ends in the next 10 days.</p>'}</div>
+      <div class="card"><h3 class="lead">${ic('db', 's')} Free limits</h3>${limits()}</div></div>
+    <div class="g2 w"><div class="card"><div class="row"><h3 class="grow" style="margin:0">Latest payments</h3><button class="btn s" data-nav="money">See all</button></div>${P.length ? payTable(P.slice(0, 6)) : '<p class="mute">No payments yet.</p>'}</div>
+      <div class="card"><h3>Phones by Pro</h3>${mix.map(([l, v]) => `<div class="hb"><span>${l}</span><i style="width:${v / mxx * 100}%"></i><b>${fmtN(v)}</b></div>`).join('')}
+      <h3 style="margin-top:18px">Most sheets checked</h3>${best.map(x => `<div class="li" style="border:0;padding:4px 0"><span class="grow">${phLink(x.id)}</span><b>${fmtN(x.total)}</b></div>`).join('') || '<p class="mute">No sheets yet.</p>'}</div></div>`;
   },
   coach() {
     if (!D.newWorker) return '<div class="alert b">Update the omr-share Worker first (new share-worker.js).</div>';
@@ -211,19 +379,19 @@ const VIEWS = {
         <div class="sub">${(c.designs || []).length} design${(c.designs || []).length === 1 ? '' : 's'} · ${ps.length} phone${ps.length === 1 ? '' : 's'}${proN ? ` · ${proN} Pro` : ''} · ${fmtN(sheets)} sheets</div></div></summary>
         <div class="body">
           <div class="sec">OMR designs</div>
-          <div class="list">${(c.designs || []).map((d, i) => `<div class="li"><div class="grow"><b>${esc(d.name)}</b><div class="mute">${lay(d.blocks)} = ${tot(d.blocks)} Q · ${d.opts} options${d.by ? ' · made on phone ' + sid(d.by) : ''}</div></div><button class="btn s r" data-cdd="${i}">Remove</button></div>`).join('') || '<p class="mute" style="margin:0">No designs yet. Every phone of this coaching gets the designs added here.</p>'}</div>
-          <div class="row" style="margin-top:8px"><label class="btn s p" style="cursor:pointer">📷 From photo<input type="file" class="cph" accept="image/*" hidden></label>
+          <div class="list">${(c.designs || []).map((d, i) => `<div class="li"><div class="grow"><b>${esc(d.name)}</b><div class="mute">${lay(d.blocks)} = ${tot(d.blocks)} Q · ${d.opts} options${d.by ? ' · made on phone ' + phLink(d.by, sid(d.by)) : ''}</div></div><button class="btn s r" data-cdd="${i}">Remove</button></div>`).join('') || '<p class="mute" style="margin:0">No designs yet. Every phone of this coaching gets the designs added here.</p>'}</div>
+          <div class="row" style="margin-top:8px"><label class="btn s p lead" style="cursor:pointer">${ic('camera','s')} From photo<input type="file" class="cph" accept="image/*" hidden></label>
             <select class="cop"><option value="4">4 options</option><option value="5">5 options</option></select>
-            ${lib.length ? `<select class="clib"><option value="">＋ From library…</option>${lib.map((d, i) => `<option value="${i}">${esc(d.name)} (${lay(d.blocks)})</option>`).join('')}</select>` : ''}</div>
+            ${lib.length ? `<select class="clib"><option value="">Add from library…</option>${lib.map((d, i) => `<option value="${i}">${esc(d.name)} (${lay(d.blocks)})</option>`).join('')}</select>` : ''}</div>
           <p class="mute cmsg" style="margin:6px 0 0"></p><canvas class="dc"></canvas>
           <div class="cform" hidden style="margin-top:8px"><input class="cname in" placeholder="Design name" value="${esc(c.name)}"><div class="row" style="margin-top:6px"><input class="clay grow" placeholder="10+10+10+10+10"><button class="btn p" data-cds="1">Save design</button></div></div>
           <div class="row" style="margin-top:6px"><input class="clay2 grow" placeholder="or type blocks: 25+25+25+25"><button class="btn s" data-cdt="1">Add</button></div>
           <div class="sec">Phones</div>
-          <div class="list">${ps.map(x => `<div class="li"><div class="grow"><b>${esc(phoneName(x))}</b> <span class="mute">· ${sid(x.id)}</span><div class="mute">${esc(x.model || '')} ${x.last ? '· used ' + ago(x.last) : ''} · ${fmtN(x.total)} sheets</div></div>${proChip(x.id)}<button class="btn s r" data-cpr="${esc(x.id)}" title="Take out of this coaching">✕</button></div>`).join('') || '<p class="mute" style="margin:0">No phones yet.</p>'}</div>
-          <div class="row" style="margin-top:8px"><select class="cadd grow"><option value="">＋ Add a phone…</option>${ph.filter(x => !(c.phones || []).includes(x.id)).map(x => `<option value="${esc(x.id)}">${esc(phoneName(x))} · ${sid(x.id)}${coachOf(x.id) ? ' (in ' + esc(coachOf(x.id).name) + ')' : ''}</option>`).join('')}</select></div>
+          <div class="list">${ps.map(x => `<div class="li"><div class="grow"><b>${phLink(x.id)}</b><div class="mute">${esc(x.model || '')} ${x.last ? '· used ' + ago(x.last) : ''} · ${fmtN(x.total)} sheets</div></div>${proChip(x.id)}<button class="btn s r" data-cpr="${esc(x.id)}" title="Take out of this coaching">${ic('x','s')}</button></div>`).join('') || '<p class="mute" style="margin:0">No phones yet.</p>'}</div>
+          <button class="btn p" data-setup="${esc(c.id)}" style="margin-top:8px;width:100%;display:flex;align-items:center;justify-content:center;gap:8px">${ic('qr', 's')} Show QR to add phones</button><div class="row" style="margin-top:8px"><select class="cadd grow"><option value="">Add a phone…</option>${ph.filter(x => !(c.phones || []).includes(x.id)).map(x => `<option value="${esc(x.id)}">${esc(phoneName(x))} · ${sid(x.id)}${coachOf(x.id) ? ' (in ' + esc(coachOf(x.id).name) + ')' : ''}</option>`).join('')}</select></div>
           <div class="sec">Gmail accounts</div>
           <p class="mute" style="margin:0 0 6px">A teacher who signs in with one of these joins this coaching on every phone.</p>
-          <div class="row">${(c.emails || []).map(e => `<span class="chip">${esc(e)} <a data-cer="${esc(e)}" title="Remove">✕</a></span>`).join('') || '<span class="mute">None yet.</span>'}</div>
+          <div class="row">${(c.emails || []).map(e => `<span class="chip">${acLink(e)} <a data-cer="${esc(e)}" title="Remove">${ic('x','s')}</a></span>`).join('') || '<span class="mute">None yet.</span>'}</div>
           <div class="row" style="margin-top:8px"><input class="cem grow" type="email" placeholder="teacher@gmail.com"><button class="btn s" data-cea="1">Add</button></div>
           <div class="sec">Coaching</div>
           <div class="row"><input class="cren grow" value="${esc(c.name)}"><button class="btn s" data-cren="1">Rename</button></div>
@@ -231,7 +399,7 @@ const VIEWS = {
         </div></details>`;
     };
     return `<h2 class="t">Coachings</h2>
-      <div class="card"><h3>＋ New coaching</h3><div class="row"><input id="ncName" class="grow" placeholder="Coaching name, e.g. Sharma Classes"><button class="btn p" id="ncAdd">Add</button></div></div>
+      <div class="card"><h3 class="lead">${ic('plus','s')} New coaching</h3><div class="row"><input id="ncName" class="grow" placeholder="Coaching name, e.g. Sharma Classes"><button class="btn p" id="ncAdd">Add</button></div></div>
       ${D.coaches.length ? searchBox('Search coaching, Gmail or phone') : ''}
       ${D.coaches.map(card).join('') || '<p class="empty">No coachings yet. Add one above, then give it designs and phones.</p>'}`;
   },
@@ -241,98 +409,246 @@ const VIEWS = {
     ph.sort((a, b) => rank(a) - rank(b) || (b.last || 0) - (a.last || 0));
     const opts = ph.map(x => `<option value="${esc(x.id)}">${esc(phoneName(x))} · ${sid(x.id)}</option>`).join('');
     const copts = D.coaches.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
-    return `<h2 class="t">Phones (${ph.length})</h2>${searchBox('Search name, coaching, model, ID, Gmail')}
+    const now = Date.now(), kinds = x => { const l = licOf(x.id), c = coachOf(x.id), k = []; if (bl.has(x.id)) k.push('blk'); const paid = l && l.kind === 'paid' && l.active; if (paid) k.push('paid'); if (paid && l.until - now < 10 * 864e5) k.push('soon'); if (!paid && ((l && l.kind === 'vk') || (c && c.vk))) k.push('free'); else if (l && l.kind === 'paid' && !paid) k.push('end'); if (!k.length) k.push('none'); return k; };
+    VIEWS._ph = ph; VIEWS._kinds = kinds; setTimeout(filter, 0);
+    const cnt = k => ph.filter(x => kinds(x).includes(k)).length;
+    return `<h2 class="t">Phones (${ph.length})</h2>${searchBox('Search phone ID, name, code, WhatsApp, Gmail, payment ID')}
+    <div class="row"><div class="flt grow">${[['all', 'All', ph.length], ['paid', 'Paid', cnt('paid')], ['soon', 'Ending soon', cnt('soon')], ['end', 'Ended', cnt('end')], ['free', 'Free', cnt('free')], ['none', 'No Pro', cnt('none')], ['blk', 'Blocked', cnt('blk')]].map(([k, l, n]) => `<button data-pf="${k}" class="${PF === k ? 'on' : ''}">${l} ${fmtN(n)}</button>`).join('')}</div><button class="btn s lead" id="phcsv">${ic('download', 's')} CSV</button></div>
     ${ph.map(x => { const l = licOf(x.id), c = coachOf(x.id), a = acctOf(x.id), isB = bl.has(x.id);
-      const s = [phoneName(x), x.coaching, x.model, sid(x.id), l && l.name, c && c.name, a && a.email].join(' ').toLowerCase();
-      return `<details class="it" data-s="${esc(s)}" data-id="${esc(x.id)}"><summary><div class="av">📱</div><div class="grow"><div class="nm">${esc(phoneName(x))} <span class="mute" style="font-weight:400">${sid(x.id)}</span></div>
-        <div class="sub">${c ? '🏫 ' + esc(c.name) + ' · ' : ''}${fmtN(x.total)} sheets · ${x.last ? 'used ' + ago(x.last) : 'not used yet'}</div></div>${proChip(x.id)}</summary>
+      const s = phHay(x);
+      return `<details class="it" data-s="${esc(s)}" data-f="${kinds(x).join(' ')}" data-id="${esc(x.id)}"><summary><div class="av">${ic('phone')}</div><div class="grow"><div class="nm">${esc(phoneName(x))} <span class="mute" style="font-weight:400">${sid(x.id)}</span></div>
+        <div class="sub">${c ? coLink(c) + ' · ' : ''}${fmtN(x.total)} sheets · ${x.last ? 'used ' + ago(x.last) : 'not used yet'}</div></div>${proChip(x.id)}</summary>
         <div class="body">
-          <div class="mute" style="margin-top:10px">${esc([x.model, x.os, x.mem ? x.mem + ' GB' : '', x.v ? 'app ' + x.v : ''].filter(Boolean).join(' · ') || 'No details yet')}${a ? '<br>🔐 Signed in: <b>' + esc(a.email) + '</b>' : ''}${x.coaching ? '<br>Coaching name typed in the app: ' + esc(x.coaching) : ''}${l && l.moves ? `<br>Pro moved ${l.moves}×` : ''}</div>
+          <div class="mute" style="margin-top:10px">${esc([x.model, x.os, x.mem ? x.mem + ' GB' : '', x.v ? 'app ' + x.v : ''].filter(Boolean).join(' · ') || 'No details yet')}${a ? '<br>Signed in: <b>' + acLink(a.email) + '</b>' : ''}${x.wa ? `<br>WhatsApp: <a href="https://wa.me/${esc(x.wa)}" target="_blank" rel="noopener">+${esc(x.wa)}</a>` : ''}${x.coaching ? '<br>Coaching name typed in the app: ' + esc(x.coaching) : ''}${l && l.moves ? `<br>Pro moved ${l.moves}×` : ''}</div>
+          ${(() => { const twins = ph.filter(y => y.id !== x.id && ((x.wa && y.wa === x.wa) || (a && acctOf(y.id) === a) || (x.model && y.model === x.model && x.coaching && normC(y.coaching) === normC(x.coaching))));
+            return `<p class="mute" style="margin:10px 0 0">${x.v ? `Numbers last sent by this phone <b>${ago(x.last)}</b>. A phone sends them after its first sheets of a day, and otherwise about once a day.` : '<b>This phone has not sent its numbers yet.</b> It sends them after it checks sheets with the internet on.'}${x.perf && !x.perf.ok && !x.perf.fail && x.total ? ' (Sheets read / failed are counted from app version 16 Dec onwards.)' : ''}</p>`
+              + (twins.length ? `<div class="alert w" style="margin-top:8px">Maybe the same phone with another app ID (opened in a browser tab and in the installed app, or reinstalled): ${twins.map(y => phLink(y.id) + ` · ${fmtN(y.total || 0)} sheets`).join(', ')}. Its sheets are counted there.</div>` : ''); })()}
+          ${x.perf ? `<div class="tiles" style="margin-top:10px">${[[fmtN(x.tests || 0), 'tests'], [fmtN(x.perf.ok), 'sheets read'], [fmtN(x.perf.fail) + (x.perf.ok + x.perf.fail ? ` <small style="font-size:13px;color:var(--mute)">(${Math.round(100 * x.perf.fail / (x.perf.ok + x.perf.fail))}%)</small>` : ''), 'sheets failed'], [x.perf.avg ? (x.perf.avg / 1000).toFixed(1) + ' s' : '-', 'average per sheet']].map(([v, l]) => `<div class="tile"><b>${v}</b><span>${l}</span></div>`).join('')}</div>` : ''}
+          ${((D.dsg && D.dsg.own) || {})[x.id] ? `<div class="sec">OMR designs saved on this phone</div><div class="row">${D.dsg.own[x.id].map(d => `<span class="chip">${esc(d.name)} · ${lay(d.blocks)} · ${d.opts} opt</span>`).join('')}</div><p class="mute" style="margin:4px 0 0">To give them to a coaching: put this phone in the coaching (its designs go there by themselves).</p>` : ''}
+          <div class="sec">Payments</div>${(() => { const P = paysOf(x.id); return P.length ? `<div class="list">${P.map(p => `<div class="li"><div class="grow">${planName(p.plan)}${p.coupon ? ` <span class="mute">${esc(p.coupon)}</span>` : ''}<div class="mute">${dt(p.at)} · ${esc(p.payment)}</div></div><b>${rs(p.amt / 100)}</b></div>`).join('')}</div><p class="mute" style="margin:6px 0 0">${rs(P.reduce((a, p) => a + p.amt, 0) / 100)} in all</p>` : '<p class="mute" style="margin:0">No payment from this phone.</p>'; })()}
+          <div class="sec">Refer & earn</div>${refBody(x.id)}
           <div class="sec">Name</div><div class="row"><input class="nick grow" value="${esc(x.nick || '')}" placeholder="${esc(phoneName(x))}"><button class="btn s" data-nick="1">Save</button></div>
           <div class="sec">Coaching</div><div class="row"><select class="pco grow"><option value="">— none —</option>${copts.replace(`value="${esc(c && c.id)}"`, `value="${esc(c && c.id)}" selected`)}</select></div>
-          <div class="sec">Pro</div><div class="row">${!l || l.kind !== 'vk' ? '<button class="btn s" data-g="vk">Free (VK)</button>' : ''}<button class="btn s" data-g="d31">+31 days</button><button class="btn s" data-g="d366">+1 year</button>${l && (l.active || l.kind === 'vk') ? '<button class="btn s r" data-g="none">Stop Pro</button>' : ''}</div>
+          <div class="sec">Pro</div><div class="row">${!l || l.kind !== 'vk' ? '<button class="btn s" data-g="vk">Free (VK)</button>' : ''}<button class="btn s" data-g="d31">+31 days</button><button class="btn s" data-g="d183">+6 months</button><button class="btn s" data-g="d366">+1 year</button>${l && l.kind === 'paid' ? remind(l) : ''}${l && (l.active || l.kind === 'vk') ? '<button class="btn s r" data-g="none">Stop Pro</button>' : ''}</div>
           ${l && l.active ? `<div class="row" style="margin-top:8px"><select class="mv grow"><option value="">Move Pro to another phone…</option>${opts}</select></div>` : ''}
-          <div class="sec">Block</div><div class="row"><button class="btn s ${isB ? '' : 'r'}" data-blk="${isB ? 0 : 1}">${isB ? '✅ Unblock this phone' : '⛔ Block this phone'}</button><span class="mute">${isB ? 'The app shows a blocked screen.' : 'Stops the app on this phone.'}</span></div>
+          <div class="sec">Block</div><div class="row"><button class="btn s ${isB ? '' : 'r'}" data-blk="${isB ? 0 : 1}" style="display:inline-flex;align-items:center;gap:6px">${isB ? ic('check','s') + ' Unblock this phone' : ic('ban','s') + ' Block this phone'}</button><span class="mute">${isB ? 'The app shows a blocked screen.' : 'Stops the app on this phone.'}</span></div>
         </div></details>`; }).join('') || '<p class="empty">No phones yet.</p>'}`;
   },
   money() {
     const P = pays(), months = [...new Set(P.map(p => ist(p.at).slice(0, 7)))].sort().reverse(), now = Date.now();
     const sel = VIEWS._pm || '', rows = P.filter(p => !sel || ist(p.at).startsWith(sel)), total = rows.reduce((a, p) => a + p.amt, 0) / 100;
-    return `<h2 class="t">Money</h2>
-      <div class="card"><div class="row"><h3 style="margin:0" class="grow">Payments · ${rs(total)}</h3><select id="pm"><option value="">All months</option>${months.map(m => `<option ${m === sel ? 'selected' : ''}>${m}</option>`).join('')}</select><button class="btn s" id="csv">⬇ CSV</button></div>
-      ${D.pro && !D.pro.hook ? '<p class="mute">Webhook not set (optional).</p>' : ''}
-      <div class="list" style="margin-top:10px">${rows.map(p => `<div class="li"><div class="grow"><b>${esc(p.name || 'Coaching')}</b> <span class="mute">· ${p.plan === 'y' ? '12 months' : '1 month'}${p.coupon ? ' · ' + esc(p.coupon) : ''}</span><div class="mute">${dt(p.at)} · phone ${sid(p.pid)} · ${esc(p.payment)}</div></div><b>${rs(p.amt / 100)}</b></div>`).join('') || '<p class="mute">No payments yet.</p>'}</div></div>
+    const by = ['m', 'h', 'y'].map(k => [planName(k), rows.filter(p => (PLAN[p.plan] ? p.plan : 'm') === k)]);
+    return `<h2 class="t">Payments & coupons</h2>
+      <div class="kp" style="margin-bottom:14px"><div class="kpi"><div class="l">${sel || 'All time'}</div><b>${rs(total)}</b><small>${rows.length} payment${rows.length === 1 ? '' : 's'}</small></div>${by.map(([l, r]) => `<div class="kpi"><div class="l">${l}</div><b>${fmtN(r.length)}</b><small>${rs(r.reduce((a, p) => a + p.amt, 0) / 100)}</small></div>`).join('')}</div>
+      <div class="card"><div class="row"><h3 style="margin:0" class="grow">Payments · ${rs(total)}</h3><select id="pm"><option value="">All months</option>${months.map(m => `<option ${m === sel ? 'selected' : ''}>${m}</option>`).join('')}</select><button class="btn s lead" id="csv">${ic('download','s')} CSV</button></div>
+      
+      ${rows.length ? payTable(rows) : '<p class="mute">No payments yet.</p>'}</div>
       <div class="card"><h3>Coupons</h3>
       <div class="list">${coupons().map(c => `<div class="li"><div class="grow"><b>${esc(c.code)}</b> · ${c.pct}% off<div class="mute">used ${c.used || 0}${c.max ? ' of ' + c.max : ''} · ${c.until ? 'till ' + dt(c.until) + (c.until < now ? ' (expired)' : '') : 'no end'}</div></div><button class="btn s r" data-del="${esc(c.code)}">Delete</button></div>`).join('') || '<p class="mute" style="margin:0">No coupons yet.</p>'}</div>
       <div class="sec">New coupon</div>
-      <div class="row"><input id="cc" placeholder="CODE" style="text-transform:uppercase;width:120px"><input id="cp" type="number" min="1" max="99" value="10" style="width:76px"><span class="mute">% off</span><input id="cm" type="number" min="0" placeholder="Max uses" style="width:110px"><input id="cu" type="date" title="Valid till"><button class="btn p" id="csave">Save</button></div></div>`;
+      <div class="row"><input id="cc" placeholder="CODE" style="text-transform:uppercase;width:120px"><input id="cp" type="number" min="1" max="99" value="10" style="width:76px"><span class="mute">% off</span><input id="cm" type="number" min="0" placeholder="Max uses" style="width:110px"><input id="cu" type="date" title="Valid till"><button class="btn p" id="csave">Save</button></div></div>
+      <div class="card"><div class="row"><div class="grow"><b>Refer & earn</b><div class="mute">Who brought whom, who bought, rewards to use</div></div><button class="btn s" data-nav="refer">Open</button></div></div>`;
   },
-  more() {
-    const it = [['library', '📚', 'Design library', 'Designs to give to coachings or phones'], ['accounts', '🔐', 'Google sign-ins', 'Who signed in, on which phones'], ['ads', '🎬', 'Free sheets by ad', 'Rewarded ad for phones without Pro'], ['server', '🗄', 'Server & names', 'Storage, daily writes, Gemini keys'], ['reports', '🩺', 'Problem reports', 'Failed sheets and photos sent'], ['settings', '⚙', 'Settings', 'Counts, links, password']];
-    return `<h2 class="t">More</h2><div class="menu">${it.map(([k, i, b, s]) => `<button data-sub="${k}"><i>${i}</i><div><b>${b}</b><span>${s}</span></div></button>`).join('')}</div>`;
-  },
-  'more/library'() {
+  library() {
     const lib = (D.dsg && D.dsg.lib) || [], given = (D.dsg && D.dsg.given) || {}, ph = allPhones();
-    const popts = ph.map(x => `<option value="p:${esc(x.id)}">📱 ${esc(phoneName(x))} · ${sid(x.id)}</option>`).join(''), copts = D.coaches.map(c => `<option value="c:${esc(c.id)}">🏫 ${esc(c.name)}</option>`).join('');
-    return `${back()}<h2 class="t">Design library</h2>
-      <div class="card"><h3>＋ Add a design</h3><p class="mute" style="margin-top:0">A photo of the coaching's OMR (a blank sheet is fine), or type the questions in each block in reading order.</p>
-        <div class="row"><label class="btn p" style="cursor:pointer">📷 Read a photo<input type="file" id="dph" accept="image/*" hidden></label><select id="dop"><option value="4">4 options</option><option value="5">5 options</option></select><input id="dlay" placeholder="10+10+10+10+10" style="width:160px"></div>
+    const popts = ph.map(x => `<option value="p:${esc(x.id)}">${esc(phoneName(x))} · ${sid(x.id)}</option>`).join(''), copts = D.coaches.map(c => `<option value="c:${esc(c.id)}">${esc(c.name)}</option>`).join('');
+    return `<h2 class="t">Design library</h2>
+      <div class="card"><h3 class="lead">${ic('plus','s')} Add a design</h3><p class="mute" style="margin-top:0">A photo of the coaching's OMR (a blank sheet is fine), or type the questions in each block in reading order.</p>
+        <div class="row"><label class="btn p lead" style="cursor:pointer">${ic('camera','s')} Read a photo<input type="file" id="dph" accept="image/*" hidden></label><select id="dop"><option value="4">4 options</option><option value="5">5 options</option></select><input id="dlay" placeholder="10+10+10+10+10" style="width:160px"></div>
         <p class="mute" id="dmsg"></p><canvas id="dcv" class="dc"></canvas>
         <div class="row" style="margin-top:8px"><input id="dname" class="grow" placeholder="Name, e.g. Sharma 100Q"><button class="btn p" id="dadd">Save to library</button></div></div>
-      ${lib.map((d, i) => `<div class="card" data-i="${i}"><div class="row"><div class="grow"><b>${esc(d.name)}</b><div class="mute">${lay(d.blocks)} = ${tot(d.blocks)} Q · ${d.opts} options</div></div><button class="btn s r" data-dl="${i}">Delete</button></div>
-        <div class="row" style="margin-top:8px"><select class="give grow"><option value="">Give to a coaching or phone…</option>${copts ? `<optgroup label="Coachings">${copts}</optgroup>` : ''}<optgroup label="Phones">${popts}</optgroup></select></div></div>`).join('') || '<p class="empty">No designs in the library yet.</p>'}
-      ${Object.keys(given).length ? `<div class="card"><h3>Given to single phones</h3><div class="list">${Object.entries(given).map(([id, list]) => { const x = ph.find(p => p.id === id) || { id }; return `<div class="li" data-id="${esc(id)}"><div class="grow"><b>${esc(phoneName(x))}</b> <span class="mute">${sid(id)}</span><div class="row" style="margin-top:4px">${list.map((d, i) => `<span class="chip paid">${esc(d.name)} (${lay(d.blocks)}) <a data-ug="${i}" title="Remove">✕</a></span>`).join('')}</div></div></div>`; }).join('')}</div></div>` : ''}`;
+      ${lib.length ? searchBox('Search design, blocks or coaching') : ''}
+      ${lib.map((d, i) => { const has = D.coaches.filter(c => (c.designs || []).some(y => y.opts === d.opts && lay(y.blocks) === lay(d.blocks)));
+        return `<div class="card" data-i="${i}" data-s="${esc((d.name + ' ' + lay(d.blocks) + ' ' + has.map(c => c.name).join(' ')).toLowerCase())}"><div class="row"><div class="grow"><b>${esc(d.name)}</b><div class="mute">${lay(d.blocks)} = ${tot(d.blocks)} Q · ${d.opts} options</div></div><button class="btn s r" data-dl="${i}">Delete</button></div>
+        <div class="sec">Belongs to</div><div class="row">${has.map(c => `<span class="chip paid">${ic('school', 's')} ${coLink(c)} <a data-lcr="${esc(c.id)}" title="Take out of this coaching">${ic('x', 's')}</a></span>`).join('') || '<span class="mute">No coaching yet.</span>'}</div>
+        <div class="row" style="margin-top:8px"><div class="gv grow"><button class="btn gvb" type="button">${ic('search', 's')} Add to a coaching or phone</button><div class="gvp" hidden><input type="search" class="gvq" autocomplete="off" placeholder="Search coaching, phone name, ID, WhatsApp" aria-label="Search coaching or phone"><div class="gvl"></div></div></div><select class="give" hidden aria-hidden="true"><option value=""></option>${copts ? `<optgroup label="Coachings">${D.coaches.filter(c => !has.includes(c)).map(c => `<option value="c:${esc(c.id)}">${esc(c.name)}</option>`).join('')}</optgroup>` : ''}<optgroup label="Single phones">${popts}</optgroup></select></div></div>`; }).join('') || '<p class="empty">No designs in the library yet. Add one above, or from the app on your phone: Settings → OMR designs → Send all to library.</p>'}
+      ${Object.keys(given).length ? `<div class="card"><h3>Given to single phones</h3><div class="list">${Object.entries(given).map(([id, list]) => { const x = ph.find(p => p.id === id) || { id }; return `<div class="li" data-id="${esc(id)}"><div class="grow"><b>${phLink(id)}</b><div class="row" style="margin-top:4px">${list.map((d, i) => `<span class="chip paid">${esc(d.name)} (${lay(d.blocks)}) <a data-ug="${i}" title="Remove">${ic('x','s')}</a></span>`).join('')}</div></div></div>`; }).join('')}</div></div>` : ''}`;
   },
-  'more/accounts'() {
-    return `${back()}<h2 class="t">Google sign-ins (${D.accts.length})</h2>
+  accounts() {
+    return `<h2 class="t">Google sign-ins (${D.accts.length})</h2>
       ${D.pro && D.pro.login === false ? '<div class="alert w">Sign-in is off until you add the secret GOOGLE_CLIENT_SECRET in Cloudflare.</div>' : ''}
       ${D.accts.length ? searchBox('Search Gmail or name') : ''}
-      ${D.accts.sort((a, b) => (b.last || 0) - (a.last || 0)).map(a => { const c = D.coaches.find(x => x.id === a.cid); return `<div class="card" data-s="${esc((a.email + ' ' + a.name + ' ' + (c ? c.name : '')).toLowerCase())}"><div class="row"><div class="av">${esc((a.name || a.email).slice(0, 1).toUpperCase())}</div><div class="grow"><b>${esc(a.name || a.email)}</b><div class="mute">${esc(a.email)}</div></div>${a.lic ? proChip(a.lic) : ''}</div>
-        <div class="mute" style="margin-top:8px">${c ? '🏫 ' + esc(c.name) + ' · ' : ''}${a.pids.length} phone${a.pids.length === 1 ? '' : 's'} (${a.pids.map(sid).join(', ')}) · last sign-in ${ago(a.last)} · Drive backup ${a.drive ? 'allowed' : 'not allowed'}</div></div>`; }).join('') || '<p class="empty">Nobody has signed in yet. Sign-in is optional in the app (⚙ Settings).</p>'}`;
+      ${D.accts.sort((a, b) => (b.last || 0) - (a.last || 0)).map(a => { const c = D.coaches.find(x => x.id === a.cid) || (a.pids || []).map(coachOf).find(Boolean), bp = acctPid(a); return `<div class="card" data-em="${esc(a.email)}" data-s="${esc((a.email + ' ' + a.name + ' ' + (c ? c.name : '') + ' ' + (a.pids || []).map(p => sid(p) + ' ' + phoneName(byPid(p))).join(' ')).toLowerCase())}"><div class="row"><div class="av">${esc((a.name || a.email).slice(0, 1).toUpperCase())}</div><div class="grow"><b>${esc(a.name || a.email)}</b><div class="mute">${esc(a.email)}</div></div>${bp ? proChip(bp) : '<span class="chip">No Pro</span>'}</div>
+        <div class="mute" style="margin-top:8px">${c ? 'Coaching: ' + coLink(c) + ' · ' : ''}last sign-in ${ago(a.last)} · Drive backup ${a.drive ? 'allowed' : 'not allowed'}</div>
+        <div class="list" style="margin-top:8px">${(a.pids || []).map(p => `<div class="li"><div class="grow">${phLink(p)}<div class="mute">${fmtN(byPid(p).total || 0)} sheets${byPid(p).last ? ' · used ' + ago(byPid(p).last) : ''}</div></div>${proChip(p)}</div>`).join('') || '<span class="mute">No phone signed in now.</span>'}</div></div>`; }).join('') || '<p class="empty">Nobody has signed in yet. Sign-in is optional in the app (Settings).</p>'}`;
   },
-  'more/ads'() {
+  ads() {
     const a = (D.pro && D.pro.ads) || {};
-    return `${back()}<h2 class="t">Free sheets by ad</h2>
+    return `<h2 class="t">Free sheets by ad</h2>
       <div class="card"><p class="mute" style="margin-top:0">For phones <b>without Pro</b>: they tap "Watch a short ad", your Adsterra <b>Smartlink</b> opens in a new tab, and after the seconds below they get free sheets. Pro and Vidya Kunj phones never see ads. Leave the link empty to turn ads off (then phones without Pro must buy Pro).</p>
         <label class="mute">Adsterra Smartlink</label><input id="adl" class="in" placeholder="https://…" value="${esc(a.link || '')}">
         <div class="row" style="margin-top:10px"><label class="mute">Sheets per ad <input id="adp" type="number" min="1" max="100" value="${a.per || 5}" style="width:80px"></label>
         <label class="mute">Seconds <input id="ads" type="number" min="10" max="120" value="${a.sec || 30}" style="width:80px"></label>
         <label class="mute">Free sheets a day without an ad <input id="adf" type="number" min="0" max="500" value="${a.free || 0}" style="width:80px"></label></div>
-        <div class="row" style="margin-top:12px"><button class="btn p" id="adsave">Save</button><span class="mute">${a.link ? '✅ Ads are on' : 'Ads are off'}</span></div></div>
+        <div class="row" style="margin-top:12px"><button class="btn p" id="adsave">Save</button><span class="mute">${a.link ? 'Ads are on' : 'Ads are off'}</span></div></div>
       <div class="alert w">In the Adsterra dashboard, ask for mainstream ads only (no adult or gambling), so a coaching never sees such an ad in a demo.</div>`;
   },
-  'more/server'() {
-    const m = D.met; if (!m) return back() + '<div class="alert b">Server details could not be loaded. Update the omr-share Worker.</div>';
-    const mb = b => (b / 1048576).toFixed(b < 10485760 ? 1 : 0) + ' MB', pc = Math.min(100, m.storage / m.limit * 100), today = m.days[0];
-    const sum7 = (a, f) => m.days.reduce((s, d) => s + a.days[d][f], 0);
-    const phones = D.u.phones.filter(x => Date.now() - x.last < 2 * 864e5).length, est = Math.round(phones * 2.5 + m.linksToday + 10);
-    return `${back()}<h2 class="t">Server & names</h2>
-      <div class="card"><h3>🗄 Storage</h3><div class="row"><b style="font-size:22px">${mb(m.storage)}</b><span class="mute">of 1 GB (${pc.toFixed(pc < 1 ? 1 : 0)}%)</span></div>
-      <div class="meter"><div style="width:${Math.max(1, pc)}%;background:${pc > 80 ? 'var(--bad)' : pc > 60 ? 'var(--warn)' : 'var(--ok)'}"></div></div>
-      <p class="mute">Excel links delete themselves after 180 days, photos after 30, reports after 90.</p></div>
-      <div class="card"><h3>✍️ Server writes per day (free plan: 1,000)</h3><div class="row"><b style="font-size:22px">~${fmtN(est)}</b><span class="mute">estimated today (${phones} active phones, ${fmtN(m.linksToday)} Excel links)</span></div>
-      <div class="meter"><div style="width:${Math.min(100, est / 10)}%;background:${est > 800 ? 'var(--bad)' : est > 600 ? 'var(--warn)' : 'var(--ok)'}"></div></div>
-      <p class="mute">${est > 600 ? '<b>Getting close.</b> Take Cloudflare Workers Paid ($5 a month) so links and payments never stop.' : 'Plenty left. With about 15–20 coachings on Pro, take Cloudflare Workers Paid ($5 a month).'}</p></div>
+  server() {
+    const m = D.met; if (!m) return '<div class="alert b">Server details could not be loaded. Update the omr-share Worker.</div>';
+    const mb = mbs, today = m.days[0], sum7 = (a, f) => m.days.reduce((s, d) => s + a.days[d][f], 0), wd = m.writes ? Object.keys(m.writes).sort() : [];
+    return `<h2 class="t">Limits & server</h2>
+      <div class="g2" style="margin-top:0"><div class="card"><h3 class="lead">${ic('db', 's')} Free limits (Cloudflare)</h3>${limits()}</div>
+      <div class="card"><h3>Writes a day, last 7 days</h3>${wd.length ? `<div class="scroll"><table><tr><th>Day</th><th class="n">Writes (about)</th><th class="n">Used</th></tr>${wd.reverse().map(d => `<tr><td>${dt(Date.parse(d))}</td><td class="n">${fmtN(m.writes[d])}</td><td class="n">${Math.round(m.writes[d] / m.writesPerDay * 100)}%</td></tr>`).join('')}</table></div><p class="mute">Counted by sampling, so it is close, not exact. When most days pass 70%, take Cloudflare Workers Paid ($5 a month) and set the Worker variable WRITE_LIMIT to 30000.</p>` : '<p class="mute">Update the omr-share Worker to see this.</p>'}</div></div>
       <div class="tiles" style="margin-top:12px">${[[fmtN(m.links), 'Excel links (' + mb(m.linkBytes) + ')'], [fmtN(m.linksToday), 'Excel links today'], [fmtN(m.photos), 'photos sent to you'], [fmtN(m.keys), 'Gemini keys']].map(([v, l]) => `<div class="tile"><b>${v}</b><span>${l}</span></div>`).join('')}</div>
-      <div class="card"><h3>🔤 Name reading with your Gemini keys</h3>
+      <div class="card"><h3 class="lead">${ic('key','s')} Name reading with your Gemini keys</h3>
       ${!m.keys ? '<div class="alert w">No keys yet. Cloudflare → omr-share → Settings → Variables and Secrets → Secret <b>GEMINI_KEYS</b> = key1,key2,key3</div>' :
       `<div class="scroll"><table><tr><th>Key</th><th>Today</th><th>Limit</th><th>Errors</th><th>7 days</th></tr>
-      ${m.ai.map(a => `<tr><td>Key ${a.key} …${esc(a.ends)}</td><td>${fmtN(a.days[today].ok)}</td><td>${a.days[today].limit ? '⏸ hit' : '-'}</td><td>${a.days[today].bad ? '✗ ' + a.days[today].bad : '-'}</td><td><b>${fmtN(sum7(a, 'ok'))}</b></td></tr>`).join('')}</table></div>
+      ${m.ai.map(a => `<tr><td>Key ${a.key} …${esc(a.ends)}</td><td>${fmtN(a.days[today].ok)}</td><td>${a.days[today].limit ? 'hit' : '-'}</td><td>${a.days[today].bad ? '' + a.days[today].bad : '-'}</td><td><b>${fmtN(sum7(a, 'ok'))}</b></td></tr>`).join('')}</table></div>
       <p class="mute">One request reads up to 8 names. ${m.aiNone[today] ? `<b style="color:var(--bad)">${fmtN(m.aiNone[today])}</b> request(s) today found every key used up.` : 'No request was turned away today.'}</p>`}</div>`;
   },
-  'more/reports'() {
-    return `${back()}<div class="row"><h2 class="t grow">Problem reports</h2><a class="btn s" target="_blank" rel="noopener" href="${API}/stats?k=${encodeURIComponent(PW)}">Open ↗</a></div>
-      <iframe src="${API}/stats?k=${encodeURIComponent(PW)}" title="Problem reports"></iframe>`;
+  reports() {
+    setTimeout(async () => { try { const u = API + '/stats?t=' + encodeURIComponent((await post('/admin/view', {})).ticket); if ($('#repFrame')) { $('#repFrame').src = u; $('#repOpen').href = u; } } catch (e) { toast('Could not open the report'); } }, 0);
+    return `<div class="row"><h2 class="t grow">Problem reports</h2><a class="btn s" target="_blank" rel="noopener" href="#" id="repOpen">Open ${ic('ext','s')}</a></div>
+      <iframe id="repFrame" title="Problem reports"></iframe><p class="mute">This report closes by itself after 30 minutes. Open the tab again for a new one.</p>`;
   },
-  'more/settings'() {
-    return `${back()}<h2 class="t">Settings</h2><div class="card"><h3>Sheets checked before records began</h3><p class="mute" style="margin-top:0">Added to the all-time total.</p>
+  settings() {
+    const b = D.pro && D.pro.lastbk;
+    return `<h2 class="t">Settings</h2>
+      <div class="card"><h3 class="lead">${ic('db', 's')} Server backup</h3>
+      <p class="mute" style="margin-top:0">Pro licences, payments, coupons, coachings, Google sign-ins, referrals, designs and phones. (Student Excel links and photos are not in it.)</p>
+      <p>${b ? `Last automatic backup to your Drive: <b>${new Date(b.at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</b> · ${fmtN(b.count)} items${b.partial ? ' (partial)' : ''}${b.ok ? '' : ' · <b style="color:var(--bad)">not saved in Drive</b>'}` : '<b style="color:var(--warn)">No automatic backup yet.</b> In Cloudflare → omr-share → Settings → Triggers → Cron Triggers, add <b>30 21 * * *</b> (every day 3:00 am).'}</p>
+      <div class="row"><button class="btn p lead" id="bkDl">${ic('download', 's')} Download backup</button>${D.pro && D.pro.drive ? '<button class="btn" id="bkDrive">Save to my Drive now</button>' : ''}<label class="btn" style="cursor:pointer">Restore from a file<input type="file" id="bkIn" accept=".json,application/json" hidden></label></div>
+      <p class="mute">Restore only puts back what is missing now; nothing is overwritten.</p></div>
+      <div class="card"><h3>Sheets checked before records began</h3><p class="mute" style="margin-top:0">Added to the all-time total.</p>
       <div class="row"><input id="adj" type="number" min="0" value="${D.u.adj || 0}" style="width:140px"><button class="btn p" id="adjs">Save</button></div></div>
       <div class="card"><h3>Links</h3><p><a href="./" target="_blank">Open the app</a> · <a href="policy.html" target="_blank">Policy page</a></p>
-      <p class="mute">The password is the ADMIN_KEY secret of the omr-share Worker. To change it, edit that secret in Cloudflare and open this page again.</p></div>`;
+      </div>
+      <div class="card"><h3 class="lead">${ic('lock', 's')} Admin password</h3><p class="mute" style="margin-top:0">This device stays signed in for 7 days. 5 wrong passwords stop a connection for 15 minutes. To change the password, edit the secret ADMIN_KEY of omr-share in Cloudflare: every device is then signed out.</p>
+      <button class="btn r" id="outAll">Sign out on every device</button></div>`;
   }
 };
-const back = () => `<button class="back" data-nav="more">‹ More</button>`;
 
+function payTable(rows) { return `<div class="scroll"><table class="pt" style="margin-top:8px"><tr><th>Date</th><th>Coaching</th><th>Plan</th><th class="n">Amount</th></tr>${rows.map(p => `<tr><td style="white-space:nowrap">${dt(p.at)}</td><td><b>${phLink(p.pid, esc(p.name || 'Coaching'))}</b><span class="mute">${sid(p.pid)} · ${esc(p.payment)}</span></td><td>${planName(p.plan)}${p.coupon ? `<span class="mute">${esc(p.coupon)}</span>` : ''}</td><td class="n"><b>${rs(p.amt / 100)}</b></td></tr>`).join('')}</table></div>`; }
+// ---------- QR code of a short link (byte mode, level L, versions 1–5 = up to 106 letters), drawn on the phone ----------
+function qrSvg(text) {
+  const by = [...new TextEncoder().encode(text)], v = [17, 32, 53, 78, 106].findIndex(c => by.length <= c) + 1; if (!v) return '';
+  const nD = [19, 34, 55, 80, 108][v - 1], nE = [7, 10, 15, 20, 26][v - 1], n = 17 + 4 * v, bits = [], put = (x, l) => { for (let i = l - 1; i >= 0; i--) bits.push(x >> i & 1); };
+  put(4, 4); put(by.length, 8); by.forEach(b => put(b, 8)); put(0, Math.min(4, nD * 8 - bits.length)); while (bits.length % 8) bits.push(0); for (let p = 236; bits.length < nD * 8; p ^= 236 ^ 17) put(p, 8);
+  const D = []; for (let i = 0; i < bits.length; i += 8) D.push(parseInt(bits.slice(i, i + 8).join(''), 2));
+  const mul = (a, b) => { let r = 0; for (let i = 7; i >= 0; i--) { r = r << 1 ^ (r >> 7) * 285; if (b >> i & 1) r ^= a; } return r; };          // error correction (Reed–Solomon)
+  const g = Array(nE).fill(0); g[nE - 1] = 1; for (let i = 0, x = 1; i < nE; i++, x = mul(x, 2)) for (let j = 0; j < nE; j++) { g[j] = mul(g[j], x); if (j + 1 < nE) g[j] ^= g[j + 1]; }
+  const E = Array(nE).fill(0); for (const d of D) { const f = d ^ E.shift(); E.push(0); g.forEach((c, i) => { E[i] ^= mul(c, f); }); }
+  const M = Array.from({ length: n }, () => Array(n).fill(0)), F = M.map(r => r.slice()), set = (y, x, b) => { if (y >= 0 && x >= 0 && y < n && x < n) { M[y][x] = +b; F[y][x] = 1; } };
+  for (let i = 0; i < n; i++) { set(6, i, i % 2 === 0); set(i, 6, i % 2 === 0); }
+  for (const [cy, cx] of [[3, 3], [3, n - 4], [n - 4, 3]]) for (let y = -4; y <= 4; y++) for (let x = -4; x <= 4; x++) { const d = Math.max(Math.abs(y), Math.abs(x)); set(cy + y, cx + x, d !== 2 && d !== 4); }
+  if (v > 1) for (let y = -2; y <= 2; y++) for (let x = -2; x <= 2; x++) set(n - 7 + y, n - 7 + x, Math.max(Math.abs(y), Math.abs(x)) !== 1);
+  const fmt = m => { const d = 8 | m; let r = d; for (let i = 0; i < 10; i++) r = r << 1 ^ (r >> 9) * 0x537; const b = (d << 10 | r) ^ 0x5412, k = i => b >> i & 1; for (let i = 0; i < 6; i++) set(i, 8, k(i)); set(7, 8, k(6)); set(8, 8, k(7)); set(8, 7, k(8)); for (let i = 9; i < 15; i++) set(8, 14 - i, k(i)); for (let i = 0; i < 8; i++) set(8, n - 1 - i, k(i)); for (let i = 8; i < 15; i++) set(n - 15 + i, 8, k(i)); set(n - 8, 8, 1); };
+  fmt(0); let i = 0; const all = [...D, ...E];
+  for (let r = n - 1; r >= 1; r -= 2) { if (r === 6) r = 5; for (let q = 0; q < n; q++) for (let j = 0; j < 2; j++) { const x = r - j, y = (r + 1 & 2) === 0 ? n - 1 - q : q; if (!F[y][x] && i < all.length * 8) { M[y][x] = all[i >> 3] >> 7 - (i & 7) & 1; i++; } } }
+  const MK = [(y, x) => (x + y) % 2, y => y % 2, (y, x) => x % 3, (y, x) => (x + y) % 3, (y, x) => ((x / 3 | 0) + (y / 2 | 0)) % 2, (y, x) => x * y % 2 + x * y % 3, (y, x) => (x * y % 2 + x * y % 3) % 2, (y, x) => ((x + y) % 2 + x * y % 3) % 2];
+  const flip = m => { for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (!F[y][x] && !MK[m](y, x)) M[y][x] ^= 1; };
+  const bad = () => { let s = 0; for (let y = 0; y < n; y++) for (const at of [x => M[y][x], x => M[x][y]]) for (let x = 0, run = 0; x < n; x++) { run = x && at(x) === at(x - 1) ? run + 1 : 1; s += run === 5 ? 3 : run > 5 ? 1 : 0; } for (let y = 1; y < n; y++) for (let x = 1; x < n; x++) if (M[y][x] === M[y - 1][x] && M[y][x] === M[y][x - 1] && M[y][x] === M[y - 1][x - 1]) s += 3; return s; };
+  let best = 0, bs = 1e9; for (let m = 0; m < 8; m++) { fmt(m); flip(m); const s = bad(); if (s < bs) { bs = s; best = m; } flip(m); } fmt(best); flip(best);
+  let p = ''; M.forEach((r, y) => r.forEach((b, x) => { if (b) p += `M${x + 4} ${y + 4}h1v1h-1z`; }));
+  return `<svg viewBox="0 0 ${n + 8} ${n + 8}" role="img" aria-label="QR code of your link" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="${p}" fill="#000"/></svg>`;
+}
+// ---------- a new coaching on one page: name, photo of the sheet, free days -> one QR for the teachers' phones ----------
+const APP_URL = 'https://omr-checker-bzj.pages.dev/'; let SU = { cid: '', name: '', blocks: '', opts: 4, dname: '', days: 7, max: 3, mine: true, msg: '', out: null };
+const suNew = o => Object.assign({ cid: '', name: '', blocks: '', opts: 4, dname: '', days: 7, max: 3, mine: true, msg: '', out: null }, o);
+VIEWS.setup = () => {
+  if (SU.out) return suDone(); const c = D.coaches.find(x => x.id === SU.cid), pick = (k, l) => `<div class="pick" data-pick="${k}">${l.map(([v, t]) => `<button type="button" data-v="${v}" class="${SU[k] === v ? 'on' : ''}">${t}</button>`).join('')}</div>`;
+  return `<h2 class="t">New coaching setup</h2>
+  <div class="card stp"><i>1</i><div><h3>Coaching name</h3>${c ? `<div class="row"><b class="grow">${esc(c.name)}</b><button class="btn s" id="suOther">Another coaching</button></div>` : `<input id="suName" style="width:100%" autocomplete="off" maxlength="60" placeholder="Sharma Classes" value="${esc(SU.name)}"><div id="suSame"></div>`}</div></div>
+  <div class="card stp"><i>2</i><div><h3>Their OMR sheet</h3>${c && (c.designs || []).length ? `<p class="mute" style="margin:0 0 8px">Saved already: <b>${c.designs.map(d => esc(d.name)).join(', ')}</b>. Take a photo only for a new design.</p>` : '<p class="mute" style="margin:0 0 8px">A blank sheet is best.</p>'}
+    ${pick('opts', [[4, '4 options (A–D)'], [5, '5 options (A–E)']])}
+    <div class="row" style="margin-top:8px"><label class="btn p lead" style="cursor:pointer;flex:1;justify-content:center">${ic('camera', 's')} Take photo<input type="file" class="suPh" accept="image/*" capture="environment" hidden></label><label class="btn lead" style="cursor:pointer;flex:1;justify-content:center">Gallery<input type="file" class="suPh" accept="image/*" hidden></label></div>
+    <p class="mute" id="suMsg" style="margin:8px 0 0">${SU.msg}</p><canvas id="suCv" class="dc"></canvas>
+    <input id="suBl" style="width:100%;margin-top:8px" autocomplete="off" inputmode="tel" placeholder="Questions in each block: 25+25+25+25" value="${esc(SU.blocks)}">
+    <label class="row" style="margin-top:10px;cursor:pointer;flex-wrap:nowrap"><input type="checkbox" id="suMine" ${SU.mine ? 'checked' : ''} style="width:20px;height:20px;flex:none"><span>Also on this phone, for the demo</span></label></div></div>
+  <div class="card stp"><i>3</i><div><h3>Their phones</h3><p class="mute" style="margin:0 0 6px">Free Pro</p>${pick('days', [[0, 'No'], [7, '7 days'], [31, '31 days']])}<p class="mute" style="margin:12px 0 6px">How many phones may use this QR</p>${pick('max', [[1, '1'], [3, '3'], [10, '10']])}</div></div>
+  <button class="btn p" id="suGo" style="width:100%;min-height:52px;font-size:16px;margin-top:12px">Save and show QR</button>`;
+};
+function suDone() {
+  const o = SU.out, link = APP_URL + '?join=' + o.code, msg = `${o.coach.name}: open this link in Chrome to set up OMR Checker on your phone. Your OMR sheet is already added${o.days ? ` and Pro is free for ${o.days} days` : ''}. ${link}`; clearTimeout(VIEWS._su); VIEWS._su = setTimeout(suPoll, 5000);
+  return `<h2 class="t">${esc(o.coach.name)}</h2><div class="card" style="text-align:center"><h3 style="margin:0">Scan this with the teacher's phone</h3><p class="mute" style="margin:4px 0 0">Open the link in Chrome. The rest happens by itself.</p><div class="sqr">${qrSvg(link)}</div>
+    <p class="mute" style="margin:6px 0 10px">For ${o.max} phone${o.max === 1 ? '' : 's'}, till ${dt(o.until)}${o.days ? ` · ${o.days} days of Pro free` : ''}</p><a class="btn p lead" style="justify-content:center;width:100%;text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(msg)}">Send the link on WhatsApp</a></div>
+    <div class="card"><h3>Phones</h3><div id="suJoin">${suList()}</div></div>
+    <div class="row" style="margin-top:12px"><button class="btn grow" id="suCard">Open the coaching</button><button class="btn grow" id="suAgain">New setup</button></div>`;
+}
+const suList = () => { const u = SU.out.used || []; return u.map(x => `<div class="jo y">${ic('check')}<div class="grow"><b>${esc(x.model || 'Phone')}</b> <span class="mute">${sid(x.pid)}</span><div class="mute">ready since ${new Date(x.at).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}</div></div></div>`).join('') + (u.length < SU.out.max ? `<div class="jo">${ic('clock')}<span class="mute">${u.length ? 'Waiting for the next phone' : 'Waiting for the first phone'}… it shows here within a minute.</span></div>` : ''); };
+// looks every 6 seconds while the QR is on the screen, for 10 minutes
+async function suPoll() {
+  clearTimeout(VIEWS._su); const o = SU.out; if (TAB !== 'setup' || !o || (o.polls = (o.polls || 0) + 1) > 100) return;
+  if (!document.hidden) try { const j = await get('/coach/invite?code=' + o.code); if (SU.out === o && j.used.length > (o.used || []).length) { o.used = j.used; const b = $('#suJoin'); if (b) b.innerHTML = suList(); toast('A phone is ready'); try { navigator.vibrate(60); } catch (e) { } } } catch (e) { }
+  VIEWS._su = setTimeout(suPoll, 6000);
+}
+document.addEventListener('input', e => { const t = e.target; if (t.id === 'suBl') SU.blocks = t.value; if (t.id === 'suName') { SU.name = t.value; const c = D.coaches.find(x => normC(x.name) && normC(x.name) === normC(t.value)); $('#suSame').innerHTML = c ? `<div class="alert w" style="margin-top:8px">${esc(c.name)} is saved already. <button class="btn s" data-setup="${esc(c.id)}">Use it</button></div>` : ''; } });
+document.addEventListener('change', async e => { const t = e.target; if (t.id === 'suMine') SU.mine = t.checked; if (!t.classList.contains('suPh')) return;
+  const f = t.files[0]; t.value = ''; if (!f) return; const b = await readPhoto(f, SU.opts, $('#suCv'), $('#suMsg')); SU.msg = $('#suMsg') ? $('#suMsg').innerHTML : ''; if (b && $('#suBl')) { SU.blocks = $('#suBl').value = lay(b); } });
+document.addEventListener('click', async e => {
+  const p = e.target.closest('[data-pick] button'), s = e.target.closest('[data-setup]'), t = e.target.closest('button'); if (!t) return;
+  if (p) { SU[p.parentNode.dataset.pick] = +p.dataset.v; p.parentNode.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === p)); return; }
+  if (s) { SU = suNew({ cid: s.dataset.setup, blocks: TAB === 'setup' ? SU.blocks : '', opts: TAB === 'setup' ? SU.opts : 4, msg: TAB === 'setup' ? SU.msg : '' }); return go('setup'); }
+  if (t.id === 'suOther') { SU = suNew({ blocks: SU.blocks, opts: SU.opts, msg: SU.msg }); return render(); }
+  if (t.id === 'suAgain') { SU = suNew(); render(); return scrollTo(0, 0); } if (t.id === 'suCard') return go('coach', SU.out.coach.id);
+  if (t.id !== 'suGo') return;
+  const c = D.coaches.find(x => x.id === SU.cid), name = c ? c.name : SU.name.trim(), bl = SU.blocks.replace(/\s/g, ''); if (!name) { $('#suName').focus(); return toast('Type the coaching name'); }
+  if (!c && D.coaches.some(x => normC(x.name) === normC(name))) return toast('This coaching is saved already. Tap "Use it".');
+  if (bl && !/^\d+(\+\d+)*$/.test(bl)) { $('#suBl').focus(); return toast('Blocks like 25+25+25+25'); } if (!bl && !(c && (c.designs || []).length) && !confirm('No OMR sheet added. Go on without it?')) return;
+  const n = bl ? bl.split('+').map(Number) : null, design = n ? { name: `${name} ${tot(n)}Q`.slice(0, 40), blocks: n, opts: SU.opts } : null; t.disabled = true; t.textContent = 'Saving…';
+  try {
+    const j = await post('/coach/setup', { cid: SU.cid, name, design, days: SU.days, max: SU.max });
+    if (SU.mine && design) try { const l = JSON.parse(localStorage.getItem('omr-add-dsg') || '[]'); l.push(design); localStorage.setItem('omr-add-dsg', JSON.stringify(l)); } catch (x) { }
+    SU.out = Object.assign(j, { used: [] }); D.coaches = D.coaches.filter(x => x.id !== j.coach.id).concat(j.coach).sort((a, b) => a.name.localeCompare(b.name)); render(); scrollTo(0, 0);
+  } catch (x) { t.disabled = false; t.textContent = 'Save and show QR'; toast(x.message === 'Could not save' ? 'Could not save. Paste the new share-worker.js in Cloudflare first, or check the internet.' : x.message || 'Could not save'); }
+});
+// ---------- Refer & earn: who brought whom, checked against the payments ----------
+const refPct = p => ((D.pro && D.pro.refPct) || { m: 5, h: 10, y: 20 })[p];
+const refOf = id => (D.ref.codes || {})[id];
+const friendsOf = id => Object.entries(D.ref.by || {}).filter(([, b]) => b && b.by === id).sort((a, b) => (b[1].at || 0) - (a[1].at || 0));
+const paysOf = id => pays().filter(p => p.pid === id).sort((a, b) => b.at - a.at);
+// the purchase that earned the reward: the friend's payment at the time it was marked as bought
+const refPay = (f, b) => b.done ? paysOf(f).slice().sort((x, y) => Math.abs(x.at - b.done) - Math.abs(y.at - b.done)).find(p => Math.abs(p.at - b.done) < 600000) : null;
+// signs that both phones belong to the same person (a hint to look at, not a proof)
+function refSame(a, b) {
+  const x = byPid(a), y = byPid(b), l = [], c = z => normC(z.coaching || (licOf(z.id) || {}).name);
+  if (acctOf(a) && acctOf(a) === acctOf(b)) l.push('same Gmail'); if (x.wa && x.wa === y.wa) l.push('same WhatsApp number'); if (c(x) && c(x) === c(y)) l.push('same coaching name'); else if (coachOf(a) && coachOf(a) === coachOf(b)) l.push('same coaching'); return l;
+}
+function refFriend(by, f, b) {
+  const p = refPay(f, b), rw = (D.ref.rew[by] || []).find(r => r.from === f), same = refSame(by, f);
+  const st = !b.done ? '<span class="chip">Not bought yet</span>' : rw ? `<span class="chip vk">${rw.pct}% to use</span>` : '<span class="chip paid">Reward used</span>';
+  return `<div class="li" style="align-items:flex-start"><div class="grow">${phLink(f)}<div class="mute">joined ${dt(b.at)} · ${fmtN(byPid(f).total || 0)} sheets${b.done ? `<br>${p ? `bought ${planName(p.plan)} on ${dt(p.at)} · ${rs(p.amt / 100)} · ${esc(p.payment)}` : `marked as bought on ${dt(b.done)}, but its payment is not in the list`}` : ''}${same.length ? `<br><b style="color:var(--bad)">Check: ${same.join(', ')} as the referrer</b>` : ''}</div></div>${st}</div>`;
+}
+function refBody(id) {
+  const r = refOf(id), fr = friendsOf(id), rw = D.ref.rew[id] || [], used = paysOf(id).filter(p => /^REFER/.test(p.coupon || '')), jb = (D.ref.by || {})[id];
+  return `<div class="mute" style="margin-top:8px">${r ? `Code <b>${esc(r.code)}</b> · ${fr.length} joined · ${fr.filter(([, b]) => b.done).length} bought` : 'This phone has not opened Refer & earn yet, so it has no code.'}${jb ? `<br>Came with the link of ${phLink(jb.by)} on ${dt(jb.at)}` : ''}</div>
+    ${fr.length ? `<div class="list" style="margin-top:8px">${fr.map(([f, b]) => refFriend(id, f, b)).join('')}</div>` : ''}
+    ${rw.length ? `<p style="margin:8px 0 0"><b>To use now: ${rw.map(x => x.pct + '%').join(', ')}</b> <span class="mute">(one reward for each purchase, the biggest first)</span></p>` : ''}
+    ${used.length ? `<p class="mute" style="margin:6px 0 0">Discounts already taken: ${used.map(p => `${esc(p.coupon.replace('REFER ', ''))} on ${dt(p.at)} (paid ${rs(p.amt / 100)})`).join(', ')}</p>` : ''}`;
+}
+VIEWS.refer = () => {
+  const ids = [...new Set([...Object.keys(D.ref.codes || {}), ...Object.values(D.ref.by || {}).filter(Boolean).map(b => b.by)])].filter(id => friendsOf(id).length || (D.ref.rew[id] || []).length);
+  const bt = id => friendsOf(id).filter(([, b]) => b.done).length; ids.sort((a, b) => bt(b) - bt(a) || friendsOf(b).length - friendsOf(a).length);
+  const all = Object.values(D.ref.by || {}).filter(Boolean), earned = all.filter(b => b.done).length, wait = Object.values(D.ref.rew || {}).flat().filter(Boolean).length;
+  const came = Object.entries(D.ref.by || {}).filter(([, b]) => b && b.done).map(([f, b]) => refPay(f, b)).filter(Boolean).reduce((a, p) => a + p.amt, 0) / 100;
+  return `<h2 class="t">Refer & earn</h2>
+    <div class="tiles">${[[fmtN(all.length), 'phones joined by a link'], [fmtN(earned), 'of them bought Pro'], [rs(came), 'their first purchases'], [fmtN(wait), 'rewards to use']].map(([v, l]) => `<div class="tile"><b>${v}</b><span>${l}</span></div>`).join('')}</div>
+    <p class="mute" style="margin:12px 2px 0">When a friend buys Pro for the first time, the referrer's next purchase gets ${refPct('m')}% (1 month), ${refPct('h')}% (6 months) or ${refPct('y')}% off (12 months). The server does this by itself, only after a real Razorpay payment.</p>
+    ${ids.length ? searchBox('Search phone ID, code, coaching or name') : ''}
+    ${ids.map(id => { const r = refOf(id) || {}, fr = friendsOf(id), rw = D.ref.rew[id] || [], bad = fr.some(([f]) => refSame(id, f).length);
+      const s = [id, sid(id), r.code, phoneName(byPid(id)), byPid(id).wa, ...fr.flatMap(([f]) => [sid(f), phoneName(byPid(f))])].join(' ').toLowerCase();
+      return `<details class="it" data-s="${esc(s)}" data-id="${esc(id)}"><summary><div class="av">${ic('gift')}</div><div class="grow"><div class="nm">${esc(phoneName(byPid(id)))} <span class="mute" style="font-weight:400">${sid(id)}</span></div><div class="sub">code ${esc(r.code || '-')} · ${fr.length} joined · ${bt(id)} bought${bad ? ' · <b style="color:var(--bad)">check</b>' : ''}</div></div>${rw.length ? `<span class="chip vk">${rw.map(x => x.pct + '%').join(' + ')} to use</span>` : ''}</summary><div class="body">${refBody(id)}<p style="margin:10px 0 0">${phLink(id, 'Open this phone')}</p></div></details>`; }).join('') || '<p class="empty">Nobody has joined with a referral link yet.</p>'}`;
+};
+// the design library's "Add to": type a few letters, tap the coaching or phone
+function giveList(box) {
+  const q = box.querySelector('.gvq').value.trim().toLowerCase(), has = new Set([...box.parentNode.querySelector('.give').options].map(o => o.value));
+  const co = D.coaches.filter(c => has.has('c:' + c.id) && (!q || [c.name, ...(c.emails || []), ...(c.phones || []).map(sid)].join(' ').toLowerCase().includes(q))).sort((a, b) => a.name.localeCompare(b.name));
+  const ph = q.length < 2 ? [] : allPhones().filter(x => has.has('p:' + x.id) && phHay(x).includes(q)), row = (v, i, n, s) => `<button type="button" data-give="${esc(v)}">${ic(i, 's')}<span class="grow">${esc(n)}</span><span class="mute">${s}</span></button>`;
+  const l = co.map(c => row('c:' + c.id, 'school', c.name, 'Coaching')).concat(ph.map(x => row('p:' + x.id, 'phone', phoneName(x), 'Phone ' + sid(x.id))));
+  box.querySelector('.gvl').innerHTML = l.slice(0, 30).join('') + (l.length > 30 ? `<p class="mute">${l.length - 30} more. Type a little more.</p>` : '') || `<p class="mute">${q ? 'Nothing found.' : 'Type a phone name or ID.'}</p>`;
+}
+document.addEventListener('input', e => { if (e.target.classList.contains('gvq')) giveList(e.target.closest('.gv')); });
+document.addEventListener('click', e => {
+  const o = e.target.closest('.gvb'), g = e.target.closest('[data-give]'), box = e.target.closest('.gv'); if (!box) return;
+  if (o) { const p = box.querySelector('.gvp'); p.hidden = !p.hidden; if (!p.hidden) { giveList(box); p.querySelector('.gvq').focus(); } }
+  if (g) { const s = box.parentNode.querySelector('.give'); s.value = g.dataset.give; box.querySelector('.gvp').hidden = true; s.dispatchEvent(new Event('change', { bubbles: true })); }
+});
+// ---------- find a phone from anywhere: ID, referral code, name, WhatsApp, Gmail or payment ID ----------
+const phHay = x => { const l = licOf(x.id), c = coachOf(x.id), a = acctOf(x.id), r = refOf(x.id); return [x.id, sid(x.id), phoneName(x), x.coaching, x.nick, x.wa, x.model, l && l.name, c && c.name, a && a.email, a && a.name, r && r.code, ...paysOf(x.id).map(p => p.payment + ' ' + (p.order || ''))].join(' ').toLowerCase(); };
+document.addEventListener('input', e => {
+  if (e.target.id !== 'findQ') return; const q = e.target.value.trim().toLowerCase(), box = $('#findR'); if (q.length < 2) { box.innerHTML = ''; return; }
+  const l = allPhones().filter(x => phHay(x).includes(q)); box.innerHTML = l.slice(0, 8).map(x => `<div class="li"><div class="grow">${phLink(x.id)}<div class="mute">${fmtN(x.total || 0)} sheets · used ${ago(x.last)}</div></div>${proChip(x.id)}</div>`).join('') + (l.length > 8 ? `<p class="mute" style="margin:0">${l.length - 8} more. Type a little more.</p>` : '') || '<p class="mute" style="margin:0">No phone found.</p>';
+});
 // ---------- read a design from a photo (library and coachings) ----------
 async function readPhoto(f, n, cv, msg) {
   msg.textContent = 'Reading the sheet… (up to a minute)'; cv.style.display = 'none';
@@ -355,12 +671,14 @@ async function readPhoto(f, n, cv, msg) {
 
 // ---------- actions ----------
 const cidOf = el => { const d = el.closest('[data-c]'); return d && d.dataset.c; };
-async function act(fn, ok, keep) { try { await fn(); if (ok) toast(ok); if (keep) SUB = keep; await load(); } catch (err) { toast(err.message || 'Could not save'); } }
+async function act(fn, ok, keep) { try { await fn(); if (ok) toast(ok); if (keep) SUB = keep; await load(); } catch (err) { if (err.message === 'pw') return lockUI('Please type the password again.'); toast(err.message || 'Could not save'); } }
 document.addEventListener('click', e => {
-  const t = e.target.closest('button,a[data-cer],a[data-ug]'); if (!t) return;
+  const t = e.target.closest('button,a[data-cer],a[data-ug],a[data-lcr]'); if (!t) return;
   const d = t.dataset;
-  if (d.sub) return go('more', d.sub);
   if (d.nav) return go(d.nav);
+  if (d.open) return void open('./', '_blank');
+  if (d.lock) return $('#logout').click();
+  if (d.pf) { PF = d.pf; $$('.flt button').forEach(b => b.classList.toggle('on', b.dataset.pf === PF)); return filter(); }
   const cid = cidOf(t), pid = t.closest('[data-id]') && t.closest('[data-id]').dataset.id;
   if (t.id === 'ncAdd') { const name = $('#ncName').value.trim(); if (!name) return toast('Type the coaching name'); return act(async () => { const c = await post('/coach/save', { name }); SUB = c.id; }, 'Coaching added. Now add its designs and phones.'); }
   if (d.cdd !== undefined) { const c = D.coaches.find(x => x.id === cid), x = c.designs[+d.cdd]; if (!confirm(`Remove "${x.name}" from ${c.name}? Its phones drop it the next time the app opens.`)) return; return act(() => post('/coach/design', Object.assign({ cid }, x, { del: 1 })), 'Removed', cid); }
@@ -372,25 +690,36 @@ document.addEventListener('click', e => {
   if (d.cren) { const nm = t.closest('.body').querySelector('.cren').value.trim(); return act(() => post('/coach/save', { id: cid, name: nm }), 'Renamed', cid); }
   if (d.cvk) { const c = D.coaches.find(x => x.id === cid); if (!confirm(c.vk ? `Stop free Pro for every phone of ${c.name}?` : `Make every phone of ${c.name} free (like Vidya Kunj)?`)) return; return act(() => post('/coach/save', { id: cid, name: c.name, vk: !c.vk }), 'Saved', cid); }
   if (d.cdel) { const c = D.coaches.find(x => x.id === cid); if (!confirm(`Delete ${c.name}? Its phones keep their Pro and the designs they already have.`)) return; return act(() => post('/coach/del', { id: cid }), 'Deleted'); }
-  if (d.g) { if (d.g === 'none' && !confirm('Stop Pro on this phone?')) return; return act(() => post('/pro/grant', d.g === 'vk' ? { id: pid, kind: 'vk' } : d.g === 'none' ? { id: pid, kind: 'none' } : { id: pid, kind: 'days', days: d.g === 'd31' ? 31 : 366 }), 'Saved'); }
+  if (d.g) { if (d.g === 'none' && !confirm('Stop Pro on this phone?')) return; return act(() => post('/pro/grant', d.g === 'vk' ? { id: pid, kind: 'vk' } : d.g === 'none' ? { id: pid, kind: 'none' } : { id: pid, kind: 'days', days: +d.g.slice(1) }), 'Saved'); }
   if (d.blk !== undefined) { const b = d.blk === '1'; if (b && !confirm('Block this phone? The app stops working on it until you unblock it.')) return; return act(() => post('/pro/block', { id: pid, block: b }), b ? 'Blocked' : 'Unblocked'); }
   if (d.nick) return act(() => post('/usage-name', { id: pid, name: t.closest('.body').querySelector('.nick').value.trim() }), 'Name saved');
   if (d.del) { if (!confirm('Delete coupon ' + d.del + '?')) return; return act(() => post('/pro/coupon', { code: d.del, del: 1 }), 'Deleted'); }
   if (t.id === 'csave') { const u = $('#cu').value; return act(() => post('/pro/coupon', { code: $('#cc').value, pct: +$('#cp').value, max: +$('#cm').value || 0, until: u ? Date.parse(u + 'T23:59:59+05:30') : 0 }), 'Coupon saved'); }
   if (t.id === 'csv') {
-    const sel = VIEWS._pm || '', rows = pays().filter(p => !sel || ist(p.at).startsWith(sel)), q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
-    const csv = ['Date,Coaching,Plan,Amount (Rs),Coupon,Phone ID,Payment ID,Order ID'].concat(rows.map(p => [ist(p.at), p.name, p.plan === 'y' ? '12 months' : '1 month', (p.amt / 100).toFixed(2), p.coupon || '', sid(p.pid), p.payment, p.order].map(q).join(','))).join('\n');
-    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv' })); a.download = `OMR Checker payments ${sel || 'all'}.csv`; a.click(); return;
+    const sel = VIEWS._pm || '', rows = pays().filter(p => !sel || ist(p.at).startsWith(sel));
+    return download(`OMR Checker payments ${sel || 'all'}.csv`, [['Date', 'Coaching', 'Plan', 'Amount (Rs)', 'Coupon', 'Phone ID', 'Payment ID', 'Order ID']].concat(rows.map(p => [ist(p.at), p.name, planName(p.plan), (p.amt / 100).toFixed(2), p.coupon || '', sid(p.pid), p.payment, p.order])));
   }
+  if (t.id === 'phcsv') return download('OMR Checker phones.csv', [['Name', 'Phone ID', 'Coaching', 'WhatsApp', 'Gmail', 'Pro', 'Pro till', 'Sheets', 'Last used', 'Model']].concat(VIEWS._ph.filter(x => PF === 'all' || VIEWS._kinds(x).includes(PF)).map(x => { const l = licOf(x.id) || {}, c = coachOf(x.id), a = acctOf(x.id); return [phoneName(x), sid(x.id), c ? c.name : x.coaching || '', x.wa || '', a ? a.email : '', VIEWS._kinds(x).join(' '), l.until ? ist(l.until) : '', x.total || 0, x.last ? ist(x.last) : '', x.model || '']; })));
   if (t.id === 'dadd') { const l = $('#dlay').value.replace(/\s/g, ''); if (!/^\d+(\+\d+)*$/.test(l)) return toast('Read a photo, or type the blocks like 10+10+10+10+10'); return act(() => post('/designs/lib', { name: $('#dname').value.trim() || 'Design', blocks: l, opts: +$('#dop').value }), 'Saved to library', 'library'); }
   if (d.dl !== undefined) { const x = D.dsg.lib[+d.dl]; if (!confirm('Delete "' + x.name + '" from the library? (Coachings and phones that have it keep it.)')) return; return act(() => post('/designs/lib', Object.assign({}, x, { del: 1 })), 'Deleted', 'library'); }
+  if (t.matches('a[data-lcr]')) { e.preventDefault(); const x = D.dsg.lib[+t.closest('[data-i]').dataset.i], c = D.coaches.find(y => y.id === d.lcr); if (!confirm(`Take "${x.name}" out of ${c.name}? Its phones drop it the next time the app opens.`)) return; return act(() => post('/coach/design', Object.assign({ cid: d.lcr }, x, { del: 1 })), 'Removed'); }
   if (t.matches('a[data-ug]')) { e.preventDefault(); const x = D.dsg.given[pid][+d.ug]; if (!confirm('Remove "' + x.name + '" from this phone?')) return; return act(() => post('/designs/give', Object.assign({ id: pid }, x, { del: 1 })), 'Removed', 'library'); }
   if (t.id === 'adsave') return act(() => post('/ads', { link: $('#adl').value.trim(), per: +$('#adp').value, sec: +$('#ads').value, free: +$('#adf').value }), 'Saved', 'ads');
+  if (t.id === 'bkDl') { toast('Making the backup…'); call('/backup').then(r => { if (!r.ok) throw 0; return r.blob(); }).then(bl => { const a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = `OMR Checker server backup ${ist(Date.now())}.json`; a.click(); toast('Backup downloaded'); }).catch(() => toast('Could not make the backup')); return; }
+  if (t.id === 'outAll') { if (!confirm('Sign out of admin on every device, this one too?')) return; return void post('/admin/logout-all', {}).then(() => lockUI('Signed out on every device.')).catch(() => toast('Could not sign out')); }
+  if (t.id === 'bkDrive') return act(async () => { const j = await post('/backup/drive', {}); if (!j.ok) throw new Error('Drive did not save it. Check DRIVE_URL / DRIVE_KEY.'); }, 'Backup saved in your Drive');
   if (t.id === 'adjs') return act(() => post('/usage-adj', { adj: Math.max(0, Math.round(+$('#adj').value || 0)) }), 'Saved', 'settings');
 });
 document.addEventListener('change', async e => {
   const t = e.target, cid = cidOf(t), pid = t.closest('[data-id]') && t.closest('[data-id]').dataset.id;
   if (t.id === 'pm') { VIEWS._pm = t.value; return render(); }
+  if (t.id === 'bkIn') {
+    const f = t.files[0]; t.value = ''; if (!f) return;
+    let d; try { d = JSON.parse(await f.text()); } catch (err) { return toast('This file could not be read'); }
+    if (!d || d.kind !== 'server-backup') return toast('This is not an OMR Checker server backup');
+    if (!confirm(`Restore the backup of ${d.made ? new Date(d.made).toLocaleString('en-IN') : '?'} (${d.count} items)? Only missing items are put back.`)) return;
+    return act(async () => { const j = await post('/backup/restore', d); toast(`${j.written} put back, ${j.skipped} already there${j.left ? `, ${j.left} left: restore again tomorrow` : ''}`); });
+  }
   if (t.id === 'dph') { const f = t.files[0]; t.value = ''; if (!f) return; const b = await readPhoto(f, +$('#dop').value, $('#dcv'), $('#dmsg')); if (b) $('#dlay').value = lay(b); return; }
   if (t.classList.contains('cph')) {
     const f = t.files[0]; t.value = ''; if (!f) return; const box = t.closest('.body');

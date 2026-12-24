@@ -16,13 +16,16 @@
   function whiteBlocks(d, W, H, B) {
     const bw = Math.ceil(W / B), bh = Math.ceil(H / B);
     const blk = new Float32Array(bw * bh);
-    const buf = [];
+    const top = new Float64Array(B * B);
     for (let by = 0; by < bh; by++) for (let bx = 0; bx < bw; bx++) {
-      buf.length = 0;
       const x0 = bx * B, y0 = by * B, x1 = Math.min(W, x0 + B), y1 = Math.min(H, y0 + B);
-      for (let y = y0; y < y1; y += 2) for (let x = x0; x < x1; x += 2) { const j = (y * W + x) * 4; buf.push(0.299 * d[j] + 0.587 * d[j + 1] + 0.114 * d[j + 2]); }
-      buf.sort((a, b) => a - b);
-      blk[by * bw + bx] = buf[Math.floor(buf.length * 0.9)] || 255;
+      const n = Math.ceil((y1 - y0) / 2) * Math.ceil((x1 - x0) / 2), m = n - Math.floor(n * 0.9); let c = 0;   // the m brightest, smallest first
+      for (let y = y0; y < y1; y += 2) for (let x = x0, j = (y * W + x0) * 4; x < x1; x += 2, j += 8) {
+        const v = 0.299 * d[j] + 0.587 * d[j + 1] + 0.114 * d[j + 2]; let k;
+        if (c < m) { k = c++; while (k > 0 && top[k - 1] > v) { top[k] = top[k - 1]; k--; } top[k] = v; }
+        else if (v > top[0]) { k = 0; while (k + 1 < m && top[k + 1] < v) { top[k] = top[k + 1]; k++; } top[k] = v; }
+      }
+      blk[by * bw + bx] = top[0] || 255;
     }
     const mx = new Float32Array(bw * bh), sm = new Float32Array(bw * bh);
     for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) {
@@ -57,11 +60,13 @@
     const paperRed = rs.length >= 50 ? median(rs) : 0;
     const dk = new Uint8Array(N), dr = new Uint8Array(N);
     const { bw, bh, sm } = wb;
+    const X0 = new Int32Array(W), X1 = new Int32Array(W), TX = new Float64Array(W);
+    for (let x = 0; x < W; x++) { const fx = Math.min(bw - 1, Math.max(0, (x + 0.5) / B - 0.5)), x0 = Math.floor(fx); X0[x] = x0; X1[x] = Math.min(bw - 1, x0 + 1); TX[x] = fx - x0; }
     for (let y = 0; y < H; y++) {
-      const fy = Math.min(bh - 1, Math.max(0, (y + 0.5) / B - 0.5)), y0 = Math.floor(fy), y1 = Math.min(bh - 1, y0 + 1), ty = fy - y0;
+      const fy = Math.min(bh - 1, Math.max(0, (y + 0.5) / B - 0.5)), y0 = Math.floor(fy), y1 = Math.min(bh - 1, y0 + 1), ty = fy - y0, r0 = y0 * bw, r1 = y1 * bw;
       for (let x = 0; x < W; x++) {
-        const fx = Math.min(bw - 1, Math.max(0, (x + 0.5) / B - 0.5)), x0 = Math.floor(fx), x1 = Math.min(bw - 1, x0 + 1), tx = fx - x0;
-        const wa = sm[y0 * bw + x0] * (1 - tx) + sm[y0 * bw + x1] * tx, wbb = sm[y1 * bw + x0] * (1 - tx) + sm[y1 * bw + x1] * tx;
+        const x0 = X0[x], x1 = X1[x], tx = TX[x];
+        const wa = sm[r0 + x0] * (1 - tx) + sm[r0 + x1] * tx, wbb = sm[r1 + x0] * (1 - tx) + sm[r1 + x1] * tx;
         const white = wa * (1 - ty) + wbb * ty;
         const i = y * W + x, j = i * 4, r = d[j], g = d[j + 1], b = d[j + 2];
         let v = 1 - (0.299 * r + 0.587 * g + 0.114 * b) / white; v = v < 0 ? 0 : v > 1 ? 1 : v;
@@ -79,13 +84,13 @@
   function removeLines(bin, W, H) {
     const out = bin.slice();
     const LV = Math.max(40, Math.round(Math.min(W, H) / 30)), LH = Math.max(120, Math.round(Math.min(W, H) / 7));
-    const on = (x, y) => x >= 0 && x < W && bin[y * W + x];
-    for (let x = 0; x < W; x++) { // vertical (tolerates a 1px drift)
-      let y0 = -1;
-      for (let y = 0; y <= H; y++) {
-        const v = y < H && (on(x, y) || (on(x - 1, y) && on(x + 1, y)));
-        if (v && y0 < 0) y0 = y;
-        if (!v && y0 >= 0) { if (y - y0 >= LV) for (let k = y0; k < y; k++) out[k * W + x] = 0; y0 = -1; }
+    const st = new Int32Array(W).fill(-1);                          // vertical (tolerates a 1px drift): where the dark run of each column began
+    for (let y = 0; y <= H; y++) {
+      const row = y * W;
+      for (let x = 0; x < W; x++) {
+        const v = y < H && (bin[row + x] || (x > 0 && x < W - 1 && bin[row + x - 1] && bin[row + x + 1])), s = st[x];
+        if (v) { if (s < 0) st[x] = y; }
+        else if (s >= 0) { if (y - s >= LV) for (let k = s; k < y; k++) out[k * W + x] = 0; st[x] = -1; }
       }
     }
     for (let y = 0; y < H; y++) {
@@ -112,7 +117,13 @@
       while (sp) {
         const p = stack[--sp], x = p % W, y = (p / W) | 0; area++;
         if (x < minx) minx = x; if (x > maxx) maxx = x; if (y < miny) miny = y; if (y > maxy) maxy = y;
-        for (let dy = -1; dy <= 1; dy++) {
+        if (x > 0 && y > 0 && x < W - 1 && y < H - 1) {
+          for (let q = p - W - 1, t = 0; t < 3; t++, q += W) {
+            if (bin[q] && !lab[q]) { lab[q] = 1; stack[sp++] = q; }
+            if (bin[q + 1] && !lab[q + 1]) { lab[q + 1] = 1; stack[sp++] = q + 1; }
+            if (bin[q + 2] && !lab[q + 2]) { lab[q + 2] = 1; stack[sp++] = q + 2; }
+          }
+        } else for (let dy = -1; dy <= 1; dy++) {
           const yy = y + dy; if (yy < 0 || yy >= H) continue;
           for (let dx = -1; dx <= 1; dx++) {
             const xx = x + dx; if (xx < 0 || xx >= W) continue;
@@ -126,13 +137,15 @@
   }
 
   // circle outline score: fraction of angles where a dark pixel lies on the circle band
+  const CA = new Float64Array(40), SA = new Float64Array(40), CF = []; for (let k = 0; k < 40; k++) { const a = k * 2 * Math.PI / 40; CA[k] = Math.cos(a); SA[k] = Math.sin(a); } for (let f = 0.7; f <= 1.12; f += 0.07) CF.push(f);
   function circleScore(bin, W, H, cx, cy, rx, ry) {
     if (ry === undefined) ry = rx;
     const n = 40; let hit = 0;
     for (let k = 0; k < n; k++) {
-      const a = k * 2 * Math.PI / n, ca = Math.cos(a), sa = Math.sin(a);
+      const ca = CA[k], sa = SA[k];
       let ok = false;
-      for (let f = 0.7; f <= 1.12 && !ok; f += 0.07) {
+      for (let i = 0; i < CF.length && !ok; i++) {
+        const f = CF[i];
         const x = Math.round(cx + ca * rx * f), y = Math.round(cy + sa * ry * f);
         if (x >= 0 && y >= 0 && x < W && y < H && bin[y * W + x]) ok = true;
       }
@@ -178,10 +191,14 @@
     opts = Object.assign({ options: 4, markT: 0.45, emptyT: 0.2, lenientT: 0.28 }, opts || {});
     const nOpt = opts.options;
     let RXg = 1, RYg = 1;   // bubble size of the family being read (for innerKind)
-    let { W, H, wb, bin, dr, dk } = prep(img);
+    // the same photo read again (another saved design to try): the cleaned image and the bubbles found are reused
+    const ck = opts._cache && opts._ckey ? opts._ckey + '|' + nOpt : null, hit = ck ? opts._cache.get(ck) : null;
+    let { W, H, wb, bin, dr, dk } = hit || prep(img);
 
     const minS = Math.max(5, Math.round(Math.min(W, H) / 170)), maxS = Math.round(Math.min(W, H) / 12);
     const cands = [];
+    if (hit) cands.push(...hit.cands.map(c => Object.assign({}, c)));
+    else {
     const extract = (bin) => {
     const comps = components(removeLines(bin, W, H), W, H);
     // a) isolated round/oval bubbles
@@ -239,6 +256,8 @@
       cands.sort((a, b) => b.sc - a.sc); const keep = [];
       for (const c of cands) if (!keep.some(k => Math.abs(k.x - c.x) < Math.min(k.rx, c.rx) * 0.6 && Math.abs(k.y - c.y) < Math.min(k.ry, c.ry) * 0.6)) keep.push(c);
       cands.length = 0; cands.push(...keep); }
+    if (ck) { if (opts._cache.size >= 4) opts._cache.delete(opts._cache.keys().next().value); opts._cache.set(ck, { W, H, wb, bin, dr, dk, cands: cands.map(c => Object.assign({}, c)) }); }
+    }
     if (opts.dbg) opts.dbg.cands = cands.map(c => [Math.round(c.x), Math.round(c.y), Math.round(c.rx * 10) / 10, Math.round(c.ry * 10) / 10, c.split ? 1 : 0]);
     if (cands.length < nOpt * 5) return { ok: false, error: 'No bubbles found. Take a clear, straight photo.' };
 
@@ -840,8 +859,10 @@
     const drop = r => { if (r && r.canvas) { r.canvas.width = 0; r.canvas.height = 0; r.canvas = null; } };
     const run = (deg, side) => {
       const c = drawRot(src, sw, sh, deg, side);
-      let id = c.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, c.width, c.height);
-      const r = analyze(id, opts); id = null; r.canvas = c; r.rot = deg; r.side = side; return r;
+      const key = opts._cache ? Math.round(deg * 1000) / 1000 + '|' + side : null;
+      const cached = key && opts._cache.has(key + '|' + (opts.options || 4));
+      let id = cached ? null : c.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, c.width, c.height);
+      const r = analyze(id, key ? Object.assign({}, opts, { _ckey: key }) : opts); id = null; r.canvas = c; r.rot = deg; r.side = side; return r;
     };
     const fits = r => r && r.ok && (!opts.expect || r.blocks.join('+') === opts.expect);
     const attempt = side => {
@@ -879,6 +900,99 @@
     }
     return best;
   }
+  // ---------- which way is up? ----------
+  // A sheet read upside down gives a full, tidy, wrong result. Two signs tell the direction:
+  //  side    = question numbers stand on the left of the bubbles
+  //  letters = the letters printed inside the empty bubbles (A B C D E, or 1 2 3 4 5), compared the right way and turned
+  // Both are > 0 for an upright sheet and < 0 for one that is upside down.
+  const tplCache = {};
+  function letterTpl(ch, N, size, weight) {
+    const key = ch + N + size + weight; if (tplCache[key]) return tplCache[key];
+    const c = typeof document !== 'undefined' ? document.createElement('canvas') : new OffscreenCanvas(N, N); c.width = N; c.height = N;
+    const x = c.getContext('2d', { willReadFrequently: true }); x.fillStyle = '#fff'; x.fillRect(0, 0, N, N); x.fillStyle = '#000';
+    x.font = `${weight} ${N * size}px Arial, Helvetica, Roboto, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'alphabetic';
+    const m = x.measureText(ch), up = m.actualBoundingBoxAscent || N * size * 0.72, dn = m.actualBoundingBoxDescent || 0;
+    x.fillText(ch, N / 2, N / 2 + (up - dn) / 2);
+    const d = x.getImageData(0, 0, N, N).data, o = new Float32Array(N * N); for (let i = 0; i < N * N; i++) o[i] = 255 - d[i * 4];
+    // soften, as a photo does
+    const b = new Float32Array(N * N); for (let y = 0; y < N; y++) for (let X = 0; X < N; X++) { let s = 0, n = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const yy = y + dy, xx = X + dx; if (yy < 0 || xx < 0 || yy >= N || xx >= N) continue; s += o[yy * N + xx]; n++; } b[y * N + X] = s / n; }
+    c.width = 0; return (tplCache[key] = b);
+  }
+  function ncc(a, b, inv) {
+    const n = a.length; let ma = 0, mb = 0; for (let i = 0; i < n; i++) { ma += a[i]; mb += b[i]; } ma /= n; mb /= n;
+    let s = 0, sa = 0, sb = 0; for (let i = 0; i < n; i++) { const p = a[i] - ma, q = b[inv ? n - 1 - i : i] - mb; s += p * q; sa += p * p; sb += q * q; }
+    return sa && sb ? s / Math.sqrt(sa * sb) : 0;
+  }
+  function orient(canvas, r) {
+    const W = canvas.width, H = canvas.height, d = canvas.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, W, H).data;
+    const gray = (x, y) => { const i = ((y | 0) * W + (x | 0)) * 4; return 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]; };
+    const RX = r.RX || r.R, RY = r.RY || r.R, Q = r.questions, nO = Q[0].pos.length, blocks = []; let at = 0;
+    for (const n of r.blocks) { blocks.push(Q.slice(at, at + n)); at += n; }
+    // ---- numbers: ink on the row line, less the ink half a row above and below (so box lines do not count)
+    const strip = (qs, x0, dir, len) => {
+      const tol = Math.max(2, Math.round(RX * 0.35)), n = Math.max(1, Math.round(len)), out = new Float32Array(n); let rows = 0;
+      const py = qs.length > 1 ? Math.abs(qs[qs.length - 1].pos[0].y - qs[0].pos[0].y) / (qs.length - 1) : RY * 3;
+      for (const q of qs) {
+        const p = dir < 0 ? q.pos[0] : q.pos[nO - 1], cy = p.y, xs = p.x + dir * x0; rows++;
+        let white = 0; for (let t = 0; t < n; t += 2) { const x = xs + dir * t; if (x < 0 || x >= W) continue; for (let y = -RY; y <= RY; y += 2) { const yy = cy + y; if (yy >= 0 && yy < H) white = Math.max(white, gray(x, yy)); } }
+        if (!white) continue;
+        for (let t = 0; t < n; t++) {
+          const x = xs + dir * t; if (x < 0 || x >= W) continue; let on = 0, c1 = 0, off = 0, c2 = 0;
+          for (let y = -0.62 * RY; y <= 0.62 * RY; y++) { const yy = cy + y; if (yy < 0 || yy >= H) continue; on += gray(x, yy) < white * 0.72 ? 1 : 0; c1++; }
+          for (const s of [-1, 1]) for (let y = -1; y <= 1; y++) { const yy = cy + s * py / 2 + y; if (yy < 0 || yy >= H) continue; let h = 0; for (let w = -tol; w <= tol; w++) { const xx = x + w; if (xx >= 0 && xx < W && gray(xx, yy) < white * 0.8) { h = 1; break; } } off += h; c2++; }   // (a slanting box line may sit a little aside)
+          out[t] += Math.max(0, on / Math.max(1, c1) - off / Math.max(1, c2));
+        }
+      }
+      for (let t = 0; t < n; t++) out[t] /= Math.max(1, rows); return out;
+    };
+    const px = nO > 1 ? Math.abs(Q[0].pos[nO - 1].x - Q[0].pos[0].x) / (nO - 1) : RX * 3, e0 = RX * 1.3, votes = [];
+    const first = a => { for (let t = 1; t < a.length - 1; t++) if ((a[t - 1] + a[t] + a[t + 1]) / 3 > 0.1) return t; return -1; };
+    for (let b = 0; b < blocks.length; b++) {
+      const med = (qs, k) => { const v = qs.map(q => q.pos[k].x).sort((x, y) => x - y); return v[v.length >> 1]; };
+      const gl = b ? med(blocks[b], 0) - med(blocks[b - 1], nO - 1) - 2 * e0 : px * 3, gr = b < blocks.length - 1 ? med(blocks[b + 1], 0) - med(blocks[b], nO - 1) - 2 * e0 : px * 3;
+      const lim = g => Math.max(4, Math.min(px * 3, g));
+      const l = first(strip(blocks[b], e0, -1, lim(gl))), rr = first(strip(blocks[b], e0, 1, lim(gr)));
+      if (l < 0 && rr < 0) continue;
+      const big = px * 3, dl = l < 0 ? big : l, dr = rr < 0 ? big : rr; votes.push(Math.max(-1, Math.min(1, (dr - dl) / (RX * 1.5))));
+    }
+    const side = votes.length ? votes.reduce((a, b) => a + b, 0) / votes.length : 0;
+    // ---- letters: the average picture of each option's empty bubbles
+    const N = 22, avg = []; let used = 0;
+    for (let k = 0; k < nO; k++) {
+      const s = new Float32Array(N * N); let c = 0;
+      for (const q of Q) {
+        if (q.scores && q.scores[k] > 0.18) continue; const p = q.pos[k]; if (p.x < RX || p.y < RY || p.x > W - RX - 1 || p.y > H - RY - 1) continue;
+        const v = new Float32Array(N * N); let mx = 0;
+        for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const g = gray(p.x + ((x + 0.5) / N - 0.5) * 1.42 * RX, p.y + ((y + 0.5) / N - 0.5) * 1.42 * RY); v[y * N + x] = g; if (g > mx) mx = g; }
+        for (let i = 0; i < N * N; i++) s[i] += 255 * (1 - v[i] / (mx || 1)); c++;
+      }
+      if (c >= 3) used++; avg.push(c >= 3 ? s.map(v => v / c) : null);
+    }
+    let letters = 0, fit = 0;
+    if (used >= 2) {
+      let up = -1, dn = -1;
+      for (const set of ['ABCDE', '12345', 'abcde']) for (const size of [0.75, 0.95, 1.15]) for (const w of ['400', '700']) {
+        let u = 0, v = 0, c = 0;
+        for (let k = 0; k < nO; k++) { if (!avg[k]) continue; c++; u += ncc(avg[k], letterTpl(set[k], N, size, w)); v += ncc(avg[k], letterTpl(set[nO - 1 - k], N, size, w), true); }
+        up = Math.max(up, u / c); dn = Math.max(dn, v / c);
+      }
+      letters = up - dn; fit = Math.max(up, dn);
+    }
+    const sum = side + 3 * Math.max(-0.3, Math.min(0.3, letters));
+    return { side, letters, fit, sum, up: sum > 0.3 ? 1 : sum < -0.3 ? -1 : 0 };
+  }
+  // How sharp and how bright a photo is: sharp = the steepest edges against the photo's own contrast (0..1), light = paper brightness
+  function quality(src) {
+    const sw = src.naturalWidth || src.width, sh = src.naturalHeight || src.height, k = Math.min(1, 1100 / Math.max(sw, sh)), W = Math.round(sw * k), H = Math.round(sh * k);
+    const c = typeof document !== 'undefined' ? document.createElement('canvas') : new OffscreenCanvas(W, H); c.width = W; c.height = H;
+    const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(src, 0, 0, W, H); const d = x.getImageData(0, 0, W, H).data; c.width = 0;
+    const g = new Float32Array(W * H), hg = new Uint32Array(256), hd = new Uint32Array(256); let n = 0;
+    for (let i = 0; i < W * H; i++) { g[i] = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2]; hg[g[i] | 0]++; }
+    for (let y = 1; y < H - 1; y++) for (let X = 1; X < W - 1; X++) { const i = y * W + X; hd[Math.min(255, Math.max(Math.abs(g[i + 1] - g[i]), Math.abs(g[i + W] - g[i])) | 0)]++; n++; }
+    const q = (h, t, f) => { let a = 0; for (let i = 0; i < 256; i++) { a += h[i]; if (a >= t * f) return i; } return 255; };
+    const lo = q(hg, W * H, 0.02), hi = q(hg, W * H, 0.9);
+    return { sharp: q(hd, n, 0.985) / Math.max(20, hi - lo), light: hi };
+  }
   function _comps(img){ const { W, H, bin } = prep(img); return components(bin, W, H).filter(c=>c.w>4&&c.h>4); }
-  root.OMR = { _comps, analyze, analyzeImage, decide, _debug };
+  root.OMR = { orient, quality, _comps, analyze, analyzeImage, decide, _debug };
 })(typeof window !== 'undefined' ? window : globalThis);

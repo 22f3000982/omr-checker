@@ -12,6 +12,8 @@ function doPost(e) {
   let d;
   try { d = JSON.parse(e.postData.contents); } catch (err) { return out({ ok: false, error: 'bad request' }); }
   if (!d || d.key !== KEY) return out({ ok: false, error: 'wrong key' });
+  // a warning from the Worker (free limits, Pro ending soon): mailed to this Google account
+  if (d.alert) { MailApp.sendEmail(Session.getEffectiveUser().getEmail(), String(d.alert.subject || 'OMR Checker').slice(0, 150), String(d.alert.text || '').slice(0, 5000)); return out({ ok: true }); }
   const lock = LockService.getScriptLock();
   lock.waitLock(30000);
   try {
@@ -49,7 +51,8 @@ function out(o) {
   return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
 }
 
-// Run this once from the editor (select "setup" and press Run) to give the script permission to use Drive.
+// Run this once from the editor (select "setup" and press Run) to give the script permission to use Drive and send you mail.
 function setup() {
   sub(DriveApp.getRootFolder(), ROOT);
+  MailApp.sendEmail(Session.getEffectiveUser().getEmail(), 'OMR Checker: mail works', 'Warnings about free limits and Pro ending soon will come here.');
 }
