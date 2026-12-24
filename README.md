@@ -12,13 +12,18 @@ Everything runs inside the browser. Photos and results stay on the teacher's pho
 ## Features
 
 **Answer key**
-- All questions on one screen with A / B / C / D bubbles to tap, or type the whole key at once (e.g. `ABCDA…`).
+- All questions on one screen with A / B / C / D bubbles to tap, or type the whole key at once (e.g. `ABCDA…`). Two small buttons show the questions across (default) or down, column by column. Filled questions get a light green colour, and there is a line after every 5 rows.
 - Marking: marks for correct, negative marks for wrong, and what to do with double-filled answers.
 - Exam rules: *Answer all*, or *Answer any N of M* (e.g. any 50 of 100). The first N attempted questions, in question order, are counted and the rest are ignored.
 
 **Checking sheets**
 - Scan one sheet with the camera, or upload 10–50 photos at once from the gallery.
+- **Scan one after another:** the camera stays open and takes a full size photo of each sheet by itself when it lies still (or press the round button). Short buzz = photo taken, change the sheet; the marks appear a moment later, names come in the background. Long buzz = take that sheet again. On phones where this camera is slow (over 1.8 s a photo), small or unclear, the app changes to the phone's own camera by itself.
 - Sheets are read in a background worker, so the page stays smooth during bulk checking.
+- Photos taken sideways or upside down are turned by the app. If it can't be sure which way is up, it gives no marks and asks.
+- A failed sheet shows its photo, so you can see whose it is. Turn it with ↺ ↻ and read it again, or take a new photo in its place. Failed photos are read again only when you tap (one sheet, or **Retry all failed**).
+- Blurred and very dark photos are pointed out.
+- Old results read upside down by earlier versions are found once in the background and corrected only when you tap.
 - Uploads are saved on the phone right away, so a big batch survives a page reload and continues where it stopped.
 
 **Accuracy first**
@@ -67,18 +72,25 @@ Everything runs inside the browser. Photos and results stay on the teacher's pho
 - 🔒 Manager view (ADMIN_KEY): all phones together. Each day counts the bigger of what phones counted and the students in the Excel files saved to Drive that day (`drv:` records, plus the files already in Drive on 12 Dec 2026), so deleted tests are not lost. Phones show their real model (from Chrome), OS, RAM, installed/browser, coaching, sheets, tests, first/last use, and can be given a name by the manager.
 
 **Problem reports (anonymous)**
-- Counts of failed sheets by kind of problem, time per sheet, app version, phone model and a random app number are sent in small bundles to the share Worker (`/log`). No photos, names or marks. The maker sees them at `/stats?k=ADMIN_KEY`. Teachers can turn this off in Settings.
+- Counts of failed sheets by kind of problem, time per sheet, app version, phone model and a random app number are sent in small bundles to the share Worker (`/log`). No photos, names or marks. The maker sees them at `/stats (opened from the admin page)`. Teachers can turn this off in Settings.
 
 **Results**
-- Rank list with marks, %, correct, wrong, blank, double filled and questions to check.
+- Rank list with marks, %, correct, wrong, blank, double filled and questions to check. Ranks 1, 2 and 3 get a gold, silver and bronze medal.
 - *Questions most students got wrong.*
 - **Possible copying:** pairs of students who share far more of the same *wrong* answers than chance would explain. The chance is calculated question by question from how popular each wrong option was in the class. Tap a pair to compare their answers side by side. It is a reason to look closer, not proof.
 - **Download Excel** with sheets for Result, Answers, Question analysis, Copy check (when relevant) and Credits.
-- **Download PDF** with a printable rank list (Rank, Student name, Marks, Out of, %, Correct, Wrong), a credit band on every page and a creator card on the last page. The PDF also has an **Open full result (Excel)** button: a student copy of the Excel (without the Answers and Copy check sheets) is put online through a small Cloudflare Worker (`server/share-worker.js`, Workers KV, links expire after 180 days).
+- **Download PDF** with a printable rank list (Rank, Student name, Marks, Out of, %, Correct, Wrong), a credit band on every page and a creator card on the last page. The PDF also has an **Open full result (Excel)** button: a student copy of the Excel (without the Answers and Copy check sheets) is put online through a small Cloudflare Worker (`server/share-worker.js`, Workers KV, links expire after 60 days).
+
+**Coaching details and OMR sheet maker**
+- **Add your coaching name** on the Results page prints it in gold at the top of the Excel and PDF; empty means plain files. Logo, address and phone: Settings → Coaching details.
+- ☰ → Make an OMR sheet: 10–200 questions, 4 or 5 options, with live preview, print and PDF. Free for everyone; the design is saved in the app.
+
+**Pro reminders**
+- 7, 3 and 1 day before Pro ends, and once when it has ended. The admin page has a WhatsApp reminder button.
 
 **Installable app**
 - Works as a PWA ("Add to Home screen"). An Android APK can be made from the live URL with [PWABuilder](https://www.pwabuilder.com/).
-- Updates reach installed apps automatically.
+- Updates reach installed apps automatically; an open app shows "A new version of the app is ready".
 
 ---
 
@@ -92,6 +104,7 @@ Where everything runs (accounts, Worker, Drive, secrets, links, how to update): 
 |---|---|
 | `index.html` | The complete app (built file, ready to host) |
 | `manifest.webmanifest`, `sw.js`, `icon-*.png` | Install-as-app support |
+| `lib-excel.js`, `lib-pdf.js`, `lib-zip.js` | xlsx-js-style 1.2.0 (Apache-2.0), jsPDF 2.5.1 (MIT), JSZip 3.10.1 (MIT): kept with the app so Excel and PDF work without internet |
 | `about.jpg` | Photo for the About page |
 | `src/app.html` | App source: layout, logic, reports |
 | `src/engine.js` | OMR reading engine (bubble detection, pure JavaScript) |
@@ -124,3 +137,22 @@ B.S. in Data Science & Programming, IIT Madras
 Feedback: ashraj77777@gmail.com · Also built [MauryaHub.in](https://mauryahub.in)
 
 Built with the help of Claude (Anthropic).
+
+## Opening the app
+
+- `sw.js` waits at most 1.5 seconds for the newest page, then opens the copy on the phone; the newest one is kept for the next opening.
+- For every new version: write the same new code in `// build:` (sw.js, first line) and `const BUILD` (index.html), and the version in `APP_VERSION` and `#splash`. The app shows "A new version of the app is ready" when the two codes differ.
+
+## Undo
+
+- A deleted sheet, design, test, key or list of failed sheets goes at once; **Undo** is shown for 3 seconds. Deleting a whole test, all results or the whole key still asks once first.
+
+## Reader
+
+- `engine.js` is the same code as inside `index.html` (also as `ENGINE_SRC`). On 22 Dec 2026 its slow loops were rewritten: results are identical on 83 test photos, about 27% less time.
+
+## PDF (Test Report)
+
+- One design (maroon and gold frame).
+- Top: logo at the side, coaching name, slogan and/or address and phone (Settings → Coaching details). Empty fields print nothing; with nothing filled in the page says *Test Report*.
+- The first three students are on cards, the others in the table with a count (S.No.) and rank. Rows move a little closer when that saves a page.
